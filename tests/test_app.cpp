@@ -38956,6 +38956,52 @@ print("added " + ui["name"])
         }
     }
 
+    void gpuLeftOffWhereTheCpuIsFaster() {
+        // Where the only graphics device is a renderer on the processor, frames and exports are made by the CPU's own
+        // rendering, which is about twice as fast, and the menu says why; turned on there, it is used, now and at the
+        // next launch. A GPU is used without asking, as before.
+        const QString key = QStringLiteral("playback/gpuRendering"), mark = QStringLiteral("playback/gpuStarting");
+        if (!prefs::fixedBy(key).isEmpty() || crash::safeStart().on) QSKIP("GPU rendering is not this test's to change here");
+        const QVariant was = appSettings().value(key);
+        auto back = qScopeGuard([&] {
+            gpu::setOnProcessorForTesting(false);
+            if (was.isValid()) appSettings().setValue(key, was);
+            else appSettings().remove(key);
+            appSettings().remove(mark);
+            win_->activateWindow();
+        });
+        auto action = [](MainWindow& w) { return w.findChild<QAction*>(QStringLiteral("gpuRendering")); };
+        auto player = [](MainWindow& w) { return w.findChild<PlaybackController*>(QStringLiteral("programPlayback")); };
+        const bool device = gpu::initialize(nullptr);  // (its shaders are built now: the windows below start it at once)
+        const bool real = !gpu::onProcessor();
+        prefs::restore(key);
+        gpu::setOnProcessorForTesting(true);
+        QVERIFY(gpuLeftOff());
+        {
+            MainWindow w;
+            QVERIFY(!action(w)->isChecked() && !player(w)->gpuRendering());
+            if (device) QVERIFY2(action(w)->toolTip().contains("slower than the CPU"), qPrintable(action(w)->toolTip()));
+            QVERIFY(!appSettings().contains(mark));  // (nothing that would keep it off for good)
+            QVERIFY(prefs::toggle(key) && !prefs::isSet(key));
+            QVERIFY(!exportsOnGpu());
+            action(w)->trigger();
+            QCOMPARE(action(w)->isChecked(), device);
+            QCOMPARE(player(w)->gpuRendering(), device);
+            QCOMPARE(exportsOnGpu(), device);
+        }
+        {
+            MainWindow w;  // (the next launch: as they left it)
+            QCOMPARE(action(w)->isChecked(), device);
+        }
+        prefs::restore(key);
+        gpu::setOnProcessorForTesting(false);
+        if (real) {
+            QVERIFY(!gpuLeftOff());
+            MainWindow w;
+            QCOMPARE(action(w)->isChecked(), device);
+            QCOMPARE(exportsOnGpu(), device);
+        }
+    }
     void gpuKeptOffUnderALockTurnedOnAgain() {
         // Nightly 6 Dec: a facility file keeps GPU rendering on, and a launch that closed while starting it kept it off.
         // Turned on from the Playback menu (as the lock asks), it is tried again and no longer kept off at the next

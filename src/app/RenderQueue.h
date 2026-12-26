@@ -25,6 +25,10 @@ namespace montage {
 
 // Whether exports draw their frames on the GPU: while GPU Rendering is on (Playback menu) and there is one.
 bool exportsOnGpu();
+// Whether GPU rendering is left off though its setting is on: the only graphics device here is a renderer on the
+// processor (gpu::onProcessor), where a frame takes about twice what the CPU's own rendering takes, and nobody asked for
+// it (the setting is at its default, and neither a facility file nor MONTAGE_GPU keeps it on). Asked once it is set up.
+bool gpuLeftOff();
 
 class RenderQueue : public QObject {
     Q_OBJECT
