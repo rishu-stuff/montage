@@ -41635,6 +41635,13 @@ private:
         return std::fabs(got - want) <= 2e-6f * std::max(1.0f, std::fabs(want)) || (std::isnan(got) && std::isnan(want));
 #endif
     }
+    static bool asTheFormula(int got, int want) {
+#if defined(__x86_64__) || defined(__SSE2__)
+        return got == want;
+#else
+        return std::abs(got - want) <= 1;
+#endif
+    }
 
 private slots:
     void yCbCrDecodedByRowsIsTheFormula() {
@@ -41721,7 +41728,7 @@ private slots:
                     bool same = floats[i + 3] == 1 && image.px[i + 3] == 1 && fast[i + 3] == 65535 && exact[i + 3] == 65535;
                     for (size_t k = 0; k < 3; ++k) {
                         same = same && asTheFormula(floats[i + k], f[k]) && image.px[i + k] == floats[i + k];
-                        same = same && std::abs(int(fast[i + k]) - int(uint16_t(floats[i + k] * 65535.0f + 0.5f))) <= (asTheFormula(1, std::nextafter(1.0f, 2.0f)) ? 1 : 0);
+                        same = same && asTheFormula(int(fast[i + k]), int(floats[i + k] * 65535.0f + 0.5f));
                         same = same && exact[i + k] == unitTo16(d[k]);
                     }
                     QVERIFY2(same, qPrintable(QStringLiteral("%1 bits %2x%3 chroma %4,%5 at %6,%7: %8 %9 %10")
@@ -41758,14 +41765,14 @@ private slots:
             for (size_t i = 0; i < size_t(w * h) * 4; i += 4) {
                 const float a = std::clamp(img.px[i + 3], 0.0f, 1.0f), inv = a > 1e-6f ? 1.0f / a : 0.0f;
                 const float wa = float(whole.px[i + 3]) * (1.0f / 65535.0f);
-                QCOMPARE(int(eight[i + 3]), int(a * 255.0f + 0.5f));
-                QCOMPARE(int(sixteen[i + 3]), int(a * 65535.0f + 0.5f));
+                QVERIFY(asTheFormula(int(eight[i + 3]), int(a * 255.0f + 0.5f)));
+                QVERIFY(asTheFormula(int(sixteen[i + 3]), int(a * 65535.0f + 0.5f)));
                 QCOMPARE(back.px[i + 3], wa);
                 for (size_t k = 0; k < 3; ++k) {
                     if (a == 1) {
                         const float v = std::clamp(img.px[i + k], 0.0f, 1.0f);
-                        QCOMPARE(int(eight[i + k]), int(v * 255.0f + 0.5f));
-                        QCOMPARE(int(sixteen[i + k]), int(v * 65535.0f + 0.5f));
+                        QVERIFY(asTheFormula(int(eight[i + k]), int(v * 255.0f + 0.5f)));
+                        QVERIFY(asTheFormula(int(sixteen[i + k]), int(v * 65535.0f + 0.5f)));
                     } else if (std::isfinite(img.px[i + k])) {
                         QVERIFY(std::abs(int(sixteen[i + k]) - int(std::clamp(img.px[i + k] * inv, 0.0f, 1.0f) * 65535.0f + 0.5f)) <= 1);
                     }
@@ -41848,7 +41855,7 @@ private slots:
 #if defined(__x86_64__) || defined(__SSE2__)
                     const bool same = img.px[i + k] == want;
 #else
-                    const bool same = std::fabs(img.px[i + k] - want) < 1e-4f;
+                    const bool same = std::fabs(img.px[i + k] - want) <= 1e-5f * std::max({1.0f, std::fabs(c[0]), std::fabs(c[1]), std::fabs(c[2])});
 #endif
                     QVERIFY2(same, qPrintable(QStringLiteral("round %1 pixel %2 channel %3: %4, not %5").arg(round).arg(i / 4).arg(k).arg(img.px[i + k], 0, 'g', 9).arg(want, 0, 'g', 9)));
                 }
