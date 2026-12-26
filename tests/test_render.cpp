@@ -30871,10 +30871,11 @@ colorspaces:
         QVERIFY2(until("__montage.checks.length > 0 && __montage.checks[__montage.checks.length - 1].tag === 500", 10),
                  QJsonDocument(js("__montage.checks.slice(-5)").toArray()).toJson().constData());
         QThread::msleep(500);
+        QVERIFY2(until(montage::reviewtest::kFiveParked, 10), QJsonDocument(js("__montage.checks.slice(-10)").toArray()).toJson().constData());
         // (a picture shown before its tag came, as on Windows' first runs, waits up to a second for it: the last five
         // checked are read once each has its tag or has waited that long)
         QVERIFY(until("(() => { const n = performance.now(); return __montage.checks.slice(-5).every((e) => e.tag >= 0 || n - e.at > 1000); })()", 5));
-        const QJsonArray parked = js("__montage.checks.slice(-5)").toArray();
+        const QJsonArray parked = js(montage::reviewtest::kParked).toArray();
         for (const QJsonValue& c : parked) {
             QVERIFY2(std::abs(c.toObject().value("code").toInt() - 500) <= 1, QJsonDocument(parked).toJson().constData());
             QCOMPARE(c.toObject().value("tag").toInt(), 500);
@@ -31305,7 +31306,8 @@ colorspaces:
         rig.playhead = 500;
         QVERIFY(tab.until("__montage.checks.length > 0 && __montage.checks[__montage.checks.length - 1].tag === 500", 10));
         QThread::msleep(500);
-        const QJsonArray parked = tab.js("__montage.checks.slice(-5)").toArray();
+        QVERIFY2(tab.until(montage::reviewtest::kFiveParked, 10), QJsonDocument(tab.js("__montage.checks.slice(-10)").toArray()).toJson().constData());
+        const QJsonArray parked = tab.js(montage::reviewtest::kParked).toArray();
         for (const QJsonValue& c : parked) QVERIFY2(std::abs(c.toObject().value("code").toInt() - 500) <= 1, QJsonDocument(parked).toJson().constData());
         QCOMPARE(tab.js("__montage.tc").toString(), QString::fromStdString(formatTimecode(500, {25, 1}, true)));
         tab.js("__montage.checks.length = 0");
@@ -31395,7 +31397,8 @@ colorspaces:
         QVERIFY2(until("__montage.checks.length > 0 && __montage.checks[__montage.checks.length - 1].tag === 500", 10),
                  QJsonDocument(fx.js("__montage.checks.slice(-5)").toArray()).toJson().constData());
         QThread::msleep(500);
-        const QJsonArray parked = fx.js("__montage.checks.slice(-5)").toArray();
+        QVERIFY2(until(montage::reviewtest::kFiveParked, 10), QJsonDocument(fx.js("__montage.checks.slice(-10)").toArray()).toJson().constData());
+        const QJsonArray parked = fx.js(montage::reviewtest::kParked).toArray();
         for (const QJsonValue& c : parked) {
             QVERIFY2(std::abs(c.toObject().value("code").toInt() - 500) <= 1, QJsonDocument(parked).toJson().constData());
             QCOMPARE(c.toObject().value("tag").toInt(), 500);
@@ -31491,7 +31494,8 @@ colorspaces:
         rig.playhead = 500;
         QVERIFY(waitFor([&] { return tab.js("__montage.checks.length > 0 && __montage.checks[__montage.checks.length - 1].tag === 500").toBool(); }, 10));
         QThread::msleep(500);
-        const QJsonArray parked = tab.js("__montage.checks.slice(-5)").toArray();
+        QVERIFY2(waitFor([&] { return tab.js(kFiveParked).toBool(); }, 10), QJsonDocument(tab.js("__montage.checks.slice(-10)").toArray()).toJson().constData());
+        const QJsonArray parked = tab.js(montage::reviewtest::kParked).toArray();
         for (const QJsonValue& c : parked) {
             QVERIFY2(std::abs(c.toObject().value("code").toInt() - 500) <= 1, QJsonDocument(parked).toJson().constData());
             QCOMPARE(c.toObject().value("tag").toInt(), 500);
@@ -31674,7 +31678,8 @@ colorspaces:
         rig.playhead = 500;
         QVERIFY(page.until("__montage.checks.length > 0 && __montage.checks[__montage.checks.length - 1].tag === 500", 10));
         QThread::msleep(500);
-        const QJsonArray parked = sf.js("__montage.checks.slice(-5)").toArray();
+        QVERIFY2(page.until(montage::reviewtest::kFiveParked, 10), QJsonDocument(sf.js("__montage.checks.slice(-10)").toArray()).toJson().constData());
+        const QJsonArray parked = sf.js(montage::reviewtest::kParked).toArray();
         for (const QJsonValue& c : parked) {
             QVERIFY2(std::abs(c.toObject().value("code").toInt() - 500) <= 1, QJsonDocument(parked).toJson().constData());
             QCOMPARE(c.toObject().value("tag").toInt(), 500);
@@ -40768,17 +40773,31 @@ colorspaces:
             out.assign(40, {});
             return estimateVideoDepth(40, frameAt, [&](int i, const DepthMap& d) { return out[size_t(i)] = d.values, true; }, lo, hi, 70, {}, &why);
         };
+        // (on the GPU's stages by name, so that a renderer on the processor, which the analysis itself leaves alone, is
+        // checked as a graphics card is)
+        const auto real = videoDepthGpu(videoDepthFolder(&why), &why);
+        QVERIFY2(real, why.c_str());
+        auto analyseOnGpu = [&](std::vector<std::vector<float>>& out, float& lo, float& hi) {
+            out.assign(40, {});
+            return estimateVideoDepth(real, [&](std::string* e) { return videoDepthOnnx({}, e); }, 40, frameAt,
+                                      [&](int i, const DepthMap& d) { return out[size_t(i)] = d.values, true; }, lo, hi, 70, {}, &why);
+        };
         std::vector<std::vector<float>> viaGpu, viaOnnx;
         float lo1, hi1, lo2, hi2;
         gpu::resetStats();
         QElapsedTimer clock;
         clock.start();
-        QVERIFY2(analyse(viaGpu, lo1, hi1), why.c_str());
+        QVERIFY2(analyseOnGpu(viaGpu, lo1, hi1), why.c_str());
         const qint64 gpuMs = clock.elapsed();
         // (all of it on the GPU, in batches of 8: the first window's frames encoded, the first on its own, in 5 runs and the
         // second's 22 new ones in 3; each window's temporal pass; each window's 32 frames decoded in 4)
         QCOMPARE(videoDepthBatch(), 8);
         QCOMPARE(gpu::stats().netRuns, 5L + 3 + 2 + 2 * 4);
+        // (the analysis as Montage runs it: a graphics card's stages the same way, none on a renderer on the processor)
+        gpu::resetStats();
+        float lo3, hi3;
+        QVERIFY2(analyse(viaOnnx, lo3, hi3), why.c_str());
+        QCOMPARE(gpu::stats().netRuns, gpu::onProcessor() ? 0L : 5L + 3 + 2 + 2 * 4);
         gpu::setSplatsForTesting(false);  // (compute refused: the analysis on ONNX Runtime)
         const auto computeBack = qScopeGuard([] { gpu::setSplatsForTesting(true); });
         gpu::resetStats();
