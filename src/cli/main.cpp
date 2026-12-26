@@ -51,7 +51,6 @@
 #include "render/St2110.h"
 #include "render/St2110Receive.h"
 #include "render/VideoPacking.h"
-#ifdef MONTAGE_WITH_WHISPER
 #include "automation/McpServer.h"
 #include "automation/PythonHost.h"
 #include "automation/ScriptHost.h"
@@ -86,6 +85,7 @@
 #include "media/ContentCredentials.h"
 #include "media/VoiceClone.h"
 #include "media/Inpaint.h"
+#ifdef MONTAGE_WITH_WHISPER
 #include "media/Transcriber.h"
 #endif
 #include "render/ColorSpace.h"
@@ -1915,13 +1915,16 @@ int cmdBudget(const std::vector<std::string>& args) {
     return v.passed ? 0 : v.comparable ? 1 : 2;
 }
 
-#ifdef MONTAGE_WITH_WHISPER
 int cmdModels() {
+#ifdef MONTAGE_WITH_WHISPER
     std::printf("Speech models (folder: %s)\n", whisperModelsDirectory().c_str());
     for (const auto& m : whisperModels())
         std::printf("  %-22s %6.0f MB  %-10s %s\n", m.name.c_str(), double(m.bytes) / 1e6,
                     whisperModelPath(m.name).empty() ? "" : "downloaded", m.label.c_str());
     std::printf("\nDownload a model into the folder from %s\n", whisperModelUrl("<name>").c_str());
+#else
+    std::printf("Speech models: this build has no speech recognition (MONTAGE_WITH_WHISPER=OFF)\n");
+#endif
     std::printf("\nObject model (EdgeTAM, for object masks; folder: %s)\n", objectModel().directory().c_str());
     if (!segmenterAvailable()) std::printf("  unavailable: this build has no ONNX Runtime\n");
     else
@@ -2079,6 +2082,7 @@ int cmdUpscale(const std::vector<std::string>& args) {
     return 0;
 }
 
+#ifdef MONTAGE_WITH_WHISPER
 int cmdTranscribe(const std::vector<std::string>& args) {
     if (args.empty()) return usage();
     TranscribeOptions opts;
@@ -3070,13 +3074,13 @@ int main(int argc, char** argv) {
     if (cmd == "aaf") return cmdAaf(args);
 #ifdef MONTAGE_WITH_WHISPER
     if (cmd == "transcribe") return cmdTranscribe(args);
-    if (cmd == "models") return cmdModels();
 #else
-    if (cmd == "transcribe" || cmd == "models") {
+    if (cmd == "transcribe") {
         std::fprintf(stderr, "error: this build has no speech recognition (MONTAGE_WITH_WHISPER=OFF)\n");
         return 1;
     }
 #endif
+    if (cmd == "models") return cmdModels();
     if (cmd == "shots") return cmdShots(args);
     if (cmd == "sounds") return cmdSounds(args);
     if (cmd == "stems") return cmdStems(args);

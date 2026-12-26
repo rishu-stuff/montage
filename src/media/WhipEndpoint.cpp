@@ -1,5 +1,6 @@
 #include "media/WhipEndpoint.h"
 
+#include <QFile>
 #include <QHostAddress>
 #include <QUrl>
 #include <algorithm>
@@ -13,7 +14,6 @@
 #include <QCryptographicHash>
 #include <QElapsedTimer>
 #include <QEventLoop>
-#include <QFile>
 #include <QNetworkInterface>
 #include <QPointer>
 #include <QRandomGenerator>
