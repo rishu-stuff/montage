@@ -293,11 +293,12 @@ jobs:
         run: |
           ctest --test-dir build --output-on-failure || {
             for t in $(ctest --test-dir build --rerun-failed --show-only=json-v1 | sed -n 's/.*"name" *: *"\(test_[a-z_]*\)".*/\1/p' | sort -u); do
-              # (test_render runs as two parts: each again as its part of the one program)
+              # (test_render runs as three parts: each again as its part of the one program)
               bin=$t part=
               case $t in
                 test_render) part=rest ;;
                 test_render_review) bin=test_render part=review ;;
+                test_render_gpu) bin=test_render part=gpu ;;
                 # (test_app too: three parts)
                 test_app) part=first ;;
                 test_app_second) bin=test_app part=second ;;

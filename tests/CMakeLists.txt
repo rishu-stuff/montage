@@ -38,12 +38,16 @@ set_tests_properties(test_render PROPERTIES TIMEOUT 1500 ENVIRONMENT "QT_QPA_PLA
 # The live review, relay, WHIP and live package tests run as a part of their own (test_render.cpp's main): they wait in
 # real time on relays, players and the lifetimes they are given, at little work. Run as one, test_render came to 1441 s
 # on macOS on main in December 2026, and to over 1500 on a slower runner; each part comes to about half.
-if(WIN32)
-  add_test(NAME test_render_review COMMAND test_render -o test_render_review-ctest.txt,txt -o -,txt)
-else()
-  add_test(NAME test_render_review COMMAND test_render)
-endif()
-set_tests_properties(test_render_review PROPERTIES TIMEOUT 1500 ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTEST_FUNCTION_TIMEOUT=1500000;MONTAGE_TEST_PART=review")
+# The GPU tests are a part of their own too: on a Windows runner, whose Direct3D device is a renderer on the processor
+# (a million splats take it 43 s, a video's depth over two minutes), the rest with them came to 1551 s in December 2026.
+foreach(part review gpu)
+  if(WIN32)
+    add_test(NAME test_render_${part} COMMAND test_render -o test_render_${part}-ctest.txt,txt -o -,txt)
+  else()
+    add_test(NAME test_render_${part} COMMAND test_render)
+  endif()
+  set_tests_properties(test_render_${part} PROPERTIES TIMEOUT 1500 ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTEST_FUNCTION_TIMEOUT=1500000;MONTAGE_TEST_PART=${part}")
+endforeach()
 montage_test(test_media)
 target_link_libraries(test_media PRIVATE Qt6::Network)  # (a free port for the capture tests)
 target_sources(test_media PRIVATE FileAge.cpp)  # (makeOlder: folders' times set back, Windows too)

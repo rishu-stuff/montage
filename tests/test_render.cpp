@@ -52483,10 +52483,11 @@ private slots:
     }
 };
 
-// Run by ctest in two parts (tests/CMakeLists.txt), each its own process with its own time limit: with
+// Run by ctest in three parts (tests/CMakeLists.txt), each its own process with its own time limit: with
 // MONTAGE_TEST_PART=review, the live review, relay, WHIP and live package tests, which wait in real time on relays,
-// players and the lifetimes they are given (about half the run, at little work); with MONTAGE_TEST_PART=rest, every
-// other test. Without it every test runs, as before.
+// players and the lifetimes they are given (about half the run, at little work); with MONTAGE_TEST_PART=gpu, the tests
+// that draw on the GPU (named gpu...), slow where the device is a renderer on the processor; with
+// MONTAGE_TEST_PART=rest, every other test. Without it every test runs, as before.
 #define main montageTestRenderMain
 QTEST_MAIN(TestRender)
 #undef main
@@ -52495,14 +52496,14 @@ QTEST_MAIN(TestRender)
 int main(int argc, char* argv[]) {
     const QByteArray part = qgetenv("MONTAGE_TEST_PART");
     if (part.isEmpty()) return montageTestRenderMain(argc, argv);
-    if (part != "review" && part != "rest") {
-        std::fprintf(stderr, "MONTAGE_TEST_PART is review or rest, not %s\n", part.constData());
+    if (part != "review" && part != "gpu" && part != "rest") {
+        std::fprintf(stderr, "MONTAGE_TEST_PART is review, gpu or rest, not %s\n", part.constData());
         return 2;
     }
-    auto review = [](const QByteArray& name) {
+    auto partOf = [](const QByteArray& name) -> QByteArray {
         for (const char* start : {"browserReview", "review", "whip", "captureFromWhip", "live"})
-            if (name.startsWith(start)) return true;
-        return false;
+            if (name.startsWith(start)) return "review";
+        return name.startsWith("gpu") ? "gpu" : "rest";
     };
     // (the test functions as Qt Test finds them: private slots without arguments, in the order they are written)
     std::vector<QByteArray> names;
@@ -52512,7 +52513,7 @@ int main(int argc, char* argv[]) {
         const QByteArray name = m.name();
         if (m.methodType() != QMetaMethod::Slot || m.access() != QMetaMethod::Private || m.parameterCount() != 0) continue;
         if (name == "initTestCase" || name == "cleanupTestCase" || name == "init" || name == "cleanup" || name.endsWith("_data")) continue;
-        if (review(name) == (part == "review")) names.push_back(name);
+        if (partOf(name) == part) names.push_back(name);
     }
     std::vector<char*> args(argv, argv + argc);
     for (QByteArray& name : names) args.push_back(name.data());
