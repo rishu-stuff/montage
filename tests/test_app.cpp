@@ -43259,10 +43259,20 @@ print("added " + ui["name"])
         const QString out = dir_.filePath(QStringLiteral("keyboard-export.mp4"));
         QFile::remove(out);
         auto exported = std::make_shared<bool>(false);
-        whenModal<ExportDialog>(this, [exported, out](ExportDialog* dialog) {
+        auto stopped = std::make_shared<QString>(QStringLiteral("no Export dialog opened"));  // (how far the keys got)
+        auto at = [] {
+            const QWidget* w = QApplication::focusWidget();
+            return w ? QStringLiteral("%1 \"%2\" in %3").arg(QString::fromLatin1(w->metaObject()->className()), w->objectName(), QString::fromLatin1(w->window()->metaObject()->className()))
+                     : QStringLiteral("nothing");
+        };
+        whenModal<ExportDialog>(this, [exported, stopped, at, out](ExportDialog* dialog) {
             auto* path = dialog->findChild<QLineEdit*>(QStringLiteral("exportPath"));
-            for (int i = 0; i < 80 && QApplication::focusWidget() != path; ++i) QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+            // (The dialog is given the keyboard once it is open, which can be after this first runs: until then the keys
+            // are the main window's, and Tab went round that.)
+            for (int i = 0; i < 500 && !(QApplication::focusWidget() && dialog->isAncestorOf(QApplication::focusWidget())); ++i) QTest::qWait(10);
+            for (int i = 0; i < 80 && QApplication::focusWidget() && QApplication::focusWidget() != path; ++i) QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
             if (QApplication::focusWidget() != path) {
+                *stopped = QStringLiteral("Tab did not reach the file name; the keys are at %1").arg(at());
                 dialog->reject();
                 return;
             }
@@ -43273,6 +43283,7 @@ print("added " + ui["name"])
                 if (b->text() == QStringLiteral("Export")) go = b;
             for (int i = 0; i < 120 && QApplication::focusWidget() != go; ++i) QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
             if (QApplication::focusWidget() != go) {
+                *stopped = QStringLiteral("Tab did not reach Export; the keys are at %1").arg(at());
                 dialog->reject();
                 return;
             }
@@ -43280,7 +43291,7 @@ print("added " + ui["name"])
             *exported = true;
         });
         QTest::keyClick(win_.get(), Qt::Key_M, Qt::ControlModifier);
-        QVERIFY(*exported);
+        QVERIFY2(*exported, qPrintable(QStringLiteral("%1 (the window's keys are at %2)").arg(*stopped, at())));
         QTRY_VERIFY_WITH_TIMEOUT(QFileInfo(out).size() > 0, 60000);
         state()->newProject();
     }
@@ -44459,9 +44470,10 @@ print("added " + ui["name"])
     }
 };
 
-// Run by ctest in two parts (tests/CMakeLists.txt), each its own process with its own time limit: with
+// Run by ctest in three parts (tests/CMakeLists.txt), each its own process with its own time limit: with
 // MONTAGE_TEST_PART=first, the first half of the test functions in the order they are written; with
-// MONTAGE_TEST_PART=second, the rest, in their order. Without it every test runs, as before.
+// MONTAGE_TEST_PART=second, those after it up to randomEditsUndoExactly; with MONTAGE_TEST_PART=third, that one and the
+// rest, a few long ones that go through the whole window. Without it every test runs, as before.
 #define main montageTestAppMain
 QTEST_MAIN(TestApp)
 #undef main
@@ -44470,8 +44482,8 @@ QTEST_MAIN(TestApp)
 int main(int argc, char* argv[]) {
     const QByteArray part = qgetenv("MONTAGE_TEST_PART");
     if (part.isEmpty()) return montageTestAppMain(argc, argv);
-    if (part != "first" && part != "second") {
-        std::fprintf(stderr, "MONTAGE_TEST_PART is first or second, not %s\n", part.constData());
+    if (part != "first" && part != "second" && part != "third") {
+        std::fprintf(stderr, "MONTAGE_TEST_PART is first, second or third, not %s\n", part.constData());
         return 2;
     }
     // (the test functions as Qt Test finds them: private slots without arguments returning nothing, in the order they are written)
@@ -44490,9 +44502,13 @@ int main(int argc, char* argv[]) {
     for (int a = 1; a < argc; ++a)
         for (const QByteArray& name : names)
             if (QByteArray(argv[a]).split(':').value(0) == name) return montageTestAppMain(argc, argv);
-    const size_t half = names.size() / 2;
-    if (part == "first") names.resize(half);
-    else names.erase(names.begin(), names.begin() + std::ptrdiff_t(half));
+    const auto half = names.begin() + std::ptrdiff_t(names.size() / 2);
+    const auto third = std::find(half, names.end(), QByteArray("randomEditsUndoExactly"));
+    if (third == half || third == names.end()) {
+        std::fprintf(stderr, "randomEditsUndoExactly, where the third part starts, is not in the second half of the tests\n");
+        return 2;
+    }
+    names = part == "first" ? std::vector<QByteArray>(names.begin(), half) : part == "second" ? std::vector<QByteArray>(half, third) : std::vector<QByteArray>(third, names.end());
     std::vector<char*> args(argv, argv + argc);
     for (QByteArray& name : names) args.push_back(name.data());
     args.push_back(nullptr);

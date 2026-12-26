@@ -156,15 +156,17 @@ if(MONTAGE_BUILD_APP)
   # A function that hangs is stopped by Qt's watchdog after its default 300 s, which names it in the log before ctest's
   # own limit would stop the whole run without saying where (aHungFunctionIsNamed). (The longest function took 62 s
   # here in November 2026, a minute of wall-clock time by design; the longest that works the processor, 36 s.)
-  # Run in two parts, each its own process with its own limit (test_app.cpp's main): as one, test_app came to 914 s
-  # on a Windows runner in December 2026, past this limit; each half comes to about half.
+  # Run in three parts, each its own process with its own limit (test_app.cpp's main): as one, test_app came to 914 s
+  # on a Windows runner in December 2026, and its second half alone to 924 s two weeks later, past this limit.
   set_tests_properties(test_app PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;MONTAGE_NO_PLUGIN_SCAN=1;MONTAGE_NO_RECOVERY_PROMPT=1;MONTAGE_RECOVERY_DIR=${CMAKE_CURRENT_BINARY_DIR}/recovery-test;MONTAGE_TEST_PART=first" TIMEOUT 900)  # (414 s on a macOS runner in November 2026)
-  if(WIN32)
-    add_test(NAME test_app_second COMMAND test_app -o test_app_second-ctest.txt,txt -o -,txt)
-  else()
-    add_test(NAME test_app_second COMMAND test_app)
-  endif()
-  set_tests_properties(test_app_second PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;MONTAGE_NO_PLUGIN_SCAN=1;MONTAGE_NO_RECOVERY_PROMPT=1;MONTAGE_RECOVERY_DIR=${CMAKE_CURRENT_BINARY_DIR}/recovery-test-second;MONTAGE_TEST_PART=second" TIMEOUT 900)
+  foreach(part second third)
+    if(WIN32)
+      add_test(NAME test_app_${part} COMMAND test_app -o test_app_${part}-ctest.txt,txt -o -,txt)
+    else()
+      add_test(NAME test_app_${part} COMMAND test_app)
+    endif()
+    set_tests_properties(test_app_${part} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;MONTAGE_NO_PLUGIN_SCAN=1;MONTAGE_NO_RECOVERY_PROMPT=1;MONTAGE_RECOVERY_DIR=${CMAKE_CURRENT_BINARY_DIR}/recovery-test-${part};MONTAGE_TEST_PART=${part}" TIMEOUT 900)
+  endforeach()
   add_dependencies(test_app montage_test_plugins montage_test_sidechain montage_test_ofx montage-plugin-probe montage-pluginhost montage-cli)
   target_compile_definitions(test_app PRIVATE
     MONTAGE_CLI="$<TARGET_FILE:montage-cli>"
@@ -202,7 +204,7 @@ if(MONTAGE_BUILD_APP)
   find_program(MONTAGE_TEST_LUPDATE_BIN NAMES lupdate-qt6 lupdate
     HINTS "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS}" "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_LIBEXECS}" /usr/lib/qt6/bin)
   if(MONTAGE_TEST_LUPDATE_BIN)
-    set_property(TEST test_app test_app_second APPEND PROPERTY ENVIRONMENT "MONTAGE_TEST_LUPDATE=${MONTAGE_TEST_LUPDATE_BIN}")
+    set_property(TEST test_app test_app_second test_app_third APPEND PROPERTY ENVIRONMENT "MONTAGE_TEST_LUPDATE=${MONTAGE_TEST_LUPDATE_BIN}")
   endif()
 endif()
 
