@@ -624,10 +624,13 @@ public:
 }  // namespace
 
 QString inferredName(const QWidget* w) {
-    // A label made its buddy.
-    if (const QWidget* window = w->window())
-        for (const QLabel* l : window->findChildren<QLabel*>())
-            if (l->buddy() == w && !labelText(l).isEmpty()) return labelText(l);
+    // A label made its buddy. (It stands beside the widget or beside what holds it, as a form's labels do: every label of
+    // the window was looked at here, for each control of the Inspector each time a clip was selected, which took over a
+    // third of an edit's time.)
+    for (const QWidget* at = w; at && !at->isWindow(); at = at->parentWidget())
+        if (at->parentWidget())
+            for (const QLabel* l : at->parentWidget()->findChildren<QLabel*>(Qt::FindDirectChildrenOnly))
+                if (l->buddy() == w && !labelText(l).isEmpty()) return labelText(l);
     // The label of its row: a form's, a grid's cell to the left, or the label before it in a row of widgets.
     if (const QWidget* parent = w->parentWidget(); parent && parent->layout()) {
         std::function<QString(QLayout*)> search = [&](QLayout* layout) -> QString {

@@ -106,6 +106,12 @@ inline QString frameCheckScript() {
         "s.checks.push({ code, tag: t ? t.f : -1, timing: s.timing }); if (s.checks.length > 400) s.checks.shift(); }); return true; })()");
 }
 
+// Parked on frame 500: the last five of the pictures checked since the first tagged 500, and whether there are five yet (a
+// slow computer shows a few a second, so the last five of all can hold one of the frame before).
+inline const QString kParked = QStringLiteral(
+    "(() => { const c = __montage.checks, i = c.findIndex((e) => e.tag === 500); return i < 0 ? [] : c.slice(i).slice(-5); })()");
+inline const QString kFiveParked = kParked + QStringLiteral(".length >= 5");
+
 // A WHEP player of the test's own in the page (no data channel), kept as window[name]: `path` the endpoint ("/whep" or
 // "/whep?hdr=1"); with `relayPort`, the offer goes without this browser's candidates and the answer's are moved to that
 // port, so the media go through a relay there.
