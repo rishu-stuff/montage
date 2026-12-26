@@ -2847,7 +2847,7 @@ bool exportImpl(const Project& p, const Sequence& seq, const ExportSettings& s, 
                 if (!(s.exactYcbcr && img.width == W && img.height == H &&
                       exportPictureExact(reinterpret_cast<const uint16_t*>(data[0]), to, o.vctx->chroma_sample_location, o.vctx->colorspace,
                                          o.vctx->color_range)))
-                    sws_scale(o.sws, data, srcStride, 0, img.height, to->data, to->linesize);
+                    exportPictureScale(o.sws, data[0], srcStride[0], img.width, img.height, to);
             };
             toFrame(o.vframe, srcData);
             if (const DeliveredPicture pic = conv.active() ? deliveredPicture(conv, f - din, out - in) : DeliveredPicture{}; pic.woven || fieldsApart) {

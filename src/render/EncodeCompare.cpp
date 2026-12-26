@@ -1593,13 +1593,11 @@ struct ExportedPictures {
             if (av_frame_get_buffer(frame, 0) < 0) return false;
         }
         toRgba16(img, rgba16);
-        const uint8_t* srcData[4] = {reinterpret_cast<const uint8_t*>(rgba16.data()), nullptr, nullptr, nullptr};
-        const int srcStride[4] = {img.width * 8, 0, 0, 0};
         // (exact Y′CbCr as the export makes it where asked and the picture is the encode's size; else the scaler)
         if (!(exact && img.width == like.width && img.height == like.height &&
               exportPictureExact(rgba16.data(), frame, loc, bt2020 ? AVCOL_SPC_BT2020_NCL : AVCOL_SPC_BT709,
                                  like.fullRange ? AVCOL_RANGE_JPEG : AVCOL_RANGE_MPEG)))
-            sws_scale(sws, srcData, srcStride, 0, img.height, frame->data, frame->linesize);
+            exportPictureScale(sws, reinterpret_cast<const uint8_t*>(rgba16.data()), img.width * 8, img.width, img.height, frame);
         out = like;
         for (int c = 0; c < 3; ++c) {
             const int w = out.planeWidth(c), h = out.planeHeight(c);

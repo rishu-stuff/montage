@@ -14,11 +14,17 @@
 #include <QTextLayout>
 #include <QTransform>
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
+#include <iterator>
+#include <list>
+#include <memory>
+#include <mutex>
 #include <numeric>
 #include <set>
 #include <tuple>
@@ -248,6 +254,7 @@ struct FrameLayouts {
 };
 thread_local FrameLayouts* tFrameLayouts = nullptr;
 std::atomic<long> gTitleLayouts{0};
+std::atomic<long> gTitlesPainted{0};
 std::atomic<long> gSvgBent{0};
 
 std::vector<LineLayout> layoutText(const QStringList& lines, const std::vector<CharStyle>& styles, const Effect& g, double t,
@@ -1931,10 +1938,134 @@ bool samePiece(const Piece& p, const Piece& q) {
            p.sub == q.sub && p.styled == q.styled && p.path == q.path;
 }
 
+// What paintScene reads from the title itself, beside its scene. (Add to it whatever paintScene comes to read: a still
+// title is drawn again only when one of these or its scene changes.)
+constexpr const char* kPainted[] = {"opacity", "shadow", "shadow_opacity", "outline", "color.r", "color.g", "color.b", "sub_color.r",
+                                    "sub_color.g", "sub_color.b", "outline_color.r", "outline_color.g", "outline_color.b", "box_color.r",
+                                    "box_color.g", "box_color.b", "bar_color.r", "bar_color.g", "bar_color.b"};
+using PaintedValues = std::array<double, std::size(kPainted)>;
+
+// A title's picture as last drawn: only the part of the frame it reaches.
+struct DrawnTitle {
+    TitleScene scene;
+    PaintedValues values{};
+    int w = 0, h = 0;
+    double scale = 0;
+    QImage picture;
+    QRect at;  // where the picture sits on the frame (empty: nothing was drawn)
+};
+
+// Exactly the same outline (QPainterPath's own comparison lets small differences by, and a slow move is made of them).
+bool sameOutline(const QPainterPath& a, const QPainterPath& b) {
+    const int n = a.elementCount();
+    if (n != b.elementCount() || a.fillRule() != b.fillRule()) return false;
+    for (int i = 0; i < n; ++i) {
+        const QPainterPath::Element p = a.elementAt(i), q = b.elementAt(i);
+        if (p.x != q.x || p.y != q.y || p.type != q.type) return false;
+    }
+    return true;
+}
+
+bool paintsTheSame(const TitleScene& a, const TitleScene& b) {
+    auto numbers = [](const TitleScene& s) {
+        return std::make_tuple(s.hidden, s.anyLines, s.barKind, s.cx, s.cy, s.dx, s.dy, s.sc, s.op, s.wipe, s.block.x(), s.block.y(), s.block.width(),
+                               s.block.height(), s.barW, s.barGap, s.left, s.blockW, s.boxOp, s.pieces.size());
+    };
+    if (numbers(a) != numbers(b)) return false;
+    for (size_t i = 0; i < a.pieces.size(); ++i) {
+        const Piece &p = a.pieces[i], &q = b.pieces[i];
+        if (p.opacity != q.opacity || p.sub != q.sub || p.styled != q.styled || p.fill != q.fill || p.outlineColor != q.outlineColor ||
+            p.outline != q.outline || p.blur != q.blur || !sameOutline(p.path, q.path))
+            return false;
+    }
+    return true;
+}
+
+// The titles drawn last, newest first: a title holds still for most of its length, and drawing it is slow beside
+// putting it on the frame. Kept to a few and to a small part of memory.
+class DrawnTitles {
+public:
+    std::shared_ptr<const DrawnTitle> find(const TitleScene& s, const PaintedValues& v, int w, int h, double scale) {
+        std::lock_guard lock(m_);
+        for (auto it = kept_.begin(); it != kept_.end(); ++it) {
+            const DrawnTitle& d = **it;
+            if (d.w != w || d.h != h || d.scale != scale || d.values != v || !paintsTheSame(d.scene, s)) continue;
+            kept_.splice(kept_.begin(), kept_, it);
+            return kept_.front();
+        }
+        return nullptr;
+    }
+    void keep(std::shared_ptr<const DrawnTitle> d) {
+        std::lock_guard lock(m_);
+        kept_.push_front(std::move(d));
+        qsizetype bytes = 0;
+        size_t n = 0;
+        for (auto it = kept_.begin(); it != kept_.end(); ++n) {
+            bytes += (*it)->picture.sizeInBytes();
+            it = n > 0 && (n >= 12 || bytes > (qsizetype(96) << 20)) ? kept_.erase(it) : std::next(it);
+        }
+    }
+
+private:
+    std::mutex m_;
+    std::list<std::shared_ptr<const DrawnTitle>> kept_;
+};
+DrawnTitles& drawnTitles() {
+    static DrawnTitles all;
+    return all;
+}
+
+// The part of a drawn picture that has anything on it.
+QRect drawnPart(const QImage& qi) {
+    const int w = qi.width(), h = qi.height();
+    const uchar* bits = qi.constBits();
+    const size_t stride = size_t(qi.bytesPerLine());
+    std::vector<std::pair<int, int>> ends(size_t(h), {w, -1});
+    parallelRows(h, [&](int y0, int y1) {
+        const std::vector<uchar> clear(size_t(w) * 4, 0);
+        for (int y = y0; y < y1; ++y) {
+            const uchar* row = bits + size_t(y) * stride;
+            if (std::memcmp(row, clear.data(), clear.size()) == 0) continue;
+            auto empty = [&](int x) { return std::memcmp(row + size_t(x) * 4, clear.data(), 4) == 0; };
+            int a = 0, b = w - 1;
+            while (empty(a)) ++a;
+            while (empty(b)) --b;
+            ends[size_t(y)] = {a, b};
+        }
+    });
+    QRect part;
+    for (int y = 0; y < h; ++y)
+        if (ends[size_t(y)].second >= 0) part |= QRect(QPoint(ends[size_t(y)].first, y), QPoint(ends[size_t(y)].second, y));
+    return part;
+}
+
+// `picture` at `at` on an otherwise clear w x h frame, as floats.
+Image onClearFrame(const QImage& picture, QRect at, int w, int h) {
+    Image img(w, h, Image::Uninitialized{});
+    const uchar* bits = picture.constBits();
+    const size_t stride = size_t(picture.bytesPerLine());
+    parallelRows(h, [&](int y0, int y1) {
+        const float k = 1.0f / 255.0f;
+        for (int y = y0; y < y1; ++y) {
+            float* d = img.row(y);
+            if (at.isEmpty() || y < at.top() || y > at.bottom()) {
+                std::fill(d, d + size_t(w) * 4, 0.0f);
+                continue;
+            }
+            const uchar* src = bits + size_t(y - at.top()) * stride;
+            float* from = d + size_t(at.left()) * 4;
+            const size_t n = size_t(at.width()) * 4;
+            std::fill(d, from, 0.0f);
+            for (size_t x = 0; x < n; ++x) from[x] = src[x] * k;
+            std::fill(from + n, d + size_t(w) * 4, 0.0f);
+        }
+    });
+    return img;
+}
+
 // A scene drawn within `area` of the w x h frame: its pieces, or those `keep` marks (then without its box or bar).
-Image drawScene(const Effect& g, double t, const TitleScene& s, int w, int h, double scale, const std::vector<char>* keep, QRect area) {
-    area = area.intersected(QRect(0, 0, w, h));
-    if (area.isEmpty() || s.hidden) return Image(std::max(0, area.width()), std::max(0, area.height()));
+QImage paintScene(const Effect& g, double t, const TitleScene& s, int h, double scale, const std::vector<char>* keep, QRect area) {
+    ++gTitlesPainted;
     QImage qi(area.size(), QImage::Format_RGBA8888_Premultiplied);
     qi.fill(Qt::transparent);
     {
@@ -2003,19 +2134,32 @@ Image drawScene(const Effect& g, double t, const TitleScene& s, int w, int h, do
         for (const Piece& pc : merged)
             pa.fillPath(pc.path, pc.styled ? withAlpha(pc.fill, pc.opacity) : col(pc.sub ? "sub_color" : "color", pc.opacity));
     }
-    Image img(area.width(), area.height());
-    const float k = 1.0f / 255.0f;
-    for (int y = 0; y < img.height; ++y) {
-        const uchar* src = qi.constScanLine(y);
-        float* d = img.row(y);
-        for (int x = 0; x < img.width * 4; ++x) d[x] = src[x] * k;
-    }
-    return img;
+    return qi;
+}
+
+Image drawScene(const Effect& g, double t, const TitleScene& s, int w, int h, double scale, const std::vector<char>* keep, QRect area) {
+    area = area.intersected(QRect(0, 0, w, h));
+    if (area.isEmpty() || s.hidden) return Image(std::max(0, area.width()), std::max(0, area.height()));
+    if (keep || area != QRect(0, 0, w, h)) return onClearFrame(paintScene(g, t, s, h, scale, keep, area), QRect(QPoint(0, 0), area.size()), area.width(), area.height());
+    PaintedValues values;
+    for (size_t i = 0; i < values.size(); ++i) values[i] = g.pAt(kPainted[i], t, 1e300);  // (not set: a value no title has)
+    if (const std::shared_ptr<const DrawnTitle> was = drawnTitles().find(s, values, w, h, scale)) return onClearFrame(was->picture, was->at, w, h);
+    auto now = std::make_shared<DrawnTitle>();
+    now->scene = s, now->values = values, now->w = w, now->h = h, now->scale = scale;
+    now->scene.glyphs.clear();  // (not drawn from)
+    now->picture = paintScene(g, t, s, h, scale, nullptr, area);
+    now->at = drawnPart(now->picture);
+    // (only the part it reaches is kept, unless that is most of the frame)
+    if (qint64(now->at.width()) * now->at.height() < qint64(w) * h / 2) now->picture = now->at.isEmpty() ? QImage() : now->picture.copy(now->at);
+    else now->at = area;
+    drawnTitles().keep(now);
+    return onClearFrame(now->picture, now->at, w, h);
 }
 
 }  // namespace
 
 long titleLayoutsMade() { return gTitleLayouts.load(); }
+long titlesPainted() { return gTitlesPainted.load(); }
 long svgBentPoints() { return gSvgBent.load(); }
 
 Image renderTitle(const Effect& g, FrameTime t, int w, int h, double scale, FrameTime duration, double fps, const TitlePathFn& path,

@@ -24,6 +24,7 @@
 #include "media/SuperScale.h"
 #include "media/DepthMap.h"
 #include "media/Exr.h"
+#include "media/Float4.h"
 #include "media/Matting.h"
 #include "media/Inpaint.h"
 #include "media/LearnedEffect.h"
@@ -180,6 +181,48 @@ void colorCorrect(const Effect& e, FrameTime t, Image& img) {
         const int i = std::min(kTone - 1, int(x));
         return toneLut[size_t(i)] + (toneLut[size_t(i + 1)] - toneLut[size_t(i)]) * (x - float(i));
     };
+    const bool bent[3] = {gam[0] != 1, gam[1] != 1, gam[2] != 1};  // (a power of 1 changes nothing and is slow to work out)
+    if (!cs.printing && !tone && vibrance == 0 && !bent[0] && !bent[1] && !bent[2]) {
+        // The usual grade: no powers, tables or branches, so several values are done at once (media/Float4.h). The same
+        // sums in the same order as below, so the same pixels.
+        const Float4 w4 = {wb[0], wb[1], wb[2], 1}, g4 = {gain[0], gain[1], gain[2], 1}, l4 = {lift[0], lift[1], lift[2], 0};
+        const int w = img.width;
+        float* const px = img.px.data();
+        parallelRows(img.height, [=](int y0, int y1) {
+            const Float4 wbR = all4(w4[0]), wbG = all4(w4[1]), wbB = all4(w4[2]);
+            for (int y = y0; y < y1; ++y) {
+                float* p = px + size_t(y) * size_t(w) * 4;
+                int x = 0;
+                // Four opaque pixels at once: nothing to divide or multiply by.
+                for (; x + 4 <= w && p[3] == 1 && p[7] == 1 && p[11] == 1 && p[15] == 1; x += 4, p += 16) {
+                    Pixels4 q = loadPixels4(p);
+                    auto channel = [=](Float4 v, Float4 white, float gainC, float liftC) {
+                        v = v * exposure * white;
+                        v = v * gainC + offset;
+                        v = v + liftC * (1.0f - v);
+                        return (v - pivot) * contrast + pivot;
+                    };
+                    q.r = channel(q.r, wbR, g4[0], l4[0]), q.g = channel(q.g, wbG, g4[1], l4[1]), q.b = channel(q.b, wbB, g4[2], l4[2]);
+                    const Float4 l = kLumaR * q.r + kLumaG * q.g + kLumaB * q.b;
+                    q.r = l + (q.r - l) * sat, q.g = l + (q.g - l) * sat, q.b = l + (q.b - l) * sat;
+                    storePixels4(p, q);
+                }
+                for (; x < w; ++x, p += 4) {
+                    const float a = p[3];
+                    if (a <= 0.0f) continue;
+                    const float inv = 1.0f / a;
+                    Float4 c = load4(p) * inv * exposure * w4;
+                    c = c * g4 + offset;
+                    c = c + l4 * (1.0f - c);
+                    c = (c - pivot) * contrast + pivot;
+                    const float l = luma(c[0], c[1], c[2]);
+                    store4(p, (l + (c - l) * sat) * a);
+                    p[3] = a;
+                }
+            }
+        });
+        return;
+    }
     const Transfer transfer = currentWorkingSpace().transfer;
     perPixel(img, [&](float& r, float& g, float& b, float&) {
         float c[3] = {r, g, b};
@@ -191,7 +234,7 @@ void colorCorrect(const Effect& e, FrameTime t, Image& img) {
             float v = c[i] * exposure * wb[i];
             v = v * gain[i] + offset;
             v = v + lift[i] * (1.0f - v);
-            v = v > 0 ? std::pow(v, 1.0f / gam[i]) : v;
+            if (bent[i] && v > 0) v = std::pow(v, 1.0f / gam[i]);
             v = (v - pivot) * contrast + pivot;
             c[i] = v;
         }
@@ -1087,14 +1130,13 @@ Effect colorMatchCorrection(const Image& img, const Image& reference, Id effectI
 }
 
 void flattenOver(Image& img, float r, float g, float b) {
+    const Float4 under = {r, g, b, 0};
     parallelRows(img.height, [&](int y0, int y1) {
         for (int y = y0; y < y1; ++y) {
             float* p = img.row(y);
             for (int x = 0; x < img.width; ++x, p += 4) {
-                float k = 1.0f - p[3];
-                p[0] += r * k;
-                p[1] += g * k;
-                p[2] += b * k;
+                const float k = 1.0f - p[3];
+                store4(p, load4(p) + under * k);
                 p[3] = 1.0f;
             }
         }
@@ -3303,11 +3345,8 @@ void blendOnto(Image& dst, const Image& src, const std::string& mode, float opac
                 float as = s[3] * opacity;
                 if (as <= 0) continue;
                 if (m == 0) {
-                    float k = 1 - as;
-                    d[0] = s[0] * opacity + d[0] * k;
-                    d[1] = s[1] * opacity + d[1] * k;
-                    d[2] = s[2] * opacity + d[2] * k;
-                    d[3] = as + d[3] * k;
+                    const float k = 1 - as;
+                    store4(d, load4(s) * opacity + load4(d) * k);
                     continue;
                 }
                 float ab = d[3];
