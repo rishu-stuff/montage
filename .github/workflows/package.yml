@@ -609,6 +609,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           pattern: montage-*
@@ -623,6 +624,10 @@ jobs:
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
           else
+            # A tag with a hyphen (v0.1.0-beta.1) is a pre-release: never shown as the latest version, and it says what
+            # a beta is and how to open an unsigned download.
+            how=(--generate-notes)
+            case "$TAG" in *-*) how=(--prerelease --notes-file .github/beta-notes.md) ;; esac
             gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$TARGET" \
-              --title "Montage ${TAG#v}" --generate-notes
+              --title "Montage ${TAG#v}" "${how[@]}"
           fi
