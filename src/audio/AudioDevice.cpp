@@ -34,6 +34,7 @@ extern "C" {
 
 #include "AudioDeviceInternal.h"
 #include "RtGuard.h"
+#include "core/WideRegisters.h"
 
 namespace montage::audiodev {
 
@@ -689,6 +690,7 @@ struct Io {
 // The device's callback.
 void Io::process(const float* input, int ic, float* output, int oc, int frames) noexcept {
     const rtguard::Scope scope;
+    clearWideRegisters();
     std::fill(output, output + size_t(frames) * size_t(oc), 0.0f);
     const int64_t base = deviceFrames.load(std::memory_order_relaxed);
     if (frames > maxBlock.load(std::memory_order_relaxed)) maxBlock.store(frames, std::memory_order_relaxed);

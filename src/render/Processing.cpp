@@ -21,6 +21,7 @@
 #include "core/ColorWarp.h"
 #include "core/MaskPath.h"
 #include "core/Numbers.h"
+#include "core/WideRegisters.h"
 #include "media/SuperScale.h"
 #include "media/DepthMap.h"
 #include "media/Exr.h"
@@ -1134,7 +1135,11 @@ void flattenOver(Image& img, float r, float g, float b) {
     parallelRows(img.height, [&](int y0, int y1) {
         for (int y = y0; y < y1; ++y) {
             float* p = img.row(y);
-            for (int x = 0; x < img.width; ++x, p += 4) {
+            // (nothing shows through a row of opaque pixels: most of them, and writing a large frame again takes time)
+            int solid = 0;
+            while (solid < img.width && p[size_t(solid) * 4 + 3] == 1) ++solid;
+            p += size_t(solid) * 4;
+            for (int x = solid; x < img.width; ++x, p += 4) {
                 const float k = 1.0f - p[3];
                 store4(p, load4(p) + under * k);
                 p[3] = 1.0f;
@@ -2262,6 +2267,7 @@ void applyVideoEffect(const Effect& e, FrameTime t, Image& img, double pixelScal
 
 namespace {
 void applyVideoEffectHere(const Effect& e, FrameTime t, Image& img, double pixelScale, double sourceSeconds) {
+    clearWideRegisters();
     struct SourceTime {
         double previous;
         explicit SourceTime(double s) : previous(tSourceSeconds) { tSourceSeconds = s; }

@@ -39,6 +39,7 @@
 
 #include "automation/McpServer.h"
 #include "core/ClipAnimation.h"
+#include "core/WideRegisters.h"
 #include "core/Zip.h"
 #include "core/ResourceUse.h"
 #include "core/ColorGroups.h"
@@ -88,6 +89,7 @@
 #include "render/GpuCompositor.h"
 #include "render/SplatRender.h"
 #include "render/Dcp.h"
+#include "media/Sample4.h"
 #include "media/SuperScale.h"
 #include "render/Imf.h"
 #include "render/ImfEvents.h"
@@ -41815,6 +41817,116 @@ private slots:
 #endif
     }
 
+    // The upper halves of the processor's wide registers, left in use by the drawing of the interface or a plug-in, make
+    // every power, logarithm and sine many times as slow. They are cleared where work begins, in every thread it is given to.
+    void wideRegistersAreClearedBeforeWork() {
+#if defined(__x86_64__) && defined(__GNUC__) && !defined(__AVX__)
+        __builtin_cpu_init();
+        if (!__builtin_cpu_supports("avx")) QSKIP("This processor has no wide registers");
+        // (one register is enough to tell: clearing them clears the upper half of each)
+        auto use = [] { __asm__ volatile("vcmpps $15, %%ymm15, %%ymm15, %%ymm15" : : : "xmm15"); };
+        auto inUse = [] {
+            alignas(16) uint32_t upper[4] = {};
+            __asm__ volatile("vextractf128 $1, %%ymm15, %0" : "=m"(upper) : : );
+            return (upper[0] | upper[1] | upper[2] | upper[3]) != 0;
+        };
+        use();
+        QVERIFY(inUse());
+        clearWideRegisters();
+        QVERIFY(!inUse());
+        // Rows given to every core, and few enough to be done in this thread.
+        for (const int h : {1080, 8}) {
+            for (int round = 0; round < 5; ++round) {
+                std::atomic<int> left{0};
+                use();
+                parallelRows(h, [&](int, int) {
+                    left += inUse();
+                    use();  // (for the next one this thread is given)
+                });
+                QCOMPARE(left.load(), 0);
+            }
+        }
+        // An effect, whatever was done before it.
+        Image img(64, 36);
+        img.fill(0.2f, 0.4f, 0.6f, 1);
+        use();
+        applyVideoEffect(makeEffect("levels", 1), 0, img, 1.0);
+        QVERIFY(!inUse());
+#else
+        QSKIP("Built without the older instructions, or for a processor that has no such state");
+#endif
+    }
+
+    void quickBlursMatchThePlainSums() {
+        // The blurs work out four numbers at a time, row by row over every core. They give what the plain sums do, also
+        // where the picture is smaller than the blur or its rows aren't a multiple of four. (To the last bit on Intel;
+        // compilers for ARM may round a product and its sum once instead of twice.)
+        std::mt19937 rng(28);
+        std::uniform_real_distribution<float> any(-0.5f, 4.0f);
+        for (const auto& [w, h] : {std::pair(1, 1), std::pair(3, 2), std::pair(7, 5), std::pair(61, 43)})
+            for (const int n : {1, 3, 4})
+                for (const int r : {0, 1, 2, 9}) {
+                    std::vector<float> kernel, v(size_t(w * h * n)), tmp;
+                    for (int i = -r; i <= r; ++i) kernel.push_back(float(std::exp(-0.05 * i * i)));
+                    for (float& f : v) f = any(rng);
+                    std::vector<float> across(v.size()), down(v.size());
+                    auto at = [&](std::vector<float>& of, int x, int y, int c) -> float& {
+                        return of[size_t((std::clamp(y, 0, h - 1) * w + std::clamp(x, 0, w - 1)) * n + c)];
+                    };
+                    for (int y = 0; y < h; ++y)
+                        for (int x = 0; x < w; ++x)
+                            for (int c = 0; c < n; ++c)
+                                for (int i = -r; i <= r; ++i) at(across, x, y, c) += kernel[size_t(i + r)] * at(v, x + i, y, c);
+                    for (int y = 0; y < h; ++y)
+                        for (int x = 0; x < w; ++x)
+                            for (int c = 0; c < n; ++c)
+                                for (int i = -r; i <= r; ++i) at(down, x, y, c) += kernel[size_t(i + r)] * at(across, x, y + i, c);
+                    kernelBlur(v, tmp, w, h, n, kernel);
+                    for (size_t i = 0; i < v.size(); ++i)
+                        QVERIFY2(std::abs(v[i] - down[i]) <= 1e-5f * std::max(1.0f, std::abs(down[i])),
+                                 qPrintable(QStringLiteral("%1x%2, %3 channels, reach %4: %5, not %6").arg(w).arg(h).arg(n).arg(r).arg(v[i]).arg(down[i])));
+                }
+
+        // Whole numbers downwards, also below nought and on them.
+        for (const double v : {0.0, 0.25, 1.0, 1.999, -0.0, -0.25, -1.0, -1.5, -7.0, 1e6 + 0.5, -1e6 - 0.5, 1.5e9}) QCOMPARE(floorToInt(v), int(std::floor(v)));
+
+        // Noise stays within its bounds however far along it is read.
+        for (const double far : {2.2e9 + 0.5, -2.2e9 - 0.5, 1e15}) {
+            const double v = sfx::valueNoise(0.3, 0.4, far, 1);
+            QVERIFY2(v >= -1.0001 && v <= 1.0001, qPrintable(QString::number(v)));
+        }
+
+        // A smear along a line, against each of its samples read a channel at a time: nothing beyond the frame's edge.
+        Image img(131, 37);
+        for (int y = 0; y < img.height; ++y)
+            for (int x = 0; x < img.width; ++x)
+                for (int c = 0; c < 4; ++c) img.at(x, y)[c] = any(rng);
+        const Image src = img;
+        const double length = 23, angle = 33 * M_PI / 180, dx = std::cos(angle), dy = std::sin(angle);
+        const int taps = 23;
+        Project p;
+        Effect smear = makeEffect(p, "directional_blur");
+        smear.params["length"] = length;
+        smear.params["angle"] = 33.0;
+        vfx::directionalBlur(smear, 0, img, 1);
+        auto px = [&](int x, int y, int c) { return x < 0 || y < 0 || x >= src.width || y >= src.height ? 0.0f : src.at(x, y)[c]; };
+        for (int y = 0; y < img.height; ++y)
+            for (int x = 0; x < img.width; ++x)
+                for (int c = 0; c < 4; ++c) {
+                    float sum = 0;
+                    for (int k = 0; k < taps; ++k) {
+                        const double s = (double(k) / (taps - 1) - 0.5) * length;
+                        const double sx = x + 0.5 + dx * s - 0.5, sy = y + 0.5 + dy * s - 0.5;
+                        const int x0 = int(std::floor(sx)), y0 = int(std::floor(sy));
+                        const float fx = float(sx - x0), fy = float(sy - y0);
+                        const float top = px(x0, y0, c) + (px(x0 + 1, y0, c) - px(x0, y0, c)) * fx;
+                        const float bottom = px(x0, y0 + 1, c) + (px(x0 + 1, y0 + 1, c) - px(x0, y0 + 1, c)) * fx;
+                        sum += top + (bottom - top) * fy;
+                    }
+                    if (std::abs(img.at(x, y)[c] - sum / float(taps)) > 1e-5f)
+                        QFAIL(qPrintable(QStringLiteral("(%1, %2) channel %3: %4, not %5").arg(x).arg(y).arg(c).arg(img.at(x, y)[c]).arg(sum / float(taps))));
+                }
+    }
     void everyRowIsGivenOnce() {
         // Whatever the height, each row goes to one band, bands of at least 16 rows unless the picture has fewer; and
         // a call from inside a band does its own rows there.

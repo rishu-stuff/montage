@@ -31,6 +31,7 @@
 #include "audio/PluginWire.h"
 #include "audio/Plugins.h"
 #include "core/ProjectIO.h"
+#include "core/WideRegisters.h"
 #include "render/ColorSpace.h"
 #include "render/Ofx.h"
 #include "render/OfxGl.h"
@@ -1255,6 +1256,7 @@ int main(int argc, char** argv) {
     setRunningInHost(true);
     ofx::setLoadWatcher(noteLoading);
     QGuiApplication app(argc, argv);
+    clearWideRegisters();  // (for the threads started from here)
     if (gpu) ofx::initializeGpu();
     else ofx::setGpuRendering(false);  // (OpenGL may start later for drawing controls: renders stay on the CPU)
     // Montage gone, or too much memory: end.

@@ -88,6 +88,7 @@
 #include "core/Effects.h"
 #include "core/Surround.h"
 #include "core/History.h"
+#include "core/WideRegisters.h"
 #include "media/MediaPool.h"
 #include "media/Sofa.h"
 #include "media/Proxy.h"
@@ -3376,6 +3377,7 @@ Image compositeLayer(const Project& p, const Sequence& seq, const Clip& c, Frame
 }  // namespace
 
 Image renderSequenceFrame(const Project& p, const Sequence& seq, FrameTime t, const RenderOptions& opts) {
+    clearWideRegisters();
     ExpressionScope expressions(&p, &seq, nullptr, opts.cancel);  // (core/Expression.h)
     const MotionBlurOffScope blurOff(!opts.motionBlur);
     // Graded scene-referred (render/ColorSpace.h): clips graded in the working space, layers composited in its light,
@@ -3407,7 +3409,7 @@ Image renderSequenceFrame(const Project& p, const Sequence& seq, FrameTime t, co
     RenderOptions o = opts;
     o.soloVideoTrack = -1;
     int W = std::max(1, int(std::lround(seq.width * o.scale))), H = std::max(1, int(std::lround(seq.height * o.scale)));
-    Image canvas(W, H);
+    Image canvas;  // (made once something has to be drawn onto it: clearing a large one takes as long as an effect)
     const std::vector<bool> hiddenMatte = hiddenMatteTracks(seq, t);
     // The cards' and models' scenes of shadows, made once for this frame (render/Layer3D.h).
     const SceneShadowScope shadows(
@@ -3418,7 +3420,10 @@ Image renderSequenceFrame(const Project& p, const Sequence& seq, FrameTime t, co
         if (layer.empty()) return;
         if (canvasEmpty && mode == "normal" && layer.width == W && layer.height == H) canvas = std::move(layer);
         else if (scene && !canvasEmpty) blendGraded(canvas, layer, mode, displayReferred, grading);
-        else blendOnto(canvas, layer, mode, 1.0f);
+        else {
+            if (canvasEmpty) canvas = Image(W, H);
+            blendOnto(canvas, layer, mode, 1.0f);
+        }
         canvasEmpty = false;
     };
     // Deep layers: merged by depth, whatever their tracks' order, and flattened in where the lowest of them is.
@@ -3492,6 +3497,7 @@ Image renderSequenceFrame(const Project& p, const Sequence& seq, FrameTime t, co
             composite(std::move(layer), c->blendMode, shown);
         }
     }
+    if (canvasEmpty) canvas = Image(W, H);
     if (scene) {
         if (opts.sceneLight) {
         } else if (asked && asked->sceneReferred) convertExactly(canvas, *grading.linear, *asked);
@@ -5021,6 +5027,7 @@ namespace {
 // Blends a premultiplied 8-bit patch over the float frame at (x0, y0), its
 // SDR colours first moved into the frame's space.
 void blendPatch(Image& img, const QImage& qi, int x0, int y0, const ColorSpace* space, float opacity = 1.0f) {
+    clearWideRegisters();  // (it has just been drawn)
     Image patch(qi.width(), qi.height());
     for (int y = 0; y < patch.height; ++y) {
         const uchar* s = qi.constScanLine(y);
@@ -5466,6 +5473,7 @@ void processPlugin(AudioMixer::State& st, const Effect& e, double sr, FrameTime 
         st.plugin->setSidechain(nullptr, 0);  // no key chosen: it hears silence there
     }
     st.plugin->process(ch, 2, frames);
+    clearWideRegisters();  // (another maker's code)
     if (keyed) st.plugin->setSidechain(nullptr, 0);
     for (int i = 0; i < frames; ++i) {
         buf[size_t(i) * 2] = ch[0][i];
@@ -6362,6 +6370,7 @@ int AudioMixer::maxLatency(const Sequence& seq, double sr) {
 
 void AudioMixer::mixInto(const Project& p, const Sequence& seq, int64_t start, int frames, float* out,
                          std::vector<MeterLevels>* trackLevels, int depth, int rate, int onlyTrack, int channels) {
+    clearWideRegisters();
     ExpressionScope expressions(&p, &seq);  // (core/Expression.h)
     plugins::RenderModeScope pluginTiming(nonBlocking_);
     const double sr = rate > 0 ? rate : seq.sampleRate;

@@ -27,6 +27,7 @@
 #include "SpatialAudio.h"
 #include "core/Expression.h"
 #include "core/Interpretation.h"
+#include "core/WideRegisters.h"
 
 #include <QColorSpace>
 #include <QFile>
@@ -2593,6 +2594,7 @@ bool VideoDecoder::loadRaw(const RawImage& img, std::string* error) {
 }
 
 Frame16Ptr VideoDecoder::frameAt(double t, int targetW, int targetH, bool highQuality, bool planes) {
+    clearWideRegisters();
     if (mlv_) {
         // The frame shown at `t` (media time), developed once and kept while it is asked for again; at half size when
         // the sensor's samples (not the stretched picture's) are shown at half or less, or Interpret Footage asks for half.
@@ -3397,7 +3399,15 @@ bool timesItsSound(const AVFormatContext* fmt) {
 bool decodeAudioStream(const std::string& path, int sampleRate, int ordinal, std::vector<float>& samples, int& channels,
                        std::string* error, const std::atomic<bool>* cancel, AVChannelLayout* layoutOut = nullptr,
                        const std::function<bool(std::vector<float>& samples, bool last)>* drain = nullptr, double seekTo = 0,
-                       bool* cutShort = nullptr) {
+                       bool* cutShort = nullptr, int64_t* goesOnAt = nullptr, const ChannelRoute* route = nullptr) {
+    clearWideRegisters();
+    if (route && (isMlvPath(uninterpretedPath(path)) || immersiveSound(uninterpretedPath(path)))) {
+        std::vector<float> own;
+        if (!decodeAudioStream(path, sampleRate, ordinal, own, channels, error, cancel, layoutOut, nullptr, seekTo, cutShort, goesOnAt)) return false;
+        addRouted(samples, 0, own.data(), own.size() / size_t(std::max(1, channels)), size_t(std::max(1, channels)), *route);
+        channels = 2;
+        return true;
+    }
     if (isMlvPath(uninterpretedPath(path)))
         return decodeMlvSound(uninterpretedPath(path), sampleRate, ordinal, samples, channels, error, cancel, layoutOut, drain, seekTo);
     if (ImmersiveTrackInfo ii; immersiveSound(uninterpretedPath(path), &ii))

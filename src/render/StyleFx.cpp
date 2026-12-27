@@ -11,6 +11,7 @@
 #include "audio/RoomResponse.h"
 #include "core/MaskPath.h"
 #include "core/Numbers.h"
+#include "media/Sample4.h"
 
 namespace montage::sfx {
 
@@ -21,28 +22,30 @@ constexpr double kDeg = M_PI / 180;
 enum class Edge { Transparent, Clamp, Wrap };
 
 // Bilinear sample at (x, y) (pixel centres at +0.5).
-void sample(const Image& img, double x, double y, float out[4], Edge edge) {
+inline Float4 sample4(const Image& img, double x, double y, Edge edge) {
     x -= 0.5;
     y -= 0.5;
     const int W = img.width, H = img.height;
-    const int x0 = int(std::floor(x)), y0 = int(std::floor(y));
+    const int x0 = floorToInt(x), y0 = floorToInt(y);
     const float fx = float(x - x0), fy = float(y - y0);
-    auto px = [&](int xi, int yi, int k) -> float {
+    if (x0 >= 0 && y0 >= 0 && x0 < W - 1 && y0 < H - 1) {
+        const float *a = img.at(x0, y0), *c = img.at(x0, y0 + 1);
+        return between4(a, a + 4, c, c + 4, fx, fy);
+    }
+    static constexpr float kNothing[4] = {0, 0, 0, 0};
+    auto px = [&](int xi, int yi) -> const float* {
         switch (edge) {
             case Edge::Clamp: xi = std::clamp(xi, 0, W - 1), yi = std::clamp(yi, 0, H - 1); break;
             case Edge::Wrap: xi = ((xi % W) + W) % W, yi = ((yi % H) + H) % H; break;
             case Edge::Transparent:
-                if (xi < 0 || yi < 0 || xi >= W || yi >= H) return 0.f;
+                if (xi < 0 || yi < 0 || xi >= W || yi >= H) return kNothing;
                 break;
         }
-        return img.at(xi, yi)[k];
+        return img.at(xi, yi);
     };
-    for (int k = 0; k < 4; ++k) {
-        const float top = px(x0, y0, k) + (px(x0 + 1, y0, k) - px(x0, y0, k)) * fx;
-        const float bottom = px(x0, y0 + 1, k) + (px(x0 + 1, y0 + 1, k) - px(x0, y0 + 1, k)) * fx;
-        out[k] = top + (bottom - top) * fy;
-    }
+    return between4(px(x0, y0), px(x0 + 1, y0), px(x0, y0 + 1), px(x0 + 1, y0 + 1), fx, fy);
 }
+inline void sample(const Image& img, double x, double y, float out[4], Edge edge) { store4(out, sample4(img, x, y, edge)); }
 
 // Each pixel from wherever `from` says (it returns false to leave the pixel as it was).
 template <class F>
@@ -93,18 +96,24 @@ float smoothstep(float a, float b, float x) {
 }  // namespace
 
 double valueNoise(double x, double y, double z, uint32_t seed) {
-    const double fx = std::floor(x), fy = std::floor(y), fz = std::floor(z);
-    const int ix = int(fx), iy = int(fy), iz = int(fz);
+    const int ix = floorToInt(x), iy = floorToInt(y), iz = floorToInt(z);
+    // (beyond an int's range, where a setting far out of the ordinary can lead, the fraction must stay one)
+    auto whole = [](double v, int i) { return std::fabs(v) < 1e9 ? double(i) : std::floor(v); };
+    const double fx = whole(x, ix), fy = whole(y, iy), fz = whole(z, iz);
     auto q = [](double u) { return u * u * u * (u * (u * 6 - 15) + 10); };
     const double ux = q(x - fx), uy = q(y - fy), uz = q(z - fz);
-    auto v = [&](int a, int b, int c) {
-        const uint32_t h = hash(uint32_t(a) * 73856093U ^ hash(uint32_t(b) * 19349663U ^ hash(uint32_t(c) * 83492791U ^ seed)));
-        return double(h & 0xffffff) / double(0x7fffff) - 1;
-    };
     auto lerp = [](double a, double b, double u) { return a + (b - a) * u; };
-    const double x00 = lerp(v(ix, iy, iz), v(ix + 1, iy, iz), ux), x10 = lerp(v(ix, iy + 1, iz), v(ix + 1, iy + 1, iz), ux);
-    const double x01 = lerp(v(ix, iy, iz + 1), v(ix + 1, iy, iz + 1), ux), x11 = lerp(v(ix, iy + 1, iz + 1), v(ix + 1, iy + 1, iz + 1), ux);
-    return lerp(lerp(x00, x10, uy), lerp(x01, x11, uy), uz);
+    const uint32_t across[2] = {uint32_t(ix) * 73856093U, (uint32_t(ix) + 1) * 73856093U};
+    auto along = [&](uint32_t down, uint32_t slice) {
+        const uint32_t line = hash(down * 19349663U ^ slice);
+        auto v = [&](uint32_t a) { return double(hash(a ^ line) & 0xffffff) / double(0x7fffff) - 1; };
+        return lerp(v(across[0]), v(across[1]), ux);
+    };
+    auto over = [&](uint32_t c) {
+        const uint32_t slice = hash(c * 83492791U ^ seed);
+        return lerp(along(uint32_t(iy), slice), along(uint32_t(iy) + 1, slice), uy);
+    };
+    return lerp(over(uint32_t(iz)), over(uint32_t(iz) + 1), uz);
 }
 
 // ---- Distort ----------------------------------------------------------------------
@@ -572,29 +581,37 @@ void radialBlur(const Effect& e, FrameTime t, Image& img, double pixelScale) {
     (void)pixelScale;  // (its reach is a share of each pixel's distance from the centre, the same at any size)
     RadialBlur s;
     if (!radialBlurSetup(e, t, img.width, img.height, s)) return;
+    // How far in and round each sample is, for every number of them a pixel can have (1 to 64), one after another.
+    struct Way {
+        float scale, cos, sin;
+    };
+    std::vector<Way> ways;
+    for (int taps = 1; taps <= 64; ++taps)
+        for (int k = 0; k < taps; ++k) {
+            const float f = taps > 1 ? float(k) / float(taps - 1) : 0.0f;
+            const float ang = taps > 1 ? s.spin * (f - 0.5f) : 0.0f;
+            ways.push_back({1 - s.zoom * f, std::cos(ang), std::sin(ang)});
+        }
     const Image src = img;
     parallelRows(img.height, [&](int y0, int y1) {
-        for (int y = y0; y < y1; ++y) {
-            float* p = img.row(y);
-            for (int x = 0; x < img.width; ++x, p += 4) {
+        inStretches(img.width, y0, y1, [&](int x0, int x1, int y) {
+            float* p = img.at(x0, y);
+            for (int x = x0; x < x1; ++x, p += 4) {
                 // As Zoom Blur and Spin smear their pictures: samples one every 1.5 px of the way the pixel's smear
                 // reaches (towards the centre by `zoom` of the way, and turned through `spin` either side).
                 const float fx = float(x) + 0.5f - s.cx, fy = float(y) + 0.5f - s.cy;
                 const float d = std::sqrt(fx * fx + fy * fy);
                 const float zr = s.zoom * d, sr = s.spin * d;
                 const int taps = std::clamp(int(std::sqrt(zr * zr + sr * sr) / 1.5f) + 1, 1, 64);
-                float acc[4] = {0, 0, 0, 0};
+                Float4 acc = all4(0);
+                const Way* way = &ways[size_t(taps * (taps - 1) / 2)];
                 for (int k = 0; k < taps; ++k) {
-                    const float f = taps > 1 ? float(k) / float(taps - 1) : 0.0f;
-                    const float sc = 1 - s.zoom * f, ang = taps > 1 ? s.spin * (f - 0.5f) : 0.0f;
-                    const float cs = std::cos(ang), sn = std::sin(ang);
-                    float q[4];
-                    sample(src, s.cx + (fx * cs - fy * sn) * sc, s.cy + (fx * sn + fy * cs) * sc, q, Edge::Transparent);
-                    for (int c = 0; c < 4; ++c) acc[c] += q[c];
+                    const auto [sc, cs, sn] = way[k];
+                    acc += sample4(src, s.cx + (fx * cs - fy * sn) * sc, s.cy + (fx * sn + fy * cs) * sc, Edge::Transparent);
                 }
-                for (int c = 0; c < 4; ++c) p[c] = acc[c] / float(taps);
+                store4(p, acc / all4(float(taps)));
             }
-        }
+        });
     });
 }
 
@@ -660,9 +677,9 @@ void lightRays(const Effect& e, FrameTime t, Image& img, double pixelScale) {
         const Image from = rays;
         parallelRows(H, [&](int y0, int y1) {
             float s[4];
-            for (int y = y0; y < y1; ++y) {
-                float* q = rays.row(y);
-                for (int x = 0; x < W; ++x, q += 4) {
+            inStretches(W, y0, y1, [&](int x0, int x1, int y) {
+                float* q = rays.at(x0, y);
+                for (int x = x0; x < x1; ++x, q += 4) {
                     double acc[3] = {0, 0, 0};
                     const double px = x + 0.5, py = y + 0.5;
                     for (int j = 0; j < kSamples; ++j) {
@@ -672,7 +689,7 @@ void lightRays(const Effect& e, FrameTime t, Image& img, double pixelScale) {
                     }
                     for (int c = 0; c < 3; ++c) q[c] = float(acc[c]);
                 }
-            }
+            });
         });
     }
     // Shadows Block Rays: how much light gets through from the centre's side, the darker parts on the way taking it

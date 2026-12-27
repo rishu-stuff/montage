@@ -23,4 +23,8 @@ void focusRepair(Image& img, const FocusRepair& o);
 // A true Gaussian blur of one plane (w x h, row-major), edges clamped.
 void gaussianPlane(std::vector<float>& plane, int w, int h, double sigma);
 
+// Rows of `n` channels weighed by a kernel of 2r + 1 (its middle at `r`), across and then down, edges held; `tmp` is
+// room for the picture between the two.
+void kernelBlur(std::vector<float>& v, std::vector<float>& tmp, int w, int h, int n, const std::vector<float>& kernel);
+
 }  // namespace montage

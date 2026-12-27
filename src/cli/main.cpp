@@ -39,6 +39,7 @@
 #include "core/ProjectMerge.h"
 #include "core/Provenance.h"
 #include "core/Transcript.h"
+#include "core/WideRegisters.h"
 #include "media/LtcTimecode.h"
 #include "media/SpeechSearch.h"
 #include "media/TextReader.h"
@@ -3004,6 +3005,7 @@ int main(int argc, char** argv) {
     QGuiApplication::setApplicationName("Montage");
     QGuiApplication::setOrganizationName("Montage");
     QGuiApplication app(argc, argv);  // fonts for title rendering
+    clearWideRegisters();  // (for the threads started from here)
     // (Qt takes the C library's locale from the environment; numbers in files must not follow it, as in the app.)
     std::setlocale(LC_NUMERIC, "C");
     initInference();  // (the provider libraries and Tools › AI Models Run On, as the app has them)
