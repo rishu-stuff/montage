@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <deque>
 #include <functional>
 #include <memory>
 #include <string>
@@ -10,6 +11,7 @@
 
 #include "CameraRaw.h"
 #include "Image.h"
+#include "PacketUse.h"
 #include "core/Interpretation.h"
 #include "core/Model.h"
 
@@ -121,6 +123,13 @@ public:
     // The hardware device decoding this stream ("videotoolbox", "d3d11va"...), or "" for software.
     const std::string& hardware() const { return hwName_; }
     const std::string& path() const { return path_; }
+    // Since it was opened: pictures decoded, and those passed over on the way to a frame because no other needs them.
+    int64_t picturesDecoded() const { return decodedCount_; }
+    int64_t picturesPassedOver() const { return passedCount_; }
+    // Lets go of the frames kept for steps back (a decoder not used for a while).
+    void dropKept();
+    size_t framesKept() const { return kept_.size(); }
+    size_t keptBytes() const { return kept_.size() * keptSize_; }
 
 private:
     bool openCodec(bool tryHardware, std::string* error);
@@ -135,6 +144,15 @@ private:
     // none. `readTo` is one try, which a read that fails can stop short.
     const AVFrame* decodedAt(double t, double* pts);
     const AVFrame* readTo(double t, double* pts);
+    // On the way to a frame further on (readTo's aim_), packets are read a little ahead of the decoder: a picture no
+    // other needs (media/PacketUse.h), with enough after it that is shown by then, is passed over; and the last few
+    // frames before the one wanted are kept, for the steps back that often follow.
+    int nextPacket(bool* passOver);  // into pkt_; below 0 as av_read_frame, with queueFailed_
+    int readPacket(AVPacket* into);
+    void dropQueue();
+    int keepable(bool goingBack);  // how many frames before the one wanted are kept
+    double keyBefore(double t) const;  // the file's last key frame up to t, by its index (infinity: that does not say)
+    double timeOf(const AVPacket* p) const;
 
     std::string path_;
     AVFormatContext* fmt_ = nullptr;
@@ -151,6 +169,29 @@ private:
     bool readFailed_ = false;   // reading stopped at an error, not at the file's end...
     bool cutOff_ = false;       // ... which is where the file was cut off, the same each time
     std::chrono::steady_clock::time_point retryAt_{};  // when a file that cannot be read is tried again
+    struct Queued {
+        AVPacket* p;
+        bool unused;
+    };
+    std::deque<Queued> queue_;
+    size_t queueBytes_ = 0;
+    int queueEnd_ = 0;          // what reading on said (0: not at the end yet)
+    bool queueFailed_ = false;  // ... an error, not the file's end
+    double aim_ = -1;           // the time on the way to (-1: just reading on)
+    int keep_ = 0;              // ... and how many frames before it are kept
+    double passed_ = -1e18;     // the latest picture passed over on the way
+    bool passedSince_ = false;  // some passed over since the last seek
+    bool damaged_ = false;      // a picture since then was not whole
+    bool keySeen_ = false;      // ... and a key frame
+    bool decodeAll_ = false;    // the file turned out to be one whose pictures all have to be decoded
+    int64_t decodedCount_ = 0, passedCount_ = 0;
+    PacketUse use_;
+    struct Kept {
+        AVFrame* f;
+        double pts, until;  // (until the next frame's time)
+    };
+    std::deque<Kept> kept_;  // the frames before cur_, oldest first (copies: the codec's own buffers stay few)
+    size_t keptSize_ = 0;    // bytes of one
     int stream_ = -1;
     double timeBase_ = 0;
     double origin_ = 0;      // file start time, seconds

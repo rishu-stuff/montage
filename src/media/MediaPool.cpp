@@ -185,6 +185,22 @@ void MediaPool::release(VideoDecoder* d) {
             s.busy = false;
             s.lastUsed = ++useClock_;
         }
+    // The frames decoders keep for steps back are let go where others were used instead for a while (more than a
+    // multicam's angles by turns), and the longest unused first where they take more than kMaxKept in all.
+    constexpr size_t kMaxKept = size_t(512) << 20;
+    for (;;) {
+        size_t kept = 0;
+        VideoDecoder* oldest = nullptr;
+        uint64_t used = UINT64_MAX;
+        for (auto& [path, slots] : decoders_)
+            for (auto& s : slots)
+                if (!s.busy && s.dec->framesKept()) {
+                    kept += s.dec->keptBytes();
+                    if (s.lastUsed < used) used = s.lastUsed, oldest = s.dec.get();
+                }
+        if (!oldest || (kept <= kMaxKept && used + 32 >= useClock_)) break;
+        oldest->dropKept();
+    }
 }
 
 size_t MediaPool::openDecoders() const {

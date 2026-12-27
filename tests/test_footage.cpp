@@ -38,8 +38,10 @@
 #include "core/VersionCompare.h"
 #include "media/Decoder.h"
 #include "media/FrameTiming.h"
+#include "media/HwAccel.h"
 #include "media/ImageSequence.h"
 #include "media/MediaPool.h"
+#include "media/PacketUse.h"
 #include "media/Proxy.h"
 #include "media/Relink.h"
 #include "render/Compositor.h"
@@ -1770,6 +1772,342 @@ private slots:
         p.footageChecked = false;
         checkStereoMedia(p);
         QCOMPARE(interpretationOf(p.media.back()).orientation, std::string("turned"));
+    }
+
+    // On the way to a frame, pictures no other needs are passed over, and the last few before it kept: wherever the
+    // playhead is dragged, each frame is to the bit the one shown when the file is played through.
+    void framesOnTheWayPassedOver_data() {
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<QString>("encoder");
+        QTest::addColumn<QStringList>("options");  // key=value...
+        QTest::addColumn<int>("gop");
+        QTest::addColumn<int>("bFrames");
+        QTest::addColumn<bool>("wanders");
+        QTest::addColumn<int>("passes");  // 1: some must be passed over, 0: none may be, -1: as the encoder made it
+        const QString deep = "refs=4", pyramid = "b-pyramid=normal";
+        QTest::newRow("H.264") << "a.mp4" << "libx264" << QStringList{deep, pyramid} << 90 << 3 << false << 1;
+        QTest::newRow("H.264, no picture used by none") << "b.mp4" << "libx264" << QStringList{} << 90 << 0 << false << 0;
+        QTest::newRow("H.264, frame times that wander") << "c.mp4" << "libx264" << QStringList{deep, pyramid} << 90 << 3 << true << 1;
+        QTest::newRow("H.264, open groups") << "d.mkv" << "libx264" << QStringList{deep, pyramid, "x264-params=open-gop=1"} << 40 << 3 << false << 1;
+        QTest::newRow("H.264, in fragments") << "n.mp4" << "libx264" << QStringList{deep, pyramid, "movflags=frag_keyframe+empty_moov"} << 45 << 3 << false << 1;
+        QTest::newRow("H.264, transport stream") << "e.ts" << "libx264" << QStringList{deep, pyramid} << 45 << 3 << false << 1;
+        QTest::newRow("H.264, interlaced") << "f.mp4" << "libx264" << QStringList{deep, "x264-params=tff=1"} << 60 << 2 << false << 0;
+        QTest::newRow("HEVC") << "g.mp4" << "libx265" << QStringList{} << 90 << 4 << false << 1;
+        QTest::newRow("HEVC, temporal layers") << "h.mp4" << "libx265"
+                                              << QStringList{"x265-params=log-level=error:pools=none:frame-threads=1:temporal-layers=2:b-pyramid=1"} << 90 << 4 << false << -1;
+        QTest::newRow("HEVC, open groups, transport stream") << "i.ts" << "libx265"
+                                              << QStringList{"x265-params=log-level=error:pools=none:frame-threads=1:open-gop=1"} << 40 << 4 << false << 1;
+        QTest::newRow("MPEG-2") << "j.mpg" << "mpeg2video" << QStringList{"b=4000000"} << 60 << 2 << false << 1;
+        QTest::newRow("MPEG-2, interlaced") << "k.ts" << "mpeg2video" << QStringList{"b=4000000", "flags=+ilme+ildct"} << 60 << 2 << false << -1;
+        QTest::newRow("VP9") << "l.webm" << "libvpx-vp9" << QStringList{} << 90 << 0 << false << 0;
+        QTest::newRow("ProRes") << "m.mov" << "prores_ks" << QStringList{} << 1 << 0 << false << 0;
+    }
+    void framesOnTheWayPassedOver() {
+        QFETCH(QString, name);
+        QFETCH(QString, encoder);
+        QFETCH(QStringList, options);
+        QFETCH(int, gop);
+        QFETCH(int, bFrames);
+        QFETCH(bool, wanders);
+        QFETCH(int, passes);
+        if (!footage::haveEncoder(encoder.toStdString())) QSKIP("This FFmpeg cannot make it");
+        // (what a graphics card decodes can stay on it: none of that is kept)
+        const HwDecodeMode was = hwDecodeMode();
+        setHwDecodeMode(HwDecodeMode::Off);
+        const auto back = qScopeGuard([was] { setHwDecodeMode(was); });
+        Spec s;
+        s.path = path("way-" + name.toStdString());
+        s.encoder = encoder.toStdString();
+        if (s.encoder == "prores_ks") s.format = AV_PIX_FMT_YUV422P10LE;
+        s.gop = gop, s.bFrames = bFrames;
+        s.sound = name.endsWith("webm") || name.endsWith("mpg") || name.endsWith("ts") ? "" : "aac";
+        for (const QString& o : options) (o.startsWith("movflags") ? s.muxer : s.coder)[o.section('=', 0, 0).toStdString()] = o.section('=', 1).toStdString();
+        const int frames = 200;
+        if (wanders) {
+            // (some shown far longer than others, one for a second and a half)
+            Wander w;
+            std::vector<double> each;
+            for (int i = 0; i < frames; ++i) each.push_back(i == 120 ? 1.5 : i % 9 == 4 ? w(0.1, 0.3) : w(0.02, 0.05));
+            s.times = timesOf(each);
+        } else {
+            s.times = steady(frames, {30, 1});
+        }
+        std::string err;
+        QVERIFY2(footage::make(s, &err), err.c_str());
+
+        // Played through: each frame, its time and its picture.
+        std::vector<std::pair<double, size_t>> played;
+        auto pictureOf = [](const Frame16& f) { return qHashBits(f.px.data(), f.px.size() * sizeof f.px[0], 5); };
+        std::vector<double> at;
+        for (int64_t t : s.times) at.push_back(seconds(t) + 0.004);
+        VideoDecoder through;
+        QVERIFY2(through.open(s.path, &err), err.c_str());
+        for (double t : at) {
+            const Frame16Ptr f = through.frameAt(t);
+            QVERIFY(f);
+            played.push_back({f->pts, pictureOf(*f)});
+        }
+        QCOMPARE(through.picturesPassedOver(), int64_t(0));
+        // (each a picture of its own, from the file's first on: a file whose encoder held pictures back starts late)
+        std::set<size_t> different;
+        for (const auto& p : played) different.insert(p.second);
+        QVERIFY2(different.size() > size_t(frames) - 8, qPrintable(QString::number(different.size())));
+        QVERIFY2(played.front().first < 0.12, qPrintable(QString::number(played.front().first)));
+
+        VideoDecoder dec;
+        QVERIFY2(dec.open(s.path, &err), err.c_str());
+        auto same = [&](int k, const char* how) {
+            const Frame16Ptr f = dec.frameAt(at[size_t(k)]);
+            const bool is = f && f->pts == played[size_t(k)].first && pictureOf(*f) == played[size_t(k)].second;
+            if (!is) qWarning("%s: frame %d is not the one played (%.4f s, not %.4f)", how, k, f ? f->pts : -1.0, played[size_t(k)].first);
+            return is;
+        };
+        std::mt19937 rng(3);
+        for (int i = 0; i < 40; ++i) QVERIFY(same(int(rng() % unsigned(frames)), "jumped to"));
+        const int64_t before = dec.picturesDecoded();
+        QVERIFY(same(170, "stepped back to"));
+        const int64_t to170 = dec.picturesDecoded() - before;
+        for (int k = 169; k >= 110; --k) QVERIFY(same(k, "stepped back to"));
+        const int64_t steps = dec.picturesDecoded() - before - to170;
+        for (int k = 199; k >= 0; k -= 7) QVERIFY(same(k, "dragged back to"));
+        for (int k = 0; k < frames; k += 7) QVERIFY(same(k, "dragged on to"));
+        for (int k = 0; k < frames; k += 33) QVERIFY(same(k, "dragged on fast to"));
+        // On and back by turns, and played on from there.
+        for (int i = 0; i < 12; ++i) QVERIFY(same(i & 1 ? 60 + i : 150 - i, "went to and fro to"));
+        for (int k = 72; k < 110; ++k) QVERIFY(same(k, "played on to"));
+        for (int k = 109; k >= 60; k -= 1 + int(rng() % 3)) QVERIFY(same(k, "back again to"));
+        // The frames kept for that let go of, as a decoder's are that is not used for a while: decoded again.
+        if (gop >= 40) QVERIFY(dec.framesKept() > 0);
+        dec.dropKept();
+        QCOMPARE(dec.framesKept(), size_t(0));
+        QVERIFY(same(58, "back, with none kept, to"));
+        // (between two frames, and past the end)
+        if (!wanders) QCOMPARE(dec.frameAt(played[130].first + 0.015)->pts, played[130].first);
+        QVERIFY(dec.frameAt(1000)->pts >= played.back().first);  // (Matroska's times start with the sound, a little before)
+        QVERIFY(same(frames - 2, "back from the end to"));
+
+        if (passes == 1) QVERIFY2(dec.picturesPassedOver() > 50, qPrintable(QString::number(dec.picturesPassedOver())));
+        if (passes == 0) QCOMPARE(dec.picturesPassedOver(), int64_t(0));
+        // Sixty steps back no longer decode the way from the key frame sixty times.
+        if (gop >= 40) QVERIFY2(steps < 60 * 12, qPrintable(QString::number(steps)));
+    }
+
+    // Which coded pictures no other needs, told from small streams written here: one that brings what later pictures are
+    // decoded by counts as needed, whatever kind it is.
+    void picturesOthersAreMadeFrom() {
+        using Bytes = std::vector<uint8_t>;
+        struct Writer {
+            Bytes d;
+            int used = 0;
+            Writer& bits(uint32_t v, int n) {
+                while (n-- > 0) {
+                    if (!used) d.push_back(0);
+                    d.back() |= uint8_t((v >> n & 1) << (7 - used));
+                    used = (used + 1) & 7;
+                }
+                return *this;
+            }
+            Writer& ue(uint32_t v) {
+                int n = 0;
+                while ((v + 1) >> (n + 1)) ++n;
+                return bits(0, n).bits(v + 1, n + 1);
+            }
+            Bytes end() {
+                bits(1, 1);
+                return d;
+            }
+        };
+        // A unit with its start code, 00 00 followed by 3 or less broken up.
+        auto unit = [](Bytes head, const Bytes& body) {
+            Bytes out{0, 0, 1};
+            out.insert(out.end(), head.begin(), head.end());
+            int zeros = 0;
+            for (uint8_t b : body) {
+                if (zeros >= 2 && b <= 3) out.push_back(3), zeros = 0;
+                zeros = b ? 0 : zeros + 1;
+                out.push_back(b);
+            }
+            return out;
+        };
+        auto join = [](std::initializer_list<Bytes> parts) {
+            Bytes out;
+            for (const Bytes& p : parts) out.insert(out.end(), p.begin(), p.end());
+            return out;
+        };
+        struct Stream {
+            AVCodecParameters* par = avcodec_parameters_alloc();
+            Stream(AVCodecID id, const Bytes& extra) {
+                par->codec_id = id;
+                if (extra.empty()) return;
+                par->extradata = static_cast<uint8_t*>(av_mallocz(extra.size() + AV_INPUT_BUFFER_PADDING_SIZE));
+                std::copy(extra.begin(), extra.end(), par->extradata);
+                par->extradata_size = int(extra.size());
+            }
+            ~Stream() { avcodec_parameters_free(&par); }
+        };
+        auto unused = [](AVCodecID id, const Bytes& extra, const Bytes& packet) {
+            Stream st(id, extra);
+            PacketUse use(st.par);
+            return use.unused(packet.data(), packet.size());
+        };
+        auto remark = [](uint8_t type, Bytes body) {
+            body.insert(body.begin(), {type, uint8_t(body.size())});
+            body.push_back(0x80);
+            return body;
+        };
+        const Bytes captions{0xb5, 0, 0x31, 'G', 'A', '9', '4', 3, 0x40, 0xff}, dynamic{0xb5, 0, 0x3c, 0, 1, 4, 1, 0, 0x40, 0xff};
+        const Bytes slice{0x9a, 0x22, 0x31, 0x55};
+
+        // H.264: the set says whether fields are coded, and how many pictures can be shown out of order.
+        auto set = [&](bool frames, bool order, bool rates = false) {
+            Writer w;
+            w.bits(77, 8).bits(0, 8).bits(30, 8).ue(0).ue(0).ue(0).ue(0).ue(2).bits(0, 1).ue(19).ue(10).bits(frames, 1);
+            if (!frames) w.bits(0, 1);
+            w.bits(1, 1).bits(1, 1).ue(0).ue(0).ue(0).ue(4).bits(1, 1);           // cropped; more on it follows
+            w.bits(1, 1).bits(255, 8).bits(4, 16).bits(3, 16).bits(0, 1);         // the pixels' shape, no overscan
+            w.bits(1, 1).bits(5, 3).bits(0, 1).bits(1, 1).bits(0x010101, 24);     // colours
+            w.bits(0, 1).bits(1, 1).bits(1, 32).bits(60, 32).bits(1, 1);          // times
+            w.bits(rates, 1);
+            if (rates) w.ue(1).bits(0, 8).ue(1000).ue(2000).bits(0, 1).ue(3000).ue(4000).bits(1, 1).bits(0, 20);
+            w.bits(0, 1);
+            if (rates) w.bits(0, 1);
+            w.bits(0, 1).bits(order, 1);
+            if (order) w.bits(1, 1).ue(0).ue(0).ue(10).ue(10).ue(2).ue(4);
+            return unit({0x67}, w.end());
+        };
+        const Bytes alone = unit({0x01}, slice), needed = unit({0x41}, slice);
+        const AVCodecID avc = AV_CODEC_ID_H264, hevc = AV_CODEC_ID_HEVC, mpeg2 = AV_CODEC_ID_MPEG2VIDEO;
+        QVERIFY(unused(avc, set(true, true), alone));
+        QVERIFY(unused(avc, set(true, true, true), alone));
+        QVERIFY(!unused(avc, set(true, true), needed));
+        QVERIFY(!unused(avc, set(true, true), join({alone, needed})));
+        QVERIFY(!unused(avc, set(false, true), alone));
+        QVERIFY(!unused(avc, set(true, false), alone));  // (the decoder learns the order from the pictures it is given)
+        QVERIFY(!unused(avc, join({set(true, true), set(true, false)}), alone));
+        QVERIFY(!unused(avc, {}, alone));
+        QVERIFY(!unused(avc, set(true, true), join({set(true, true), alone})));
+        QVERIFY(unused(avc, set(true, true), join({unit({0x06}, remark(1, {0x12, 0x40})), unit({0x06}, remark(5, Bytes(20, 7))), alone})));
+        QVERIFY(unused(avc, set(true, true), join({unit({0x06}, remark(4, captions)), alone})));
+        QVERIFY(!unused(avc, set(true, true), join({unit({0x06}, remark(45, {0x11, 0x22})), alone})));
+        QVERIFY(!unused(avc, set(true, true), join({unit({0x06}, Bytes{5, 200, 1, 2, 0x80}), alone})));  // (cut short)
+
+        // HEVC: one temporal layer; settings for the display, HDR's for each scene and film grain hold for later pictures.
+        const Bytes layers = unit({0x42, 0x01}, {0x01, 0x01, 0x60}), last = unit({0x00, 0x01}, slice), used = unit({0x02, 0x01}, slice);
+        QVERIFY(unused(hevc, layers, last));
+        QVERIFY(!unused(hevc, layers, used));
+        QVERIFY(!unused(hevc, unit({0x42, 0x01}, {0x03, 0x01, 0x60}), last));  // (a layer above it could use it)
+        QVERIFY(unused(hevc, layers, join({unit({0x4e, 0x01}, remark(1, {0x10})), unit({0x4e, 0x01}, remark(4, captions)), last})));
+        for (int type : {4, 19, 137, 144, 147}) QVERIFY(!unused(hevc, layers, join({unit({0x4e, 0x01}, remark(uint8_t(type), dynamic)), last})));
+        {
+            // (with grain, which pictures get it depends on how many were decoded: none is passed over from there)
+            Stream st(hevc, layers);
+            PacketUse use(st.par);
+            QVERIFY(use.unused(last.data(), last.size()));
+            const Bytes grain = join({unit({0x4e, 0x01}, remark(19, {0x04, 0x80, 0x20})), used});
+            QVERIFY(!use.unused(grain.data(), grain.size()));
+            QVERIFY(!use.known() && !use.unused(last.data(), last.size()));
+        }
+
+        // MPEG-2: a B picture's own headers alone.
+        const Bytes b{0, 0, 1, 0, 0x00, 0x58, 0xff, 0xf8}, p{0, 0, 1, 0, 0x00, 0x50, 0xff, 0xf8}, coding{0, 0, 1, 0xb5, 0x8f, 0xff, 0xf3, 0x41, 0x80};
+        const Bytes field{0, 0, 1, 0xb5, 0x8f, 0xff, 0xf1, 0x41, 0x80}, matrices{0, 0, 1, 0xb5, 0x38, 0x42, 0x42, 0x42}, rows{0, 0, 1, 1, 0x12, 0x34, 0x56};
+        QVERIFY(unused(mpeg2, {}, join({b, coding, rows})));
+        QVERIFY(!unused(mpeg2, {}, join({p, coding, rows})));
+        QVERIFY(!unused(mpeg2, {}, join({b, field, rows})));
+        QVERIFY(!unused(mpeg2, {}, join({b, coding, matrices, rows})));
+    }
+
+    // A file trimmed by its edit list still holds what comes after the end: going past it shows the last frame that is in it.
+    void trimmedByItsEditList() {
+        if (!footage::haveEncoder("libx264")) QSKIP("This FFmpeg cannot make it");
+        Spec s;
+        s.path = path("trimmed.mp4"), s.times = steady(240, {30, 1}), s.gop = 90, s.bFrames = 3, s.sound.clear();
+        std::string err;
+        QVERIFY2(footage::make(s, &err), err.c_str());
+        QFile file(QString::fromStdString(s.path));
+        QVERIFY(file.open(QIODevice::ReadWrite));
+        const qint64 at = file.readAll().indexOf("elst");
+        QVERIFY(at > 0);
+        // (after the name: version and flags, how many, then the length, where from and the rate of each)
+        file.seek(at + 8);
+        QCOMPARE(file.read(4), QByteArray("\0\0\0\1", 4));
+        auto number = [](const QByteArray& b) { return qFromBigEndian<quint32>(b.constData()); };
+        const quint32 length = number(file.read(4));
+        file.seek(at + 12);
+        char half[4];
+        qToBigEndian<quint32>(length / 2, half);
+        QCOMPARE(file.write(half, 4), qint64(4));
+        file.close();
+        VideoDecoder through, dec;
+        QVERIFY(through.open(s.path, &err) && dec.open(s.path, &err));
+        Frame16Ptr last;
+        for (int k = 0; k < 150; ++k) last = through.frameAt(k / 30.0 + 0.004);
+        QVERIFY(last && std::fabs(last->pts - 119 / 30.0) < 0.002);
+        for (double t : {100.0, 0.5, 4.3, 1.0, 4.541, 2.0, 4.914, 0.2, 5.0, 4.0}) {
+            const Frame16Ptr f = dec.frameAt(t);
+            QVERIFY(f);
+            if (t > 3.9) QVERIFY2(f->pts == last->pts && f->px == last->px, qPrintable(QStringLiteral("%1: %2").arg(t).arg(f->pts)));
+            else QVERIFY(std::fabs(f->pts - t) < 0.035);
+        }
+    }
+
+    // A stretch that cannot be read: the frames just before it, asked for then, are themselves, not what stood in for those
+    // that could not be read, nor said to be.
+    void backFromWhereItCannotBeRead() {
+        if (!footage::haveEncoder("libx264")) QSKIP("This FFmpeg cannot make it");
+        Spec s;
+        s.path = path("bad-stretch.mp4"), s.times = steady(240, {30, 1}), s.gop = 240, s.bFrames = 2, s.sound.clear();
+        std::string err;
+        QVERIFY2(footage::make(s, &err), err.c_str());
+        const auto back = qScopeGuard([] { failReadsForTesting(0, 0); });
+        VideoDecoder good;
+        QVERIFY(good.open(s.path, &err));
+        for (const bool later : {false, true}) {
+            VideoDecoder dec;
+            QVERIFY(dec.open(s.path, &err));
+            QVERIFY(dec.frameAt(0.004));
+            failReadsForTesting(110, 1 << 30, s.path);
+            const Frame16Ptr stood = dec.frameAt(6.004);
+            QVERIFY2(stood && dec.stoodIn() && stood->pts < 5.95, qPrintable(QStringLiteral("%1, stood in: %2").arg(stood ? stood->pts : -1).arg(dec.stoodIn())));
+            failReadsForTesting(0, 0);
+            if (later) QTest::qWait(1100);  // (it is tried again after a second)
+            const double t = stood->pts - 2 / 30.0 + 0.004;
+            const Frame16Ptr f = dec.frameAt(t), right = good.frameAt(t);
+            QVERIFY(f && right);
+            QCOMPARE(f->pts, right->pts);
+            QVERIFY(f->px == right->px);
+            QVERIFY(!dec.stoodIn());
+        }
+    }
+
+    // Packets lost on the way (a recording off the air): what is put in place of what they held can come from any picture,
+    // so none is passed over any more.
+    void nothingPassedOverWherePacketsAreLost() {
+        if (!footage::haveEncoder("libx264")) QSKIP("This FFmpeg cannot make it");
+        Spec s;
+        s.path = path("lossy.ts"), s.times = steady(240, {30, 1}), s.gop = 60, s.bFrames = 3, s.sound.clear();
+        std::string err;
+        QVERIFY2(footage::make(s, &err), err.c_str());
+        {
+            VideoDecoder whole;
+            QVERIFY(whole.open(s.path, &err));
+            for (double t : {3.5, 1.5, 7.5}) QVERIFY(whole.frameAt(t));
+            QVERIFY(whole.picturesPassedOver() > 10);
+        }
+        QFile file(QString::fromStdString(s.path));
+        QVERIFY(file.open(QIODevice::ReadWrite));
+        QByteArray all = file.readAll();
+        const qsizetype packets = all.size() / 188;
+        all.remove(packets * 3 / 10 * 188, 4 * 188);
+        file.seek(0);
+        QVERIFY(file.write(all) == all.size() && file.resize(all.size()));
+        file.close();
+        VideoDecoder dec;
+        QVERIFY(dec.open(s.path, &err));
+        QVERIFY(dec.frameAt(3.9));  // (past the loss)
+        const int64_t then = dec.picturesPassedOver();
+        for (double t : {1.5, 7.5, 5.5, 3.5}) QVERIFY(dec.frameAt(t));
+        QCOMPARE(dec.picturesPassedOver(), then);
     }
 };
 

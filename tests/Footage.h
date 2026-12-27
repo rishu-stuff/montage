@@ -182,7 +182,9 @@ inline bool make(const Spec& s, std::string* error) {
     w.video = avcodec_alloc_context3(vc);
     AVCodecContext* v = w.video;
     v->width = s.width, v->height = s.height, v->pix_fmt = s.format;
-    v->time_base = {1, kTicks};
+    // (MPEG-2 says its times by its frame rate alone)
+    const bool counted = s.encoder == "mpeg2video";
+    v->time_base = counted ? av_inv_q(s.rate) : AVRational{1, kTicks};
     v->framerate = s.rate;
     v->gop_size = s.gop, v->max_b_frames = s.bFrames;
     v->color_primaries = s.primaries, v->color_trc = s.transfer, v->colorspace = s.matrix;
@@ -251,7 +253,9 @@ inline bool make(const Spec& s, std::string* error) {
             if (r == AVERROR(EAGAIN) || r == AVERROR_EOF) return true;
             if (r < 0) return false;
             // (each frame as long as it is shown: the muxers otherwise take the encoder's steady rate for the last)
-            if (c == w.video) {
+            if (c == w.video && counted) {
+                w.packet->duration = 1;
+            } else if (c == w.video) {
                 const auto at = std::lower_bound(s.times.begin(), s.times.end(), w.packet->pts);
                 w.packet->duration = at == s.times.end() || at + 1 == s.times.end() ? s.last : *(at + 1) - *at;
             } else if (std::any_of(s.soundGaps.begin(), s.soundGaps.end(), [&](const std::pair<double, double>& g) {
@@ -343,7 +347,7 @@ inline bool make(const Spec& s, std::string* error) {
         if (!tellUpTo(now)) return fail("telemetry");
         if (av_frame_make_writable(w.frame) < 0) return fail("frame");
         detail::draw(w.frame, s, int(i) + s.firstNumber, s.flashes.count(int(i)) > 0);
-        w.frame->pts = s.times[i];
+        w.frame->pts = av_rescale_q(s.times[i], {1, kTicks}, v->time_base);
         if ((rc = avcodec_send_frame(v, w.frame)) < 0 || !drain(v, vs)) return fail(said("video", rc));
     }
     if (!soundUpTo(soundEnd)) return fail("sound");
