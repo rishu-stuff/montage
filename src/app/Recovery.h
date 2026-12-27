@@ -22,7 +22,11 @@
 // The auto-saves and the versions are written on another thread, the one that writes the project (EditorState::writer),
 // each from a copy of the project taken when it was asked for, in the order asked. What asks for the versions waits for
 // those being written. The recovery copy has a thread of its own, so that it is written while a save is held up (a
-// network drive that stopped answering); of copies still waiting only the newest is written.
+// network drive that stopped answering); of copies still waiting only the newest is written. Each save hands it the project
+// being saved as it is asked for, and it writes that itself when the save is held up, whatever the window is doing.
+//
+// Waiting for the versions being written goes through EditorState::finishSaving, as all waiting for the project's files
+// does: it can be given up, and then what waited does nothing (or says it is still being saved).
 #pragma once
 
 #include <QDateTime>
@@ -30,6 +34,7 @@
 #include <QJsonObject>
 #include <QLockFile>
 #include <QObject>
+#include <QPointer>
 #include <QStringList>
 #include <QTimer>
 #include <functional>
@@ -53,7 +58,7 @@ public:
         QString recoveryFile;  // empty if nothing unsaved
         QDateTime lastSave;
         bool pluginsUsed = false;
-        bool newer = false;    // its unsaved work is a newer Montage's (core/ProjectCompat.h)
+        bool newer = false;    // it is a newer Montage's (core/ProjectCompat.h), or its unsaved work is
     };
 
     // `baseDir` empty = the user's app data folder (or $MONTAGE_RECOVERY_DIR).
@@ -85,8 +90,8 @@ public:
     void saveNow();
     // The same in the background, as the session does by itself a second after an edit.
     void saveSoon();
-    // The live recovery copy alone, now, whatever is being saved; waits for the copy, not for the save. (For a save
-    // that takes long while the window waits for it: what it was to keep is kept here.)
+    // The live recovery copy alone, now, whatever is being saved, in the background. (For a save that takes long while the
+    // window waits for it: what was changed since it was asked for is kept too.)
     void copyNow();
     // Writes the live recovery copies.
     const std::shared_ptr<ProjectWriter>& copies() const { return copies_; }
@@ -129,12 +134,17 @@ private:
     QJsonObject sessionInfo() const;
     // The live recovery copy (or none, with nothing unsaved): `project` is written, or a copy taken here.
     void copySoon(std::shared_ptr<const Project> project = {});
+    // The copy and what the session's file says of it, written (on the copies' own thread).
+    static void writeCopy(const QString& sessionDir, const Project& project, const QJsonObject& info);
     // Whose versions are meant: a project's file, or while it has none its own key.
     struct Owner {
-        QString path, untitled;
+        QString path, real, untitled;  // (real: EditorState::realPath)
+        // Whether where another project's file is may be asked of its drive (not while one may have stopped answering).
+        bool ask = true;
         // Whether a version (its index entry, null when the index names none) is this project's.
         bool owns(const QJsonObject* entry) const;
     };
+    Owner ownerOf(const QString& projectPath) const;
     // A version to be kept: what it is, of which project, and where; all the writer needs of this session.
     struct Keep;
     // (`time`: when it was the project, now when not given)
@@ -152,8 +162,7 @@ private:
     // its own only).
     QString untitledKey() const;
 
-    EditorState* state_;
-    std::shared_ptr<ProjectWriter> writer_;  // (the state's, which may go before this does)
+    QPointer<EditorState> state_;  // (may go before this does)
     std::shared_ptr<ProjectWriter> copies_;  // the live recovery copy's own
     QString base_;
     QString sessionDir_;

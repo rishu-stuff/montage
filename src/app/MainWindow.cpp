@@ -347,6 +347,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     dialogfit::install();
     state_ = new EditorState(this);
     state_->askBeforeExport = [this] { return goOnWithNewer(); };  // (ExportPath.h)
+    state_->waitForWriter = [this](ProjectWriter& writer) { return waitForWriter(writer); };
     liveLink_ = new LiveLink(state_, this);
     program_ = new PlaybackController(this);
     program_->setObjectName(QStringLiteral("programPlayback"));
@@ -1016,7 +1017,9 @@ void MainWindow::buildPanels() {
         const RenderQueue::Job* j = queue_->job(id);
         if (!j) return;
         const QString file = QDir::toNativeSeparators(QString::fromStdString(j->settings.path));
-        if (ok) statusBar()->showMessage(tr("Rendered %1").arg(file), 8000);
+        if (ok)
+            statusBar()->showMessage(tr("Rendered %1").arg(file) + (j->note.isEmpty() ? QString() : QStringLiteral("  ·  ") + j->note),
+                                     j->note.isEmpty() ? 8000 : 20000);
         else if (j->status == RenderQueue::Status::Failed) statusBar()->showMessage(tr("Render failed: %1 (%2)").arg(file, j->error), 10000);
     });
     // The Blackmagic Speed Editor and Editor Keyboard, when plugged in or paired.
@@ -1426,19 +1429,20 @@ QStringList MainWindow::workspaces() const {
     return names;
 }
 
-void MainWindow::prepareGpu(std::function<void()> then) {
+void MainWindow::prepareGpu(std::function<void(bool ready, const std::string& why)> then) {
     if (preparingGpu()) return;
     // (marked as startGpuGuarded marks it: the driver is started here first)
     appSettings().setValue("playback/gpuStarting", true);
     appSettings().sync();
     gpuPrepareStop_ = std::make_shared<std::atomic<bool>>(false);
     gpuPreparing_ = std::async(std::launch::async, [this, stop = gpuPrepareStop_, then = std::move(then)] {
-        gpu::prepareShaders(*stop);
-        QMetaObject::invokeMethod(this, [this, then] {
+        std::string why;
+        const bool ready = gpu::prepareShaders(*stop, &why);
+        QMetaObject::invokeMethod(this, [this, then, ready, why] {
             if (!preparingGpu()) return;  // (stopped meanwhile)
             gpuPreparing_.get();
             appSettings().remove("playback/gpuStarting");
-            then();
+            then(ready, why);
         }, Qt::QueuedConnection);
     });
     connect(qApp, &QCoreApplication::aboutToQuit, this, &MainWindow::stopPreparingGpu, Qt::UniqueConnection);
@@ -1659,6 +1663,7 @@ void MainWindow::buildMenus() {
         ->setObjectName(QStringLiteral("openSampleProject"));
     add(file, QT_TR_NOOP("Open Auto-Save S&napshot…"), QKeySequence(), [this] { openSnapshot(); });
     add(file, QT_TR_NOOP("Project History…"), QKeySequence(), [this] {
+        if (!state_->finishSaving()) return;  // (its versions are listed once they are written)
         ProjectHistoryDialog dlg(state_, recovery_, this);
         dlg.exec();
     })->setObjectName(QStringLiteral("projectHistory"));
@@ -3158,10 +3163,12 @@ void MainWindow::buildMenus() {
             QTimer::singleShot(0, this, [this, getting] {
                 if (preparingGpu()) statusBar()->showMessage(getting, 15000);
             });
-            prepareGpu([this, g, describe] {
+            prepareGpu([this, g, describe](bool ready, const std::string& why) {
                 if (!g->isChecked()) return describe({});
-                std::string problem;
-                const bool on = startGpuGuarded(&problem);
+                // (they could not be built: the device started here would try them all again, the window standing still
+                // for as long, and fail as it did)
+                std::string problem = why;
+                const bool on = ready && startGpuGuarded(&problem);
                 g->setChecked(on);
                 describe(problem);
                 program_->setGpuRendering(on);
@@ -4140,25 +4147,44 @@ Id MainWindow::makeSubclip() {
 // ---------------------------------------------------------------------------
 // File commands
 
-void MainWindow::waitForSaves() {
-    if (!state_->saving()) return;
+bool MainWindow::waitForSaves() { return !state_->saving() || state_->finishSaving(); }
+
+bool MainWindow::waitForWriter(ProjectWriter& writer) {
     // (what is being written is waited for, a second or two for the largest project: said, as the window holds still)
-    statusBar()->showMessage(tr("Finishing saving %1…").arg(QFileInfo(state_->savingTo()).fileName()));
-    statusBar()->repaint();
-    QGuiApplication::setOverrideCursor(Qt::WaitCursor);
-    // (a save held up, on a network drive that stopped answering perhaps: what it was to keep is kept on this computer
-    // first, should Montage have to be ended from outside)
-    if (!state_->writer()->wait(2000)) {
-        recovery_->copyNow();
-        state_->writer()->wait();
+    const QString saving = state_->waitedFor();  // ("" for a version kept of it: quick, and nothing to say)
+    if (!saving.isEmpty()) {
+        statusBar()->showMessage(tr("Finishing saving %1…").arg(QFileInfo(saving).fileName()));
+        statusBar()->repaint();
     }
+    QGuiApplication::setOverrideCursor(Qt::WaitCursor);
+    // (one that is held up already is said to be at once: a moment for it to be done, no more)
+    bool written = writer.wait(std::max(250, writer.untilHeldUp()));
     QGuiApplication::restoreOverrideCursor();
-    statusBar()->clearMessage();
-    state_->finishSaving();  // (which says how it went)
+    if (!written) {
+        // Held up, on a network drive that stopped answering perhaps, and it may never end: what was changed is kept on
+        // this computer, should Montage have to be ended from outside, and the person may go back (and save elsewhere).
+        recovery_->copyNow();
+        QWidget* over = QApplication::activeModalWidget();
+        QMessageBox box(QMessageBox::Information, tr("Montage"), state_->stillSaving(), QMessageBox::NoButton, over ? over : this);
+        box.setObjectName(QStringLiteral("saveHeldUp"));
+        box.setTextFormat(Qt::PlainText);
+        box.setInformativeText(tr("Its drive may have stopped answering. This closes by itself once it is saved. Or stop waiting, and use Save As to "
+                                  "keep a copy on another drive. Unsaved changes are kept on this computer meanwhile."));
+        box.addButton(tr("Stop Waiting"), QMessageBox::RejectRole);
+        QTimer look;
+        connect(&look, &QTimer::timeout, &box, [&] {
+            if (writer.wait(0)) box.done(QDialog::Accepted);
+        });
+        look.start(50);
+        box.exec();
+        written = writer.wait(0);
+    }
+    if (!saving.isEmpty()) statusBar()->clearMessage();  // (how it went is said next)
+    return written;
 }
 
 bool MainWindow::maybeSave() {
-    waitForSaves();  // (whether there is anything unsaved is known once they are done)
+    if (!waitForSaves()) return false;  // (whether there is anything unsaved is known once they are done)
     if (!state_->isModified()) return true;
     if (state_->readOnly()) {
         // Changes made before someone else took the project over: only a copy can keep them.
@@ -4188,6 +4214,7 @@ void MainWindow::openDialog() {
     if (!maybeSave()) return;
     QSettings s = appSettings();
     QString folder = s.value("lastProjectDir").toString();
+    if (state_->heldUpIn(folder)) folder = QDir::homePath();  // (as startSaveAs)
     if (folder.isEmpty() && QFileInfo(projectsFolder()).isDir()) folder = projectsFolder();  // (none opened or saved yet)
     QString path = QFileDialog::getOpenFileName(this, tr("Open Project"), folder, tr("Montage projects (*.montage);;All files (*)"));
     if (!path.isEmpty()) openProject(path);
@@ -4270,15 +4297,11 @@ LinkMediaDialog* MainWindow::showLinkMedia() {
 }
 
 bool MainWindow::save() {
-    if (!startSave()) return false;
-    waitForSaves();
-    return !state_->isModified();
+    return startSave() && waitForSaves() && !state_->isModified();
 }
 
 bool MainWindow::saveAs() {
-    if (!startSaveAs()) return false;
-    waitForSaves();
-    return !state_->isModified();
+    return startSaveAs() && waitForSaves() && !state_->isModified();
 }
 
 bool MainWindow::startSave() {
@@ -4312,10 +4335,11 @@ bool MainWindow::startSaveTo(const QString& path) {
 bool MainWindow::startSaveAs() {
     QSettings s = appSettings();
     QString folder = s.value("lastProjectDir").toString();
-    if (folder.isEmpty()) {  // (the first project saved: the projects folder, made for it)
-        folder = projectsFolder();
-        QDir().mkpath(folder);
-    }
+    const bool first = folder.isEmpty();  // (the first project saved: the projects folder, made for it)
+    if (first) folder = projectsFolder();
+    // A save is held up: begun on this computer, as looking into a folder on a drive that does not answer would not end.
+    if (state_->heldUpIn(folder)) folder = QDir::homePath();
+    else if (first) QDir().mkpath(folder);
     QString path = QFileDialog::getSaveFileName(this, tr("Save Project"), folder + "/Untitled.montage", tr("Montage projects (*.montage)"));
     if (path.isEmpty()) return false;
     if (!path.endsWith(".montage")) path += ".montage";
@@ -4574,6 +4598,13 @@ void MainWindow::closeEvent(QCloseEvent* e) {
     }
     if (remoteGrade_) remoteGrade_->stop();  // (a client's last notes land before the project is offered for saving)
     if (!maybeSave()) {
+        e->ignore();
+        return;
+    }
+    // (a save a later one overtook: the project is another file by now, and the first is to be written too)
+    const bool unchanged = !state_->isModified();
+    state_->finishBehind();
+    if (unchanged && state_->isModified() && !maybeSave()) {  // (an agent's edit, say, while that was waited for)
         e->ignore();
         return;
     }
@@ -8939,6 +8970,7 @@ QString MainWindow::dcpMade(const QJsonObject& made, QStringList* problems) {
     QStringList found, advice;
     for (const QJsonValue& i : made.value("issues").toArray()) found << i.toString();
     for (const QJsonValue& i : made.value("advice").toArray()) advice << i.toString();
+    if (const QString left = made.value("leftOut").toString(); !left.isEmpty()) found << left;
     if (result.overLoudnessLimit())
         found << tr("its sound is %1 Leq(M), over the %2 its kind is held to").arg(result.leqm, 0, 'f', 1).arg(result.leqmLimit, 0, 'f', 0);
     if (problems) *problems = found;
@@ -9001,6 +9033,7 @@ QString MainWindow::imfMade(const QJsonObject& made, QStringList* problems) {
     }
     QStringList found;
     for (const QJsonValue& i : made.value("issues").toArray()) found << i.toString();
+    if (const QString left = made.value("leftOut").toString(); !left.isEmpty()) found << left;
     if (problems) *problems = found;
     if (!found.isEmpty())
         state_->message(tr("IMF master %1 made, but the check found: %2").arg(name, found.join("; ")), 12000);
@@ -9042,6 +9075,7 @@ bool MainWindow::exportAdmTo(const QString& path, const AdmSettings& settings, A
     connect(&progress, &QProgressDialog::canceled, this, [&cancel] { cancel = true; });
     AdmResult result;
     std::string err;
+    QString note;  // (soundLeftOutNote)
     QFutureWatcher<bool> watcher;
     QEventLoop loop;
     connect(&watcher, &QFutureWatcher<bool>::finished, &loop, &QEventLoop::quit);
@@ -9049,10 +9083,13 @@ bool MainWindow::exportAdmTo(const QString& path, const AdmSettings& settings, A
     connect(&tick, &QTimer::timeout, this, [&] { progress.setValue(done.load()); });
     tick.start(100);
     watcher.setFuture(QtConcurrent::run(longWork(), [&] {
-        return exportAdmBwf(project, seq, settings, path.toStdString(), &result, [&](double f) {
+        const UnreadFootage watch;
+        const bool made = exportAdmBwf(project, seq, settings, path.toStdString(), &result, [&](double f) {
             done = int(f * 1000);
             return !cancel.load();
         }, &err);
+        note = soundLeftOutNote(watch);
+        return made;
     }));
     if (!watcher.isFinished()) loop.exec();
     tick.stop();
@@ -9063,8 +9100,9 @@ bool MainWindow::exportAdmTo(const QString& path, const AdmSettings& settings, A
     }
     if (resultOut) *resultOut = result;
     state_->message(tr("Immersive master %1 written: a %2 bed and %n object(s)", "", result.objects)
-                        .arg(QFileInfo(path).fileName(), QString::fromStdString(seq.audioLayout)),
-                    10000);
+                            .arg(QFileInfo(path).fileName(), QString::fromStdString(seq.audioLayout)) +
+                        (note.isEmpty() ? QString() : QStringLiteral("  ·  ") + note),
+                    note.isEmpty() ? 10000 : 20000);
     return true;
 }
 
@@ -9106,6 +9144,7 @@ bool MainWindow::exportIamfTo(const QString& path, const IamfSettings& settings,
     connect(&progress, &QProgressDialog::canceled, this, [&cancel] { cancel = true; });
     IamfResult result;
     std::string err;
+    QString note;  // (soundLeftOutNote)
     QFutureWatcher<bool> watcher;
     QEventLoop loop;
     connect(&watcher, &QFutureWatcher<bool>::finished, &loop, &QEventLoop::quit);
@@ -9113,10 +9152,13 @@ bool MainWindow::exportIamfTo(const QString& path, const IamfSettings& settings,
     connect(&tick, &QTimer::timeout, this, [&] { progress.setValue(done.load()); });
     tick.start(100);
     watcher.setFuture(QtConcurrent::run(longWork(), [&] {
-        return exportIamf(project, seq, settings, path.toStdString(), &result, [&](double f) {
+        const UnreadFootage watch;
+        const bool made = exportIamf(project, seq, settings, path.toStdString(), &result, [&](double f) {
             done = int(f * 1000);
             return !cancel.load();
         }, &err);
+        note = soundLeftOutNote(watch);
+        return made;
     }));
     if (!watcher.isFinished()) loop.exec();
     tick.stop();
@@ -9129,8 +9171,9 @@ bool MainWindow::exportIamfTo(const QString& path, const IamfSettings& settings,
     const QString loud = result.loudness.empty() ? QString()
                                                  : tr(", %1 LUFS").arg(result.loudness.front().integrated, 0, 'f', 1);
     state_->message(tr("IAMF %1 written: %2 in %n substream(s)%3", "", result.substreams)
-                        .arg(QFileInfo(path).fileName(), QString::fromStdString(result.layout), loud),
-                    10000);
+                            .arg(QFileInfo(path).fileName(), QString::fromStdString(result.layout), loud) +
+                        (note.isEmpty() ? QString() : QStringLiteral("  ·  ") + note),
+                    note.isEmpty() ? 10000 : 20000);
     state_->noteMediaFileWritten(path);
     return true;
 }
@@ -9412,9 +9455,13 @@ void MainWindow::exportStreamingDialog() {
     const Project project = state_->project();
     const Sequence seq = *s;
     StreamingResult result;
+    QString note;  // (soundLeftOutNote)
     const bool ok = runWithProgress(this, state_, tr("Packaging %1 for streaming…").arg(QString::fromStdString(seq.name)),
                                     [&](const auto& progress, const std::atomic<bool>* cancel, std::string* err) {
-                                        return exportStreamingPackage(project, seq, st, [&](double f, FrameTime) { progress(f); }, cancel, err, &result);
+                                        const UnreadFootage watch;
+                                        const bool made = exportStreamingPackage(project, seq, st, [&](double f, FrameTime) { progress(f); }, cancel, err, &result);
+                                        note = soundLeftOutNote(watch);
+                                        return made;
                                     });
     if (!ok) return;
     QString shots;
@@ -9428,9 +9475,10 @@ void MainWindow::exportStreamingDialog() {
     state_->message(tr("Streaming package written in %1: %2 renditions, %3 segments%4")
                         .arg(QString::fromStdString(st.folder))
                         .arg(result.renditions.size())
-                        .arg(result.segments.size())
-                        .arg(shots),
-                    10000);
+                            .arg(result.segments.size())
+                            .arg(shots) +
+                        (note.isEmpty() ? QString() : QStringLiteral("  ·  ") + note),
+                    note.isEmpty() ? 10000 : 20000);
 }
 
 void MainWindow::exportImfDialog() {
@@ -12691,7 +12739,7 @@ void MainWindow::offerRecovery(const std::vector<RecoveryManager::Session>& cras
     }
     // Sessions without unsaved work have been reported; forget them.
     for (const auto& s : crashed)
-        if (s.recoveryFile.isEmpty()) recovery_->discard(s);
+        if (s.recoveryFile.isEmpty() && !s.newer) recovery_->discard(s);
     if (safeMode) {
         plugins::Registry::instance().setEnabled(false);
         effects_->reload();

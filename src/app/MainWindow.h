@@ -636,7 +636,11 @@ private:
 
     // Commands.
     bool maybeSave();
-    void waitForSaves();  // (those being written: app/ProjectWriter.h)
+    // Waits for the saves being written (app/ProjectWriter.h); false when the person gave up waiting.
+    bool waitForSaves();
+    // All waiting for the project's files on this thread (EditorState::waitForWriter): said in the status bar, and once
+    // they are held up in a message that goes when they are written, or lets the person go back to editing.
+    bool waitForWriter(ProjectWriter& writer);
     void newProject();
     void openDialog();
     bool save();
@@ -817,7 +821,8 @@ private:
     QTimer backgroundTimer_;
     bool backgroundRender_ = false, backgroundBusy_ = false;
     std::shared_ptr<std::atomic<bool>> backgroundCancel_;
-    void prepareGpu(std::function<void()> then);  // (then: on this thread, once the shaders are built, or could not be)
+    // then: on this thread, once the shaders are built, or could not be (`ready` false, and why)
+    void prepareGpu(std::function<void(bool ready, const std::string& why)> then);
     void stopPreparingGpu();
     std::shared_ptr<std::atomic<bool>> gpuPrepareStop_;
     std::future<void> gpuPreparing_;

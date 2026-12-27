@@ -52,12 +52,16 @@ enum class LockResult {
 };
 // Takes the lock (a stale one is taken over). Writing it is atomic, so of two editors opening at once one wins.
 LockResult acquireProjectLock(const std::string& project, LockOwner* holder = nullptr);
-// Renews this process's heartbeat. Lost only when the lock file can be read and names someone else (taken over
-// after this machine slept); a lock file gone missing is written again, and one that cannot be read just now (the
-// drive briefly away) is Unknown, the lock kept.
+// Renews this process's heartbeat. Lost when the lock file can be read and names someone else (taken over after this
+// machine slept), or has gone missing after this process did not renew it for as long as makes a lock stale (its drive
+// away, or this machine asleep): someone else may have taken it over, saved the project and let it go again. One gone
+// missing sooner is written again, and one that cannot be read just now (the drive briefly away) is Unknown, the lock
+// kept. (`again` false: one gone missing is left so, and is Unknown. For a thread that may come to it after the lock was
+// let go.)
 enum class RefreshResult { Held, Lost, Unknown };
-RefreshResult refreshProjectLockState(const std::string& project);
+RefreshResult refreshProjectLockState(const std::string& project, bool again = true);
 bool refreshProjectLock(const std::string& project);  // false only when Lost
+void setLockSilence(int seconds);  // (for tests: that long without renewing, kLockStaleSeconds)
 // Lets go of the lock if this process holds it.
 void releaseProjectLock(const std::string& project);
 

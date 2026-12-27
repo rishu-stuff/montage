@@ -11,6 +11,7 @@
 #include <QPainter>
 #include <QNetworkInterface>
 #include <QPushButton>
+#include <QScopedValueRollback>
 #include <QTabWidget>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -32,6 +33,14 @@ QString qs(const std::string& s) { return QString::fromStdString(s); }
 
 constexpr qint64 kPointerShownMs = 4000;
 
+// Whether two of the client's projects are the same but for what is in view, which follows the colourist.
+bool sameButView(const Project& was, Project now) {
+    if (was.sequences.size() != now.sequences.size()) return false;
+    now.activeSequence = was.activeSequence;
+    for (size_t i = 0; i < now.sequences.size(); ++i) now.sequences[i].playhead = was.sequences[i].playhead;
+    return was == now;
+}
+
 }  // namespace
 
 std::function<void()> RemoteGradeController::mergingForTest;
@@ -45,6 +54,7 @@ struct RemoteGradeController::Arrived {
     std::string theirs;  // its text
     // Merged with the client's own edits.
     bool merged = false;
+    std::shared_ptr<const Project> mine;  // (the client's project they were in)
     std::string mergeError;
     remote::MergedEdits edits;
     Project both;
@@ -172,7 +182,7 @@ void RemoteGradeController::stop(bool take) {
         pointers_.clear();
     } else {
         client_.stop();
-        if (take) {
+        if (take && !taking_) {
             // The change being read, and one that came meanwhile: the last of them is the project the client is left with.
             if (arriving_.valid()) takeArrived(*arriving_.get());
             if (client_.hasProject()) {
@@ -257,7 +267,10 @@ std::shared_ptr<RemoteGradeController::Arrived> RemoteGradeController::read(remo
     if (!a->have) return a;
     remote::readFootageAsSent(a->project, remote::keepLocalMedia(local, a->project), seen);
     a->theirs = projectToJson(a->project);
-    if (mine) a->merge(base, *mine);
+    if (mine) {
+        a->merge(base, *mine);
+        a->mine = mine;
+    }
     return a;
 }
 
@@ -279,8 +292,12 @@ void RemoteGradeController::takeArrived(Arrived& a) {
         const bool own = ownEdits_ && !base_.empty();
         if (own) {
             // (edited while it was being merged, which is seldom: merged again with the project as it is now, here, so it
-            // cannot be edited once more meanwhile)
-            if (!a.merged || projectDirty_) a.merge(base_, state_->project());
+            // cannot be edited once more meanwhile; not when only another sequence was shown, as it is each time the
+            // colourist turns to one)
+            if (!a.merged || (projectDirty_ && !(a.mine && sameButView(*a.mine, state_->project())))) {
+                if (mergingForTest) mergingForTest();
+                a.merge(base_, state_->project());
+            }
             if (a.mergeError.empty()) {
                 dropped_.insert(dropped_.end(), a.edits.dropped.begin(), a.edits.dropped.end());
                 a.edits.json.clear();
@@ -294,7 +311,7 @@ void RemoteGradeController::takeArrived(Arrived& a) {
             }
         }
         base_ = std::move(a.theirs);
-        state_->followProject(own && a.mergeError.empty() ? std::move(a.both) : std::move(a.project));
+        follow(own && a.mergeError.empty() ? std::move(a.both) : std::move(a.project));
         projectDirty_ = false;
         revision_ = a.revision;
         followError_.clear();
@@ -303,7 +320,13 @@ void RemoteGradeController::takeArrived(Arrived& a) {
     }
 }
 
+void RemoteGradeController::follow(Project p) {
+    const QScopedValueRollback<bool> taking(taking_, true);
+    state_->followProject(std::move(p));
+}
+
 void RemoteGradeController::followTick() {
+    if (taking_) return;  // (a newer one taken now would be replaced by the one before it)
     if (arriving_.valid() && arriving_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) takeArrived(*arriving_.get());
     if (!arriving_.valid() && client_.hasProject()) {
         projectDirty_ = false;
@@ -377,11 +400,11 @@ QStringList RemoteGradeController::ownDropped() const {
 }
 
 void RemoteGradeController::takeColouristsProject() {
-    if (mode_ != Mode::Following) return;
+    if (mode_ != Mode::Following || taking_) return;
     Project theirs;
     if (!base_.empty() && projectFromJson(base_, theirs)) {
         if (const Project& now = state_->project(); now.findSequence(now.activeSequence)) theirs.activeSequence = now.activeSequence;
-        state_->followProject(std::move(theirs));
+        follow(std::move(theirs));
     }
     ownEdits_ = false;
     merged_ = remote::MergedEdits();

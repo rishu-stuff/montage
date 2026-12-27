@@ -8,18 +8,25 @@
 // minutes, or never end, and the copy on this computer must not wait behind it.
 //
 // What needs the files as they were last asked to be (closing the window, opening another project, listing the
-// versions) calls finish(), which waits for every write and for what it tells.
+// versions) waits for every write and for what it tells, all through EditorState::finishSaving: past overdueMs() the
+// window says so, and the wait can be given up.
 #pragma once
 
 #include <QObject>
 #include <QString>
+#include <chrono>
 #include <condition_variable>
 #include <deque>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <thread>
 
 namespace montage {
+
+// How long a save may take before it is held up: what it was to keep is written as a recovery copy, and what waits for it
+// asks whether to go on waiting. (ProjectWriter::overdueMs)
+constexpr int kSaveOverdueMs = 2000;
 
 class ProjectWriter : public QObject {
 public:
@@ -44,6 +51,20 @@ public:
     // Waits for every write, and tells what is to be told, also of writes asked for meanwhile. (Called on this
     // object's thread.)
     void finish();
+    // The same; when they take longer than `ms`, `heldUp` is asked, which returns once they are written (it may wait()
+    // itself, or run events meanwhile), or false to give up: then this is false, and they are written and told of
+    // whenever they are.
+    bool finish(int ms, const std::function<bool()>& heldUp);
+    // How long ago the first of those not yet written was asked for, in milliseconds (0 when there is none).
+    qint64 heldFor() const;
+    // Lets go of a writer without waiting for it. One that is still writing stays until the process ends, and is ended
+    // with it.
+    static void leave(std::shared_ptr<ProjectWriter> writer);
+    static int overdueMs();
+    static void setOverdueMs(int ms);  // (for tests: kSaveOverdueMs)
+    // Whether what it writes is held up by now, and how much longer to wait before it is.
+    bool heldUp() const { return heldFor() >= overdueMs(); }
+    int untilHeldUp() const;
 
     // For tests: nothing new begins to be written until let go on.
     void hold(bool on);
@@ -52,6 +73,7 @@ private:
     struct Job {
         QString kind;
         Step write, told;
+        std::chrono::steady_clock::time_point asked;
     };
     void run();
     void tell();
@@ -61,6 +83,7 @@ private:
     std::deque<Job> waiting_;
     std::deque<Step> written_;  // to be told
     bool writing_ = false;
+    std::chrono::steady_clock::time_point writingAsked_;
     bool held_ = false;
     bool stop_ = false;
     std::thread thread_;  // (started with the first write)
