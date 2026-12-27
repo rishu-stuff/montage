@@ -17,6 +17,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <utility>
 #include <vector>
 
 #include "core/Zip.h"
@@ -52,10 +53,29 @@ struct PObj {
 bool isWs(char c) { return c == 0 || c == 9 || c == 10 || c == 12 || c == 13 || c == 32; }
 bool isDelim(char c) { return c == '(' || c == ')' || c == '<' || c == '>' || c == '[' || c == ']' || c == '{' || c == '}' || c == '/' || c == '%'; }
 
+// What may be made of one document, counted down: the values read from it, wherever they stand (its objects, object
+// streams, character maps and drawing), and the memory held by them and by what is made of them. Each value takes a
+// hundred bytes and more, and a few bytes of file unpack to millions. What is let go again is given back.
+struct Budget {
+    int64_t values = int64_t(1) << 27;
+    int64_t bytes = int64_t(2) << 30;
+    bool over = false;  // (once more was asked for than is left; nothing more is given then)
+    bool value() {
+        if (--values < 0) over = true;
+        return !over;
+    }
+    bool hold(size_t n) {
+        if (int64_t(n) > bytes) over = true;
+        if (over) return false;
+        bytes -= int64_t(n);
+        return true;
+    }
+};
+
 class Lexer {
 public:
-    // `values`: how many values it may still make, counted down (none left: the data ends there).
-    Lexer(const std::string& data, size_t pos = 0, int64_t* values = nullptr) : s_(data), p_(pos), values_(values) {}
+    // (what `budget` has none left for is not read: the data ends there)
+    Lexer(const std::string& data, size_t pos, Budget& budget) : s_(data), p_(pos), budget_(budget) {}
     size_t pos() const { return p_; }
     void seek(size_t p) { p_ = p; }
     bool atEnd() {
@@ -75,7 +95,7 @@ public:
         skip();
         PObj o;
         if (p_ >= s_.size()) return o;
-        if (spent()) return o;
+        if (!budget_.value()) return ended(o);
         if (depth > 64) {
             ++p_;  // (damage, nothing itself: always one byte on, or the list or dictionary it is in would never end)
             return o;
@@ -90,12 +110,13 @@ public:
                     p_ += 3;
                 } else o.s += s_[p_++];
             }
-            return o;
+            return budget_.hold(o.s.size()) ? o : ended(o);
         }
         if (c == '(') return literal();
         if (c == '<' && p_ + 1 < s_.size() && s_[p_ + 1] == '<') {
             p_ += 2;
             o.t = PObj::Dict;
+            if (!budget_.hold(kContainerBytes)) return ended(o);
             o.d = std::make_shared<std::map<std::string, PObj>>();
             while (true) {
                 skip();
@@ -109,6 +130,7 @@ public:
                     if (key.is(PObj::Null) && p_ >= s_.size()) break;
                     continue;
                 }
+                if (!budget_.hold(kEntryBytes)) return ended(o);
                 (*o.d)[key.s] = next(depth + 1);
             }
             return o;
@@ -124,11 +146,12 @@ public:
             if (p_ < s_.size()) ++p_;  // the closing '>' (a string left open ends with the file)
             if (hex.size() % 2) hex += '0';
             for (size_t i = 0; i < hex.size(); i += 2) o.s += char(std::stoi(hex.substr(i, 2), nullptr, 16));
-            return o;
+            return budget_.hold(o.s.size()) ? o : ended(o);
         }
         if (c == '[') {
             ++p_;
             o.t = PObj::Arr;
+            if (!budget_.hold(kContainerBytes)) return ended(o);
             o.a = std::make_shared<std::vector<PObj>>();
             while (true) {
                 skip();
@@ -137,9 +160,16 @@ public:
                     ++p_;
                     break;
                 }
+                // (the list's room is counted as it grows, twice what it was each time, before it is asked for)
+                if (o.a->size() == o.a->capacity()) {
+                    const size_t room = o.a->capacity(), more = std::max<size_t>(room, 1);
+                    if (!budget_.hold(more * sizeof(PObj))) return ended(o);
+                    o.a->reserve(room + more);
+                }
                 // (a number read here: most of a long list is numbers, and next() costs far more for each)
                 if (depth < 64 && startsNumber(s_[p_])) {
-                    o.a->push_back(spent() ? PObj() : number());
+                    if (!budget_.value()) return ended(o);
+                    o.a->push_back(number());
                     continue;
                 }
                 PObj v = next(depth + 1);
@@ -183,11 +213,12 @@ public:
 
 private:
     static bool startsNumber(char c) { return std::isdigit(uint8_t(c)) || c == '+' || c == '-' || c == '.'; }
-    // One value more: whether that is more than may be read (nothing more is, then).
-    bool spent() {
-        if (!values_ || --*values_ >= 0) return false;
+    // About what a list or dictionary takes in memory with nothing in it, and an entry of a dictionary with its value.
+    static constexpr size_t kContainerBytes = 96, kEntryBytes = sizeof(PObj) + sizeof(std::string) + 48;
+    // The budget is spent: `o` as far as it was read, and nothing after it.
+    PObj ended(const PObj& o) {
         p_ = s_.size();
-        return true;
+        return o;
     }
     // A number, or the reference it begins.
     PObj number() {
@@ -258,11 +289,11 @@ private:
                 o.s += c;
             } else o.s += c;
         }
-        return o;
+        return budget_.hold(o.s.size()) ? o : ended(o);
     }
     const std::string& s_;
     size_t p_;
-    int64_t* values_;
+    Budget& budget_;
 };
 
 // ---- Streams ----------------------------------------------------------------------------------------------------
@@ -382,7 +413,7 @@ public:
                 continue;
             }
             const int num = std::atoi(data.c_str() + q);
-            Lexer lx(data, after);
+            Lexer lx(data, after, budget_);
             PObj o = lx.next();
             size_t end = lx.pos();
             lx.skip();
@@ -408,6 +439,7 @@ public:
                 const size_t es = data.find("endstream", stop);
                 if (es != std::string::npos) end = es + 9;
             }
+            if (!budget_.hold(kObjectBytes)) break;
             objects_[num] = o;
             if (o["Type"].s == "ObjStm") objStreams.push_back(size_t(num));
             if (o["Type"].s == "XRef" && o["Root"].is(PObj::Ref)) rootRef_ = o["Root"];
@@ -415,7 +447,7 @@ public:
         }
         // Trailers: the last one's Root.
         for (size_t t = data.rfind("trailer"); t != std::string::npos; t = std::string::npos) {
-            Lexer lx(data, t + 7);
+            Lexer lx(data, t + 7, budget_);
             const PObj tr = lx.next();
             if (tr["Root"].is(PObj::Ref)) rootRef_ = tr["Root"];
         }
@@ -431,14 +463,13 @@ public:
         }
         const int64_t all = unpackLeft_;
         unpackLeft_ = kMaxObjectBytes;
-        int64_t values = kMaxPackedValues;
         for (size_t s : objStreams) {
             const PObj stm = objects_[int(s)];
             const std::string body = decoded(stm);
-            if (tooMuch_) break;
+            if (tooMuch()) break;
             const int n = stm["N"].is(PObj::Num) ? int(stm["N"].n) : 0;
             const size_t first = stm["First"].is(PObj::Num) ? size_t(std::max(0.0, stm["First"].n)) : 0;
-            Lexer head(body);
+            Lexer head(body, 0, budget_);
             std::vector<std::pair<int, size_t>> where;
             for (int i = 0; i < n && i < 100000; ++i) {
                 const PObj a = head.next(), b = head.next();
@@ -456,14 +487,13 @@ public:
                 const size_t end = i + 1 < taken.size() ? first + taken[i + 1].second : body.size();
                 if (objects_.count(num) && !inStreams_.count(num)) continue;
                 const std::string own = body.substr(first + off, end - (first + off));
-                Lexer lx(own, 0, &values);
+                Lexer lx(own, 0, budget_);
+                if (!budget_.hold(kObjectBytes)) break;
                 objects_[num] = lx.next();
                 inStreams_.insert(num);
             }
-            if (values < 0) tooMuch_ = true;
-            if (tooMuch_) break;
         }
-        if (tooMuch_) {
+        if (tooMuch()) {
             if (error) *error = tooMuchError();
             return false;
         }
@@ -489,8 +519,10 @@ public:
     }
     PObj get(const PObj& o, const std::string& key) const { return resolve(resolve(o)[key]); }
 
-    // Whether the file's streams came to more than one file may unpack (nothing more is decoded then), and what to say.
-    bool tooMuch() const { return tooMuch_; }
+    // Whether the file's streams came to more than one file may unpack, or what was made of them to more than its budget
+    // (nothing more is decoded or read then), and what to say.
+    bool tooMuch() const { return tooMuch_ || budget_.over; }
+    Budget& budget() const { return budget_; }
     static std::string tooMuchError() { return "The PDF unpacks to far more data than any artwork holds, so it is not read"; }
 
     // A stream's data with its filters undone (all but the image ones, DCTDecode and the like, which stay as they are).
@@ -537,12 +569,10 @@ public:
     }
 
 private:
-    // One stream's data; the object streams' together, and the values read from them (each takes some hundred bytes of
-    // memory); and everything the document unpacks: all the pixels a page's pictures may have (kMaxPagePixels) in colour,
-    // and as much again as its forms may hold.
+    // One stream's data; the object streams' together; and everything the document unpacks: all the pixels a page's
+    // pictures may have (kMaxPagePixels) in colour, and as much again as its forms may hold.
     static constexpr int64_t kMaxStreamBytes = int64_t(512) << 20;
     static constexpr int64_t kMaxObjectBytes = int64_t(512) << 20;
-    static constexpr int64_t kMaxPackedValues = int64_t(1) << 25;
     static constexpr int64_t kMaxDocumentBytes = int64_t(4) << 30;
     bool spend(size_t bytes) const {
         if (int64_t(bytes) > unpackLeft_) tooMuch_ = true;
@@ -552,6 +582,8 @@ private:
     }
     mutable int64_t unpackLeft_ = kMaxDocumentBytes;
     mutable bool tooMuch_ = false;
+    mutable Budget budget_;
+    static constexpr size_t kObjectBytes = sizeof(PObj) + 96;  // an object kept by its number
     std::map<int, PObj> objects_;
     std::set<int> inStreams_;
     PObj rootRef_;
@@ -629,9 +661,23 @@ struct Font {
     double defaultWidth = 500;
 };
 
-void parseToUnicode(const std::string& cmap, Font& f) {
-    Lexer lx(cmap);
+// What a font's tables take in memory for a character's text (with the text's own) and for its width.
+constexpr size_t kUnicodeEntryBytes = 96, kWidthEntryBytes = 64;
+
+void parseToUnicode(const std::string& cmap, Font& f, Budget& budget) {
+    Lexer lx(cmap, 0, budget);
     std::vector<PObj> stack;
+    int64_t held = 0;  // by the values on the stack
+    auto clear = [&] {
+        stack.clear();
+        budget.bytes += held;
+        held = 0;
+    };
+    auto keep = [&](unsigned c, std::u32string t) {
+        if (!budget.hold(kUnicodeEntryBytes + t.size() * sizeof(char32_t))) return false;
+        f.unicode[c] = std::move(t);
+        return true;
+    };
     auto code = [](const std::string& s) {
         unsigned v = 0;
         for (unsigned char c : s) v = (v << 8) | c;
@@ -653,32 +699,37 @@ void parseToUnicode(const std::string& cmap, Font& f) {
     };
     std::string mode;
     while (!lx.atEnd()) {
+        const int64_t left = budget.bytes;
         PObj o = lx.next();
+        held += left - budget.bytes;
         if (o.is(PObj::Op)) {
             if (o.s == "beginbfchar" || o.s == "beginbfrange" || o.s == "begincodespacerange") mode = o.s;
             else if (o.s == "endbfchar" || o.s == "endbfrange" || o.s == "endcodespacerange") mode.clear();
-            stack.clear();
+            clear();
             continue;
         }
-        stack.push_back(o);
+        if (mode.empty()) {  // (it says nothing of the characters)
+            clear();
+            continue;
+        }
+        stack.push_back(std::move(o));
         if (mode == "begincodespacerange" && stack.size() == 2) {
             if (stack[0].s.size() >= 2) f.twoByte = true;
-            stack.clear();
+            clear();
         } else if (mode == "beginbfchar" && stack.size() == 2) {
-            f.unicode[code(stack[0].s)] = text(stack[1].s);
-            stack.clear();
+            keep(code(stack[0].s), text(stack[1].s));
+            clear();
         } else if (mode == "beginbfrange" && stack.size() == 3) {
             const unsigned lo = code(stack[0].s), hi = code(stack[1].s);
-            for (unsigned c = lo; c <= hi && c - lo < 65536; ++c) {
-                if (stack[2].is(PObj::Arr)) {
-                    if (c - lo < stack[2].size()) f.unicode[c] = text(stack[2].at(c - lo).s);
-                } else {
-                    std::u32string t = text(stack[2].s);
-                    if (!t.empty()) t.back() += char32_t(c - lo);
-                    f.unicode[c] = t;
-                }
+            const bool each = stack[2].is(PObj::Arr);
+            const size_t most = each ? std::min<size_t>(stack[2].size(), 65536) : 65536;
+            const std::u32string first = each ? std::u32string() : text(stack[2].s);
+            for (size_t k = 0; k < most && lo <= hi && k <= hi - lo; ++k) {
+                std::u32string t = each ? text(stack[2].at(k).s) : first;
+                if (!each && !t.empty()) t.back() += char32_t(k);
+                if (!keep(lo + unsigned(k), std::move(t))) break;
             }
-            stack.clear();
+            clear();
         }
     }
 }
@@ -745,13 +796,22 @@ public:
 
     void run(const std::string& content, const PObj& resources, int depth = 0) {
         if (depth > 12) return;
-        Lexer lx(content);
+        Lexer lx(content, 0, doc_.budget());
         std::vector<PObj> ops;
+        // (what the operands hold is given back with them: a page's drawing is read, not kept)
+        int64_t held = 0;
+        auto clear = [&] {
+            ops.clear();
+            doc_.budget().bytes += held;
+            held = 0;
+        };
         while (!lx.atEnd()) {
             // (a page's whole drawing, forms within forms included, is limited: forms that draw themselves many
             // times over would otherwise run for ever)
             if (++work_ > kMaxWork) return;
+            const int64_t left = doc_.budget().bytes;
             PObj o = lx.next();
+            held += left - doc_.budget().bytes;
             if (!o.is(PObj::Op)) {
                 ops.push_back(std::move(o));
                 if (ops.size() > 4096) ops.erase(ops.begin(), ops.begin() + 2048);  // (half at a time, not one by one)
@@ -764,12 +824,13 @@ public:
                 while (ei != std::string::npos && !(isWs(content[ei - 1]) && (ei + 2 >= content.size() || isWs(content[ei + 2]))))
                     ei = content.find("EI", ei + 2);
                 lx.seek(ei == std::string::npos ? content.size() : ei + 2);
-                ops.clear();
+                clear();
                 continue;
             }
             op(o.s, ops, resources, depth);
-            ops.clear();
+            clear();
         }
+        clear();
         flushText();
     }
 
@@ -785,6 +846,7 @@ private:
     Matrix page_;
     State gs_;
     std::vector<State> saved_;
+    size_t formSaved_ = 0;  // how many were saved before the form being drawn: not its own to take back
     std::string path_;
     double cx_ = 0, cy_ = 0;
     int pendingClip_ = 0;  // 1 nonzero, 2 even-odd
@@ -796,6 +858,7 @@ private:
     struct Run {
         bool active = false;
         std::u32string text;
+        int64_t held = 0;  // of the budget, by its text and the copies it is written out through
         Matrix start;  // text space (no size) to the page at its first letter
         double size = 0, expectX = 0, expectY = 0;
         const Font* font = nullptr;
@@ -805,6 +868,7 @@ private:
         size_t layer = 0;
     } run_;
 
+    static size_t bytesOf(const State& s) { return sizeof(State) + s.dash.size() * sizeof(double) + s.clips.size() * sizeof(std::string); }
     static double nums(const std::vector<PObj>& ops, size_t i) { return i < ops.size() && ops[i].is(PObj::Num) ? ops[i].n : 0; }
 
     size_t currentLayer() {
@@ -834,9 +898,13 @@ private:
     size_t unlayered_ = std::string::npos;
 
     void put(const std::string& element, const std::vector<std::string>& clips, size_t layer) {
-        std::string s = element;
-        for (auto it = clips.rbegin(); it != clips.rend(); ++it) s = "<g clip-path=\"url(#" + *it + ")\">" + s + "</g>";
-        layers[layer].body += s + "\n";
+        // (each clip is written round it, and all of it stands twice: in its layer and in the drawing made of them)
+        if (!doc_.budget().hold(2 * (element.size() + clips.size() * 48))) return;
+        std::string& body = layers[layer].body;
+        for (const std::string& clip : clips) body.append("<g clip-path=\"url(#").append(clip).append(")\">");
+        body += element;
+        for (size_t i = 0; i < clips.size(); ++i) body += "</g>";
+        body += '\n';
     }
 
     void paint(bool fill, bool stroke, bool evenOdd) {
@@ -938,6 +1006,7 @@ private:
         const size_t dash = base.find_first_of("-,");
         if (family.empty()) family = base.substr(0, dash);
         if (dash != std::string::npos) style = base.substr(dash + 1);
+        if (!doc_.budget().hold(family.size() + style.size())) return slot.get();
         font.family = family;
         font.style = style;
         font.bold = style.find("Bold") != std::string::npos || style.find("Black") != std::string::npos || style.find("Heavy") != std::string::npos ||
@@ -949,30 +1018,32 @@ private:
             font.twoByte = true;
             font.defaultWidth = descendant["DW"].is(PObj::Num) ? descendant["DW"].n : 1000;
             const PObj w = doc_.resolve(descendant["W"]);
-            for (size_t i = 0; i + 1 < w.size();) {
+            for (size_t i = 0; i + 1 < w.size() && !doc_.tooMuch();) {
                 // (a code below 0, damage, is an int first: it then counts from the top, where no character is)
                 const unsigned first = unsigned(int(doc_.resolve(w.at(i)).n));
                 const PObj next = doc_.resolve(w.at(i + 1));
                 if (next.is(PObj::Arr)) {
-                    for (size_t k = 0; k < next.size(); ++k) font.widths[first + unsigned(k)] = doc_.resolve(next.at(k)).n;
+                    for (size_t k = 0; k < next.size() && doc_.budget().hold(kWidthEntryBytes); ++k)
+                        font.widths[first + unsigned(k)] = doc_.resolve(next.at(k)).n;
                     i += 2;
                 } else {
                     const unsigned last = unsigned(int(next.n));
                     const double width = doc_.resolve(w.at(i + 2)).n;
-                    for (unsigned c = first; c <= last && c - first < 65536; ++c) font.widths[c] = width;
+                    for (unsigned c = first; c <= last && c - first < 65536 && doc_.budget().hold(kWidthEntryBytes); ++c) font.widths[c] = width;
                     i += 3;
                 }
             }
         } else {
             const PObj widths = doc_.resolve(f["Widths"]);
             const unsigned first = f["FirstChar"].is(PObj::Num) ? unsigned(int(f["FirstChar"].n)) : 0;
-            for (size_t k = 0; k < widths.size(); ++k) font.widths[first + unsigned(k)] = doc_.resolve(widths.at(k)).n;
+            for (size_t k = 0; k < widths.size() && doc_.budget().hold(kWidthEntryBytes); ++k)
+                font.widths[first + unsigned(k)] = doc_.resolve(widths.at(k)).n;
             if (desc["MissingWidth"].is(PObj::Num)) font.defaultWidth = desc["MissingWidth"].n;
             // Its encoding's differences.
             const PObj enc = doc_.resolve(f["Encoding"]);
             const PObj diffs = doc_.resolve(enc["Differences"]);
             unsigned code = 0;
-            for (size_t k = 0; k < diffs.size(); ++k) {
+            for (size_t k = 0; k < diffs.size() && doc_.budget().hold(kUnicodeEntryBytes); ++k) {
                 const PObj x = doc_.resolve(diffs.at(k));
                 if (x.is(PObj::Num)) code = unsigned(int(x.n));
                 else if (x.is(PObj::Name)) {
@@ -984,7 +1055,7 @@ private:
         const PObj toUnicode = doc_.resolve(f["ToUnicode"]);
         if (toUnicode.stream) {
             const bool twoByte = font.twoByte;
-            parseToUnicode(doc_.decoded(toUnicode), font);
+            parseToUnicode(doc_.decoded(toUnicode), font, doc_.budget());
             font.twoByte = twoByte || subtype == "Type0";
         }
         return slot.get();
@@ -993,11 +1064,16 @@ private:
     void flushText() {
         if (!run_.active) return;
         run_.active = false;
-        std::u32string t = run_.text;
-        while (!t.empty() && t.back() == ' ') t.pop_back();
-        while (!t.empty() && t.front() == ' ') t.erase(t.begin());
-        if (t.empty()) return;
-        const std::string words = QString::fromUcs4(t.data(), qsizetype(t.size())).toStdString();
+        // (what the element takes is counted for good, before this is given back)
+        struct Back {
+            Budget& budget;
+            int64_t held;
+            ~Back() { budget.bytes += held; }
+        } back{doc_.budget(), std::exchange(run_.held, 0)};
+        const std::u32string t = std::move(run_.text);
+        const size_t first = t.find_first_not_of(U' ');
+        if (first == std::u32string::npos) return;
+        const std::string words = QString::fromUcs4(t.data() + first, qsizetype(t.find_last_not_of(U' ') + 1 - first)).toStdString();
         // SVG's text space is y down; the run's is y up.
         const Matrix m = Matrix{1, 0, 0, -1, 0, 0}.then(run_.start).then(page_);
         std::string e = "<text";
@@ -1014,6 +1090,16 @@ private:
         if (run_.alpha < 1) e += " fill-opacity=\"" + num(run_.alpha) + "\"";
         e += ">" + xmlEscape(words) + "</text>";
         put(e, run_.clips, run_.layer);
+    }
+
+    // Adds to the run's text, counted as the most a letter takes until it is written: its own four bytes in a string that
+    // doubles as it grows, and its copies in UTF-16, UTF-8 and escaped. False when that is more than there is left.
+    static constexpr size_t kLetterBytes = 32;
+    bool write(const std::u32string& letters) {
+        if (!doc_.budget().hold(letters.size() * kLetterBytes)) return false;
+        run_.held += int64_t(letters.size() * kLetterBytes);
+        run_.text += letters;
+        return true;
     }
 
     void showText(const std::string& bytes) {
@@ -1040,7 +1126,7 @@ private:
                     const double dx = px - run_.expectX, dy = py - run_.expectY;
                     const double along = (dx * s.d - dy * s.c) / det, across = (-dx * s.b + dy * s.a) / det;
                     joins = std::fabs(across) < 0.1 * gs_.size && along > -0.2 * gs_.size && along < 1.5 * gs_.size;
-                    if (joins && along > 0.2 * gs_.size && !run_.text.empty() && run_.text.back() != ' ') run_.text += ' ';
+                    if (joins && along > 0.2 * gs_.size && !run_.text.empty() && run_.text.back() != ' ') write(U" ");
                 } else joins = false;
             }
             if (!joins) {
@@ -1061,12 +1147,14 @@ private:
             if (twoByte && i + 1 < bytes.size()) code = (code << 8) | uint8_t(bytes[i + 1]), i += 2;
             else ++i;
             std::u32string ch;
-            if (font) {
+            if (font && visible) {
                 const auto u = font->unicode.find(code);
                 if (u != font->unicode.end()) ch = u->second;
             }
             if (ch.empty() && !twoByte) ch = std::u32string(1, winAnsi(code));
-            if (visible) run_.text += ch;
+            // (a character that stands for a longer text writes all of it each time)
+            if (ch.size() > 1 && !doc_.budget().hold(ch.size() * sizeof(char32_t))) return;
+            if (visible && !write(ch)) return;
             double w = font ? font->defaultWidth : 500;
             if (font) {
                 const auto it = font->widths.find(code);
@@ -1340,9 +1428,13 @@ private:
         else if (o == "W") pendingClip_ = 1;
         else if (o == "W*") pendingClip_ = 2;
         // Graphics state.
-        else if (o == "q") saved_.push_back(gs_);
-        else if (o == "Q") {
-            if (!saved_.empty()) {
+        else if (o == "q") {
+            // (copying a large one is work too: one of a million clips, saved and taken back a million times, has no end)
+            work_ += bytesOf(gs_) / 1024;
+            if (doc_.budget().hold(bytesOf(gs_))) saved_.push_back(gs_);
+        } else if (o == "Q") {
+            if (saved_.size() > formSaved_) {
+                doc_.budget().bytes += int64_t(bytesOf(saved_.back()));
                 if (gs_.clips != saved_.back().clips) flushText();
                 gs_ = saved_.back();
                 saved_.pop_back();
@@ -1396,7 +1488,12 @@ private:
                 const std::string body = doc_.decoded(x);
                 formBytes_ += body.size();
                 flushText();
-                saved_.push_back(gs_);
+                // (the state after it is the one before it, however many it saves and takes back)
+                const size_t kept = bytesOf(gs_);
+                if (!doc_.budget().hold(kept)) return;
+                work_ += kept / 1024;
+                const State was = gs_;
+                const size_t outside = std::exchange(formSaved_, saved_.size());
                 const PObj m = doc_.resolve(x["Matrix"]);
                 if (m.size() == 6)
                     gs_.ctm = Matrix{doc_.resolve(m.at(0)).n, doc_.resolve(m.at(1)).n, doc_.resolve(m.at(2)).n,
@@ -1417,8 +1514,10 @@ private:
                 run(body, res.is(PObj::Dict) ? res : resources, depth + 1);
                 tm_ = tm, tlm_ = tlm;
                 if (marked && !marked_.empty()) marked_.pop_back();
-                gs_ = saved_.back();
-                saved_.pop_back();
+                for (; saved_.size() > formSaved_; saved_.pop_back()) doc_.budget().bytes += int64_t(bytesOf(saved_.back()));
+                formSaved_ = outside;
+                gs_ = was;
+                doc_.budget().bytes += int64_t(kept);
             }
         }
         // Marked content: optional content groups.
@@ -1479,7 +1578,7 @@ private:
                     const double move = -x.n / 1000 * gs_.size * gs_.hscale;
                     tm_ = Matrix{1, 0, 0, 1, move, 0}.then(tm_);
                     // (A gap of a quarter of the size or more is a space between words.)
-                    if (run_.active && -x.n >= 250 && !run_.text.empty() && run_.text.back() != ' ') run_.text += ' ';
+                    if (run_.active && -x.n >= 250 && !run_.text.empty() && run_.text.back() != ' ') write(U" ");
                     if (run_.active) Matrix{gs_.hscale, 0, 0, 1, 0, gs_.rise}.then(tm_).then(gs_.ctm).map(0, 0, run_.expectX, run_.expectY);
                 }
             }
@@ -1509,6 +1608,7 @@ private:
                 for (unsigned char c : text) u += winAnsi(c);
                 text = QString::fromUcs4(u.data(), qsizetype(u.size())).toStdString();
             }
+            if (!doc_.budget().hold(text.size())) return -1;
             ocgNames[ref.num] = text.empty() ? "Layer " + std::to_string(ocgNames.size() + 1) : text;
         }
         return ref.num;
@@ -1593,11 +1693,16 @@ bool pdfToSvg(const std::string& file, std::string& svg, std::string* error) {
     std::string out = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" "
                       "xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:inkscape=\"http://www.inkscape.org/namespaces/inkscape\" width=\"" +
                       num(width) + "\" height=\"" + num(height) + "\" viewBox=\"0 0 " + num(width) + " " + num(height) + "\">\n";
-    if (!painter.defs.empty()) out += "<defs>\n" + painter.defs + "</defs>\n";
+    size_t whole = out.size() + painter.defs.size() + 64;
+    for (const Layer& l : painter.layers) whole += l.body.size() + 6 * l.name.size() + 160;
+    out.reserve(whole);
+    if (!painter.defs.empty()) out.append("<defs>\n").append(painter.defs).append("</defs>\n");
     int n = 0;
-    for (const Layer& l : painter.layers) {
+    for (Layer& l : painter.layers) {
         out += "<g id=\"layer" + std::to_string(++n) + "\" inkscape:groupmode=\"layer\" inkscape:label=\"" + xmlEscape(l.name) + "\"" +
-               (l.hidden ? " style=\"display:none\"" : "") + ">\n" + l.body + "</g>\n";
+               (l.hidden ? " style=\"display:none\"" : "") + ">\n";
+        out.append(l.body).append("</g>\n");
+        l.body = std::string();
     }
     out += "</svg>\n";
     svg = std::move(out);

@@ -16,6 +16,7 @@
 #include "render/RenderFarm.h"
 #include "core/Preferences.h"
 #include "media/Decoder.h"
+#include "media/MediaPool.h"
 
 namespace montage {
 
@@ -41,6 +42,14 @@ bool exportsOnGpu() { return prefs::toggle(QStringLiteral("playback/gpuRendering
 bool gpuLeftOff() {
     const QString key = QStringLiteral("playback/gpuRendering");
     return gpu::onProcessor() && !prefs::isSet(key) && prefs::fixedBy(key).isEmpty();
+}
+
+QString soundLeftOutNote(const UnreadFootage& watch) {
+    QStringList notes;
+    for (const UnreadFootage::LeftOut& l : watch.leftOut())
+        notes << RenderQueue::tr("The sound of %1 is left out from %2 on: its pauses are longer than can be kept")
+                     .arg(QFileInfo(QString::fromStdString(l.file)).fileName(), QString::fromStdString(l.time()));
+    return notes.join(QStringLiteral("  ·  "));
 }
 
 RenderQueue::RenderQueue(QObject* parent, const QString& folder) : QObject(parent), atOnce_(jobs::atOnce()), folder_(folder) {
@@ -90,6 +99,7 @@ void RenderQueue::load() {
         j.project = project;
         j.error = r.error;
         j.encoder = r.data.value("encoder").toString();
+        j.note = r.data.value("note").toString();
         j.finished = QDateTime::fromString(r.data.value("finished").toString(), Qt::ISODate);
         j.fileExisted = r.data.value("fileExisted").toBool();
         j.fileModified = QDateTime::fromString(r.data.value("fileModified").toString(), Qt::ISODateWithMs);
@@ -145,6 +155,7 @@ void RenderQueue::store(const Job& j, bool withProject) {
                          {"settings", exportSettingsToJson(j.settings)},
                          {"output", QString::fromStdString(j.settings.path)},
                          {"encoder", j.encoder},
+                         {"note", j.note},
                          {"finished", j.finished.toString(Qt::ISODate)},
                          {"fileExisted", j.fileExisted},
                          {"fileModified", j.fileModified.toString(Qt::ISODateWithMs)}};
@@ -267,6 +278,7 @@ bool RenderQueue::retry(int id) {
     j->status = Status::Waiting;
     j->progress = 0;
     j->error.clear();
+    j->note.clear();
     j->resumed = false;
     store(*j);
     emit changed();
@@ -321,8 +333,10 @@ void RenderQueue::next() {
         std::atomic<double>* progress = &r->progress;
         r->watcher.setFuture(QtConcurrent::run(longWork(), [project, seq, settings, stems, cancel, progress]() -> Result {
             Result res;
+            const UnreadFootage watch;
             res.ok = renderExport(*project, seq, settings, stems, [progress](double f, FrameTime) { *progress = f; }, cancel, &res.error,
                                   &res.encoder, &res.keptUnsigned);
+            if (res.ok) res.note = soundLeftOutNote(watch);
             return res;
         }));
     }
@@ -373,6 +387,7 @@ void RenderQueue::finished(Run* run) {
         if (r.ok) {
             j->status = Status::Done;
             j->progress = 1;
+            j->note = r.note;
         } else {
             j->status = cancelled ? Status::Cancelled : Status::Failed;
             j->error = cancelled ? tr("Cancelled") : QString::fromStdString(r.error);

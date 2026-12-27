@@ -640,6 +640,7 @@ void noteOnce(const QString& project, const QString& note) {
 ToolResult runTool(const std::function<ToolResult(const QJsonObject&)>& run, const QJsonObject& args, const QString& name) {
     ToolResult r;
     tNotes.clear();
+    const UnreadFootage watch;  // (for what an export leaves out of the sound of a file that pauses for too long)
     try {
         r = run(args);
     } catch (const ArgError& e) {
@@ -649,6 +650,8 @@ ToolResult runTool(const std::function<ToolResult(const QJsonObject&)>& run, con
     } catch (...) {
         r = fail(QStringLiteral("%1 stopped with an error of unknown kind").arg(name));
     }
+    if (!r.error)
+        for (const std::string& left : soundLeftOut(watch)) tNotes << QString::fromStdString(left);
     r.notes = std::exchange(tNotes, {});
     return r;
 }
@@ -14120,7 +14123,9 @@ void McpServer::Impl::addTools() {
                     RenderOptions full;
                     full.captions = true;
                     full.stereoView = ro.stereoView;
+                    const UnreadFootage unread;
                     Image big = renderProgramFrame(l.project, s, at, full);
+                    if (footageUnread(unread, &err)) return fail(QString::fromStdString(err));
                     flattenOver(big, 0, 0, 0);
                     QImage q8(big.width, big.height, QImage::Format_RGBA8888);
                     toRgba8(big, q8.bits(), size_t(q8.bytesPerLine()));

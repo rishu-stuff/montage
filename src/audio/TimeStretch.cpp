@@ -147,6 +147,7 @@ void wsolaStretch(const AudioBuffer& in, const std::vector<double>& positions, i
     if (outFrames > 0 && !positions.empty() && in.frames() > 0) starts = grainStarts(Guide(in), positions, hop, outFrames, cancel);
     wsolaOverlapAdd(in, starts, hop, 0, outFrames, out);
     out.cutShort = in.cutShort;
+    out.forGood = in.forGood;
 }
 
 SteadyStretch::SteadyStretch(int channels, int hop, double speed, Sink sink)

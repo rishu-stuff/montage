@@ -169,6 +169,7 @@ private:
     bool readFailed_ = false;   // reading stopped at an error, not at the file's end...
     bool cutOff_ = false;       // ... which is where the file was cut off, the same each time
     std::chrono::steady_clock::time_point retryAt_{};  // when a file that cannot be read is tried again
+    bool away_ = false;         // ... which was waited for, and has not been read since
     struct Queued {
         AVPacket* p;
         bool unused;
@@ -270,7 +271,10 @@ struct AudioBuffer {
     int sampleRate = 48000;
     int channels = 2;            // 2, or 4 for an ambisonic field (W, Y, Z, X)
     std::vector<float> samples;  // interleaved stereo (or `channels`)
-    bool cutShort = false;       // the file goes on, but could not be read further (decodeAudio's takeShort)
+    bool cutShort = false;       // the file goes on, but could not be read further (decodeAudio's takeShort)...
+    bool forGood = false;        // ... nor will be: its sound goes on after a longer pause than is kept
+    int64_t goesOnAt = 0;        // the frame it goes on at then, left out from there (0: none is)
+    bool unread() const { return cutShort && !forGood; }  // (a read failed: another may not)
     int64_t frames() const { return int64_t(samples.size() / size_t(std::max(1, channels))); }
 };
 using AudioBufferPtr = std::shared_ptr<const AudioBuffer>;
@@ -294,7 +298,9 @@ bool decodeSourceChannels(const std::string& path, int sampleRate, double second
 // With `channels` (indexes across every audio stream, Clip::channels), those
 // channels instead: one in the centre, two as left and right, more summed
 // alternately left and right. A read that fails is tried again; where the file still cannot be read, null with why, or
-// with `takeShort` the sound up to there (AudioBuffer::cutShort). A file that was cut off ends where it was.
+// with `takeShort` the sound up to there (AudioBuffer::cutShort; none of it where there is no memory for it). A file that was
+// cut off ends where it was, and one whose sound pauses for longer than can be kept (4 GiB of silence in all, whichever
+// channels are chosen) where it pauses, which is said (cutShort, forGood and goesOnAt) and is no failure.
 AudioBufferPtr decodeAudio(const std::string& path, int sampleRate, std::string* error = nullptr,
                            const std::atomic<bool>* cancel = nullptr, const std::vector<int>& channels = {}, bool takeShort = false);
 

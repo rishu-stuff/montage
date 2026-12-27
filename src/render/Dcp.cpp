@@ -31,6 +31,7 @@ extern "C" {
 #include "ColorSpace.h"
 #include "Compositor.h"
 #include "DcpMxf.h"
+#include "Exporter.h"
 #include "SegmentedExport.h"
 #include "DcpSecurity.h"
 #include "Iab.h"
@@ -40,6 +41,7 @@ extern "C" {
 #include "core/Surround.h"
 #include "core/Zip.h"
 #include "media/Loudness.h"
+#include "media/MediaPool.h"
 #include "media/SuperScale.h"
 
 namespace montage {
@@ -565,6 +567,10 @@ bool exportDcp(const Project& p, const Sequence& s, const DcpSettings& requested
     o.captions = subtitles && settings.burnIn;
     const int eyes = stereo ? 2 : 1;
     const int64_t jobs = frames * eyes;
+    // (a package with a frame repeated, or silent, where a file could not be read is none to send to a cinema: the export
+    // stops there)
+    readFootageAgain();
+    const UnreadFootage unread;
     // Job j: frame j / eyes (its right eye when j is odd in 3D), as the encoders take it.
     auto codesFor = [&](int64_t j) {
         RenderOptions view = o;
@@ -641,6 +647,7 @@ bool exportDcp(const Project& p, const Sequence& s, const DcpSettings& requested
         auto done = [&] { return double(taken - from * eyes) / double((to - from) * eyes); };
         for (int64_t j = from * eyes; j < to * eyes; ++j) {
             std::vector<uint16_t> codes = codesFor(j);
+            if (footageUnread(unread, error)) return false;
             while (pool.pending() >= inHand && taken < j)
                 if (!writeReady(true)) return fail(err.empty() ? pool.error() : err);
             pool.push(j, std::move(codes));
@@ -753,6 +760,7 @@ bool exportDcp(const Project& p, const Sequence& s, const DcpSettings& requested
             const int64_t start = firstSample + k * perFrame;
             if (seqChannels > 2) mixer.mixLayout(p, mixSeq, start, perFrame, mix.data());
             else mixer.mix(p, mixSeq, start, perFrame, mix.data());
+            if (footageUnread(unread, error)) return false;
             std::fill(out.begin(), out.end(), 0.0f);
             const int in = std::max(2, seqChannels);
             for (int i = 0; i < perFrame; ++i)
@@ -796,6 +804,7 @@ bool exportDcp(const Project& p, const Sequence& s, const DcpSettings& requested
         std::vector<uint8_t> frame;
         for (int64_t k = 0; k < frames; ++k) {
             if (!program.next(frame, &err) || !writer.write(frame.data(), frame.size(), &err)) return fail(err.empty() ? "Cannot write the immersive sound" : err);
+            if (footageUnread(unread, error)) return false;
             if (progress && k % 24 == 0 && !progress(0.02 + 0.03 * double(k) / double(frames))) return fail("Stopped");
         }
         if (!writer.close(&err)) return fail(err);
@@ -913,6 +922,7 @@ bool exportDcp(const Project& p, const Sequence& s, const DcpSettings& requested
         if (coded && !writeReady(false)) return fail(err);
         for (int64_t j = coded ? jobs : 0; j < jobs; ++j) {
             std::vector<uint16_t> codes = codesFor(j);
+            if (footageUnread(unread, error)) return false;
             // Room for it: the earliest frame written first when enough are in hand.
             while (pool.pending() >= inHand && written * eyes + eyes <= j)
                 if (!writeReady(true)) return fail(err.empty() ? pool.error() : err);
@@ -1265,6 +1275,7 @@ bool exportDcp(const Project& p, const Sequence& s, const DcpSettings& requested
     }
     if (progress) progress(1.0);
     finished = true;
+    warnLeftOut(unread);
     if (result) {
         result->folder = folder.toStdString();
         result->name = name;

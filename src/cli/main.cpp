@@ -66,6 +66,7 @@
 #include "media/Segmenter.h"
 #include "media/BandwidthExtension.h"
 #include "media/SpeechEnhance.h"
+#include "media/MediaPool.h"
 #include "media/MotionDeblur.h"
 #include "media/SuperScale.h"
 #include "media/Translator.h"
@@ -651,6 +652,7 @@ int cmdRender(const std::vector<std::string>& args) {
     std::signal(SIGINT, [](int) { gCancel = true; });
     std::string err;
     HrdReport hrd;
+    const UnreadFootage watch;
     bool ok = exportSequence(
         p, *s, st,
         [](double f, FrameTime) {
@@ -680,6 +682,7 @@ int cmdRender(const std::vector<std::string>& args) {
         std::fprintf(stderr, "\n");
         for (const StemFile& f : files) std::printf("Wrote %s\n", f.path.c_str());
     }
+    for (const std::string& left : soundLeftOut(watch)) std::fprintf(stderr, "warning: %s\n", left.c_str());
     return 0;
 }
 

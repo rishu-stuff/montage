@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
+#include <QtEndian>
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -96,6 +97,125 @@ bool holdsTimes(const AVFormatContext* fmt) {
     return fmt->iformat && fmt->iformat->name && (std::strstr(fmt->iformat->name, "matroska") || std::strcmp(fmt->iformat->name, "flv") == 0);
 }
 
+// The frames of one track of a MOV or MP4 as its own tables have them.
+struct FrameTable {
+    size_t frames = 0;           // how many it lists (0: none, or not all, the file being in fragments, or not to be read here)
+    std::vector<int64_t> shown;  // when those that are shown are, in the track's ticks, where not simply when they are decoded
+};
+
+struct Span {
+    qint64 from = 0, to = 0;
+};
+
+// The next box of `type` in `in`: where its contents are. `in` is left at what follows it.
+bool nextBox(QFile& f, Span& in, const char* type, Span& box) {
+    while (in.to - in.from >= 8) {
+        char head[16];
+        if (!f.seek(in.from) || f.read(head, 8) != 8) return false;
+        qint64 size = qFromBigEndian<quint32>(head), length = 8;
+        if (size == 0) size = in.to - in.from;
+        if (size == 1) {
+            if (f.read(head + 8, 8) != 8) return false;
+            size = qFromBigEndian<qint64>(head + 8), length = 16;
+        }
+        if (size < length || size > in.to - in.from) return false;
+        box = {in.from + length, in.from + size};
+        in.from += size;
+        if (!std::memcmp(head + 4, type, 4)) return true;
+    }
+    return false;
+}
+
+// FFmpeg's index of such a file holds when each frame is decoded. Where frames are made from later ones too, that is not
+// when they are shown, and a recorder can space the one evenly whatever the other does: the file is read for how much
+// later each is shown, and for the stretches of the track that are (a clip trimmed without being encoded again keeps the
+// frames that were cut off, and says to leave them out).
+FrameTable frameTable(const std::string& file, int track) {
+    FrameTable t;
+    QFile f(QString::fromStdString(file));
+    if (!f.open(QIODevice::ReadOnly)) return t;
+    Span all{0, f.size()}, moov, trak;
+    if (!nextBox(f, all, "moov", moov)) return t;
+    // (one in fragments can have the first of them here: its tables have that one's frames alone)
+    if (Span in = moov, more; nextBox(f, in, "mvex", more)) return t;
+    auto clockOf = [&](Span in, const char* type) -> int64_t {
+        Span box;
+        if (!nextBox(f, in, type, box) || !f.seek(box.from)) return 0;
+        const QByteArray b = f.read(24);
+        const int at = b.startsWith('\1') ? 20 : 12;
+        return b.size() < at + 4 ? 0 : int64_t(qFromBigEndian<quint32>(b.constData() + at));
+    };
+    const int64_t movieClock = clockOf(moov, "mvhd");
+    while (nextBox(f, moov, "trak", trak)) {
+        Span in = trak, box;
+        if (!nextBox(f, in, "tkhd", box) || !f.seek(box.from)) continue;
+        const QByteArray head = f.read(24);
+        const int at = head.startsWith('\1') ? 20 : 12;  // (its times are of 8 bytes, or of 4)
+        if (head.size() < at + 4 || int(qFromBigEndian<quint32>(head.constData() + at)) != track) continue;
+        box = trak;
+        for (const char* type : {"mdia", "minf", "stbl"})
+            if (in = box; !nextBox(f, in, type, box)) return t;
+        // A table's runs: how many frames, and what each of them has.
+        constexpr int64_t kMost = int64_t(1) << 24;  // (19 hours at 240 frames a second)
+        auto runs = [&](const char* type) {
+            std::vector<std::pair<uint32_t, int32_t>> out;
+            Span from = box, table;
+            if (!nextBox(f, from, type, table) || table.to - table.from > 8 + 8 * kMost || !f.seek(table.from)) return out;
+            const QByteArray b = f.read(table.to - table.from);
+            if (b.size() < 8) return out;
+            const int64_t n = std::min<int64_t>(qFromBigEndian<quint32>(b.constData() + 4), (b.size() - 8) / 8);
+            for (int64_t i = 0; i < n; ++i)
+                out.emplace_back(qFromBigEndian<quint32>(b.constData() + 8 + i * 8), qFromBigEndian<qint32>(b.constData() + 12 + i * 8));
+            return out;
+        };
+        const auto lengths = runs("stts"), later = runs("ctts");
+        int64_t frames = 0;
+        bool sane = true;
+        for (const auto& [n, length] : lengths) frames += n, sane = sane && length >= 0;
+        if (frames > kMost) return t;
+        t.frames = size_t(frames);
+        // (as far off as FFmpeg takes for no such table at all)
+        for (const auto& [n, by] : later) sane = sane && by > -(1 << 28);
+        const bool alike = std::all_of(later.begin(), later.end(), [&](const auto& r) { return r.second == later.front().second; });
+        if (!sane || alike) return t;
+        t.shown.reserve(t.frames);
+        int64_t decoded = 0;
+        for (const auto& [n, length] : lengths)
+            for (uint32_t i = 0; i < n; ++i, decoded += length) t.shown.push_back(decoded);
+        size_t i = 0;
+        for (const auto& [n, by] : later)
+            for (uint32_t k = 0; k < n && i < t.shown.size(); ++k) t.shown[i++] += by;
+        // The stretches shown, one after another: from when in the track, and how long by the movie's clock.
+        Span edits, list;
+        if (in = trak; !nextBox(f, in, "edts", edits) || !nextBox(f, edits, "elst", list) || !f.seek(list.from)) return t;
+        const QByteArray b = f.read(std::min<qint64>(list.to - list.from, 1 << 20));
+        const int wide = b.startsWith('\1') ? 8 : 4, entry = 2 * wide + 4;
+        Span media = trak;
+        if (!nextBox(f, media, "mdia", box) || b.size() < 8 || movieClock <= 0) return t;
+        const int64_t clock = clockOf(box, "mdhd"), n = std::min<int64_t>(qFromBigEndian<quint32>(b.constData() + 4), (b.size() - 8) / entry);
+        std::sort(t.shown.begin(), t.shown.end());
+        std::vector<int64_t> kept;
+        double next = 0;  // where the next one goes, in the track's ticks
+        for (int64_t e = 0; e < n; ++e) {
+            const char* p = b.constData() + 8 + e * entry;
+            const int64_t length = wide == 8 ? qFromBigEndian<qint64>(p) : int64_t(qFromBigEndian<quint32>(p));
+            const int64_t from = wide == 8 ? qFromBigEndian<qint64>(p + 8) : int64_t(qFromBigEndian<qint32>(p + 4));
+            const double ticks = double(length) * double(clock) / double(movieClock);
+            if (from >= 0) {  // (else nothing is shown for as long)
+                for (auto k = std::lower_bound(t.shown.begin(), t.shown.end(), from); k != t.shown.end() && double(*k - from) < ticks; ++k) {
+                    if (int64_t(kept.size()) >= kMost) return t;
+                    kept.push_back(int64_t(next) + *k - from);
+                }
+            }
+            next += ticks;
+        }
+        // (a list that shows none of it is damage)
+        if (!kept.empty()) t.shown = std::move(kept);
+        return t;
+    }
+    return t;
+}
+
 std::vector<double> betweenOf(const std::vector<int64_t>& times, double tick) {  // (in order)
     std::vector<double> out;
     for (size_t i = 1; i < times.size(); ++i)
@@ -121,7 +241,7 @@ bool sampleTimes(const std::string& path, int stream, std::vector<int64_t>& time
         tick = av_q2d(fmt->streams[stream]->time_base);
         while (av_read_frame(fmt, pkt) >= 0) {
             const int64_t at = pkt->pts != AV_NOPTS_VALUE ? pkt->pts : pkt->dts;
-            if (pkt->stream_index == stream && at != AV_NOPTS_VALUE) times.push_back(at);
+            if (pkt->stream_index == stream && at != AV_NOPTS_VALUE && !(pkt->flags & AV_PKT_FLAG_DISCARD)) times.push_back(at);
             av_packet_unref(pkt);
             if (times.size() >= kFrames || (fmt->pb && avio_tell(fmt->pb) > kBytes)) {
                 cutShort = true;
@@ -274,12 +394,15 @@ FrameTiming readFrameTiming(AVFormatContext* fmt, int stream, const std::string&
     double tick = av_q2d(st->time_base);
     std::vector<int64_t> times;
     if (holdsTable(fmt)) {
-        const int n = avformat_index_get_entries_count(st);
+        FrameTable table = frameTable(file, st->id);
+        times = std::move(table.shown);
+        const int n = times.empty() ? avformat_index_get_entries_count(st) : 0;
         times.reserve(size_t(std::max(0, n)));
         for (int i = 0; i < n; ++i)
             if (const AVIndexEntry* e = avformat_index_get_entry(st, i); e && !(e->flags & AVINDEX_DISCARD_FRAME)) times.push_back(e->timestamp);
-        // (a file in fragments: the table grows as it is read)
+        // (a file in fragments: the table grows as it is read, and has when its frames are decoded)
         if (st->duration > 0 && !times.empty() && double(times.back() - times.front()) < 0.5 * double(st->duration)) times.clear();
+        if (table.frames == 0 && st->codecpar->video_delay > 0) times.clear();
     }
     bool cutShort = false;
     size_t head = 0;

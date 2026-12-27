@@ -1719,7 +1719,7 @@ bool VideoDecoder::open(const std::string& path, std::string* error) {
     if (rotation_ % 180 != 0) std::swap(w, h);
     dispW_ = std::max(1, w);
     dispH_ = std::max(1, h);
-    eof_ = ended_ = readFailed_ = cutOff_ = false;
+    eof_ = ended_ = readFailed_ = cutOff_ = away_ = false;
     curPts_ = nextPts_ = -1;
     return true;
 }
@@ -2925,7 +2925,7 @@ const AVFrame* VideoDecoder::decodedAt(double t, double* pts) {
     const AVFrame* f = readTo(t, &at);
     // Where a read failed, the file goes on: it is sought again at once, then after a moment, and after a while when it
     // still cannot be read. Only where it says it has more than there is of it, and stops at the same frame each time, has
-    // it been cut off there.
+    // it been cut off there. (Waited for once: while it stays away, whoever asks is not held up each time it is tried.)
     AVFrame* held = nullptr;
     double heldAt = 0;
     for (int tries = 0; readFailed_ && !haveNext_ && !ended_; ++tries) {
@@ -2936,8 +2936,8 @@ const AVFrame* VideoDecoder::decodedAt(double t, double* pts) {
             held = av_frame_clone(cur_), heldAt = curPts_;
         }
         if (device && tries > 0) {
-            if (tries == 3) {
-                ended_ = true;
+            if (tries == 3 || away_) {
+                ended_ = away_ = true;
                 retryAt_ = Clock::now() + std::chrono::seconds(1);
                 break;
             }
@@ -2957,6 +2957,7 @@ const AVFrame* VideoDecoder::decodedAt(double t, double* pts) {
         f = cur_;
     }
     av_frame_free(&held);
+    if (!readFailed_) away_ = false;
     if (pts) *pts = at;
     return f;
 }
@@ -3390,12 +3391,25 @@ bool timesItsSound(const AVFormatContext* fmt) {
     return name && (std::strstr(name, "mov") || std::strstr(name, "matroska") || !std::strcmp(name, "flv") || !std::strcmp(name, "mpegts"));
 }
 
+// Where a stream's chosen channels go in a stereo sound: each one's side (0 left, 1 right; the centre is both).
+using ChannelRoute = std::vector<std::pair<int, int>>;
+// `frames` frames of `count` channels added to `stereo` from its frame `at` on, which is made as long as that takes.
+void addRouted(std::vector<float>& stereo, size_t at, const float* in, size_t frames, size_t count, const ChannelRoute& route) {
+    if (stereo.size() < (at + frames) * 2) stereo.resize((at + frames) * 2, 0.0f);
+    float* out = stereo.data() + at * 2;
+    for (size_t i = 0; i < frames; ++i, in += count, out += 2)
+        for (const auto& [channel, side] : route) out[side] += in[channel];
+}
+
 // One audio stream decoded whole to float at `sampleRate`, aligned so sample 0 is media time 0: the best stream
 // mixed to stereo (ordinal -1), or the ordinal-th audio stream with its own channels. `channels` says how many.
 // With `drain`, it is handed `samples` after each decoded frame (it may take some off the front; false stops the decode)
 // and once more at the end with `last` set, instead of all of them being kept.
 // Where a read fails the file goes on: it is read again from there. If it still cannot be, false with why, or with
-// `cutShort` true, that set, and the sound up to there.
+// `cutShort` true, that set, and the sound up to there. Sound that goes on after a longer pause than is kept is given up to
+// the pause, with `goesOnAt` the frame it goes on at: that is how the file is, not a read that failed.
+// With `route`, those of the stream's channels are added to the stereo sound `samples` already holds (`channels` is 2), and
+// the others are not kept.
 bool decodeAudioStream(const std::string& path, int sampleRate, int ordinal, std::vector<float>& samples, int& channels,
                        std::string* error, const std::atomic<bool>* cancel, AVChannelLayout* layoutOut = nullptr,
                        const std::function<bool(std::vector<float>& samples, bool last)>* drain = nullptr, double seekTo = 0,
@@ -3475,9 +3489,12 @@ bool decodeAudioStream(const std::string& path, int sampleRate, int ordinal, std
     c.pkt = av_packet_alloc();
     c.frame = av_frame_alloc();
     const size_t nch = size_t(channels);
-    samples.clear();
+    const size_t wide = route ? 2 : nch;  // the channels kept
+    channels = int(wide);
+    size_t at = 0;  // with `route`: frames given so far
+    if (!route) samples.clear();
     if (st->duration > 0 && !drain && sampleRate > 0) {
-        const double est = double(st->duration) * av_q2d(st->time_base) * sampleRate * double(nch);
+        const double est = double(st->duration) * av_q2d(st->time_base) * sampleRate * double(wide);
         if (std::isfinite(est) && est > 0.0) samples.reserve(size_t(std::min(est, 1e8)) + 4096);
     }
     const double origin = fileOrigin(fmt);
@@ -3510,14 +3527,42 @@ bool decodeAudioStream(const std::string& path, int sampleRate, int ordinal, std
             start = std::min<int64_t>(dropLeading, got);
             dropLeading -= start;
         }
+        if (route) {
+            addRouted(samples, at, tmp.data() + size_t(start) * nch, size_t(got - start), nch, *route);
+            at += size_t(got - start);
+            return;
+        }
         samples.insert(samples.end(), tmp.begin() + start * int64_t(nch), tmp.begin() + int64_t(got) * int64_t(nch));
     };
     auto timeOf = [](const AVFrame* f) { return f->best_effort_timestamp != AV_NOPTS_VALUE ? f->best_effort_timestamp : f->pts; };
+    // How much silence a file can ask for in all where it is kept whole, before its sound and in it, whatever its times
+    // say: 4 GiB of it, three hours in stereo at 48 kHz. (A microphone switched on late and a camera that waits for
+    // something to move leave more than an hour of it; two recordings joined can be days apart by their clocks.)
+    double silenceLeft = drain ? 24.0 * 3600.0 : double((size_t(1) << 30) / std::max<size_t>(1, wide)) / std::max(1, sampleRate);
+    bool tooFar = false;  // the next sound comes later than that: it cannot be put at its time, and is not played early
+    auto isTooFar = [&](double seconds) {
+        if (goesOnAt) *goesOnAt = int64_t(route ? at : samples.size() / std::max<size_t>(1, wide)) + std::llround(seconds * sampleRate);
+        return tooFar = true;
+    };
+    // Room for a long silence and what is left of the file after it, further silences and all, at once: grown as it comes,
+    // it would stand in memory twice. Only the silence itself where there is no room for more.
+    bool roomMade = false;
+    auto makeRoom = [&](double seconds) {
+        const double each = double(sampleRate) * double(wide), silent = seconds * each, had = double(route ? at * 2 : samples.size());
+        if (drain || silent < double(1 << 26)) return;
+        roomMade = true;
+        const double rest = fmt->duration > 0 ? double(fmt->duration) / AV_TIME_BASE * each - had - silent : 0;
+        try {
+            samples.reserve(size_t(had + silent + std::clamp(rest, 0.0, std::max(0.0, silenceLeft) * each + double(1 << 28)) + each));
+        } catch (const std::bad_alloc&) {
+            samples.reserve(size_t(had + silent + each));
+        }
+    };
     // Silence through the resampler, so what it holds of the sound before stays before it.
-    double silenceLeft = drain ? 24.0 * 3600.0 : double((size_t(1) << 28) / std::max<size_t>(1, nch)) / std::max(1, sampleRate);
     auto silence = [&](double seconds) {
-        seconds = std::min(seconds, silenceLeft);
+        if (seconds > silenceLeft) return !isTooFar(seconds);
         silenceLeft -= seconds;
+        makeRoom(seconds);
         constexpr int kPiece = 8192;
         uint8_t* zero[AV_NUM_DATA_POINTERS] = {};
         const bool planar = av_sample_fmt_is_planar(c.ctx->sample_fmt);
@@ -3533,7 +3578,7 @@ bool decodeAudioStream(const std::string& path, int sampleRate, int ordinal, std
         }
         return true;
     };
-    auto handleFrame = [&](const AVFrame* frame, const SoundTimes::Verdict& verdict) {  // (false: `drain` has all it wants)
+    auto handleFrame = [&](const AVFrame* frame, const SoundTimes::Verdict& verdict) {  // (false: `drain` has all it wants, or tooFar)
         if (first) {
             first = false;
             const int64_t ts = timeOf(frame);
@@ -3542,13 +3587,23 @@ bool decodeAudioStream(const std::string& path, int sampleRate, int ordinal, std
                 const double deltaFrames = (startSec - seekTo) * double(sampleRate);
                 if (std::isfinite(deltaFrames)) {
                     // Sound that starts after the file does: silence until then, a piece at a time where it is handed on
-                    // as it comes. Kept whole, no more than 1 GiB of it (46 minutes in stereo), whatever a file says.
-                    const double maxFrames = drain ? 24.0 * 3600.0 * sampleRate : double((size_t(1) << 28) / nch);
+                    // as it comes.
                     if (deltaFrames > 0.0) {
-                        for (int64_t pad = std::llround(std::min(deltaFrames, maxFrames)); pad > 0;) {
+                        const double late = deltaFrames / sampleRate;
+                        if (late > silenceLeft) {
+                            isTooFar(late);
+                            // (a second of it, for those who take a sound of no length for one that cannot be read)
+                            if (const size_t second = std::min(size_t(sampleRate), (size_t(1) << 28) / wide) * wide; !drain && samples.size() < second)
+                                samples.resize(second, 0.0f);
+                            return false;
+                        }
+                        if (!drain) silenceLeft -= late;
+                        makeRoom(late);
+                        for (int64_t pad = std::llround(deltaFrames); pad > 0;) {
                             if (cancel && cancel->load()) return true;  // (the caller sees it)
                             const int64_t piece = drain ? std::min<int64_t>(pad, 1 << 16) : pad;
-                            samples.insert(samples.end(), size_t(piece) * nch, 0.0f);
+                            if (route) samples.resize(std::max(samples.size(), (at += size_t(piece)) * 2), 0.0f);
+                            else samples.insert(samples.end(), size_t(piece) * nch, 0.0f);
                             pad -= piece;
                             if (drain && !(*drain)(samples, false)) return false;
                         }
@@ -3675,7 +3730,10 @@ bool decodeAudioStream(const std::string& path, int sampleRate, int ordinal, std
         rc = avcodec_receive_frame(c.ctx, c.frame);
         if (rc == 0) {
             if (!timed) {
-                if (!handleFrame(c.frame, {})) return true;
+                if (!handleFrame(c.frame, {})) {
+                    if (tooFar) break;
+                    return true;
+                }
                 if (drain && !(*drain)(samples, false)) return true;
                 continue;
             }
@@ -3686,7 +3744,10 @@ bool decodeAudioStream(const std::string& path, int sampleRate, int ordinal, std
             const int64_t ts = timeOf(kept);
             const int rate = std::max(1, kept->sample_rate > 0 ? kept->sample_rate : c.ctx->sample_rate);
             whens.emplace_back(ts == AV_NOPTS_VALUE ? std::numeric_limits<double>::quiet_NaN() : double(ts) * tb - origin, double(kept->nb_samples) / rate);
-            if (waiting.frames.size() >= SoundTimes::kFollowing && !play(false)) return true;
+            if (waiting.frames.size() >= SoundTimes::kFollowing && !play(false)) {
+                if (tooFar) break;
+                return true;
+            }
             continue;
         }
         if (rc == AVERROR_EOF) break;
@@ -3728,13 +3789,15 @@ bool decodeAudioStream(const std::string& path, int sampleRate, int ordinal, std
         }
         av_packet_unref(c.pkt);
     }
-    while (!waiting.frames.empty()) {
+    while (!tooFar && !waiting.frames.empty()) {
         if (cancel && cancel->load()) return false;
-        if (!play(waiting.frames.size() < 3)) return true;
+        if (!play(waiting.frames.size() < 3) && !tooFar) return true;
     }
     append(nullptr, 0);  // flush the resampler
     if (drain) (*drain)(samples, true);
-    samples.shrink_to_fit();
+    // (Not for a little, nor for much that was asked for ahead and never touched: it is copied for it, and stands in memory
+    // twice meanwhile.)
+    if (samples.capacity() - samples.size() > samples.size() / 8 && !(roomMade && samples.size() > size_t(1) << 28)) samples.shrink_to_fit();
     if (!deviceError) return true;
     if (cutShort) return *cutShort = true;
     if (error) *error = averr(deviceError);
@@ -4238,20 +4301,32 @@ void checkStereoMedia(Project& p) {
     }
 }
 
-AudioBufferPtr decodeAmbisonic(const std::string& path, int sampleRate, std::string* error, const std::atomic<bool>* cancel, int maxOrder,
-                               const std::string& normalisation, bool takeShort) {
+namespace {
+
+// Sound this computer has no memory for: a read that failed (with less open it may be read), not the end of the program.
+AudioBufferPtr noRoomForSound(int sampleRate, std::string* error, bool takeShort) {
+    if (error) *error = "Not enough memory to hold the sound";
+    if (!takeShort) return nullptr;
+    auto none = std::make_shared<AudioBuffer>();
+    none->sampleRate = sampleRate;
+    none->cutShort = true;
+    return none;
+}
+
+AudioBufferPtr decodeAmbisonicWhole(const std::string& path, int sampleRate, std::string* error, const std::atomic<bool>* cancel, int maxOrder,
+                                    const std::string& normalisation, bool takeShort) {
     // A conformed file plays at its new speed, or stretched to its new length with its pitch kept, as decodeAudio does.
     if (Interpretation in; parseInterpretation(path, in) && in.conformed()) {
         const double k = in.timeScale();
         if (!in.keepPitch) {
             const int rate = int(std::clamp(std::llround(sampleRate / k), 1000LL, 1LL << 30));
-            AudioBufferPtr played = decodeAmbisonic(soundAsPlaced(path), rate, error, cancel, maxOrder, normalisation, takeShort);
+            AudioBufferPtr played = decodeAmbisonicWhole(soundAsPlaced(path), rate, error, cancel, maxOrder, normalisation, takeShort);
             if (!played) return nullptr;
             auto out = std::make_shared<AudioBuffer>(*played);
             out->sampleRate = sampleRate;
             return out;
         }
-        AudioBufferPtr src = decodeAmbisonic(soundAsPlaced(path), sampleRate, error, cancel, maxOrder, normalisation, takeShort);
+        AudioBufferPtr src = decodeAmbisonicWhole(soundAsPlaced(path), sampleRate, error, cancel, maxOrder, normalisation, takeShort);
         if (!src) return nullptr;
         const int hop = stretchHop(sampleRate);
         const int64_t outFrames = int64_t(std::llround(double(src->frames()) / k));
@@ -4260,6 +4335,7 @@ AudioBufferPtr decodeAmbisonic(const std::string& path, int sampleRate, std::str
         auto out = std::make_shared<AudioBuffer>();
         wsolaStretch(*src, positions, hop, outFrames, *out);
         out->sampleRate = sampleRate;
+        out->goesOnAt = std::llround(double(src->goesOnAt) / k);
         return out;
     }
     // The stream the stereo mix comes from, with its own channels.
@@ -4296,7 +4372,8 @@ AudioBufferPtr decodeAmbisonic(const std::string& path, int sampleRate, std::str
     int n = 0;
     AVChannelLayout layout{};
     bool cutShort = false;
-    if (!decodeAudioStream(path, sampleRate, ordinal, raw, n, error, cancel, &layout, nullptr, 0, takeShort ? &cutShort : nullptr)) {
+    int64_t goesOnAt = 0;
+    if (!decodeAudioStream(path, sampleRate, ordinal, raw, n, error, cancel, &layout, nullptr, 0, takeShort ? &cutShort : nullptr, &goesOnAt)) {
         av_channel_layout_uninit(&layout);
         return nullptr;
     }
@@ -4340,7 +4417,9 @@ AudioBufferPtr decodeAmbisonic(const std::string& path, int sampleRate, std::str
     const int out = int(channel.size());
     auto buf = std::make_shared<AudioBuffer>();
     buf->sampleRate = sampleRate;
-    buf->cutShort = cutShort;
+    buf->cutShort = cutShort || goesOnAt;
+    buf->forGood = goesOnAt && !cutShort;
+    buf->goesOnAt = goesOnAt;
     buf->channels = out;
     const size_t frames = raw.size() / size_t(n);
     buf->samples.resize(frames * size_t(out));
@@ -4349,8 +4428,8 @@ AudioBufferPtr decodeAmbisonic(const std::string& path, int sampleRate, std::str
     return buf;
 }
 
-AudioBufferPtr decodeAudio(const std::string& path, int sampleRate, std::string* error, const std::atomic<bool>* cancel,
-                           const std::vector<int>& channels, bool takeShort) {
+AudioBufferPtr decodeAudioWhole(const std::string& path, int sampleRate, std::string* error, const std::atomic<bool>* cancel,
+                                const std::vector<int>& channels, bool takeShort) {
     // A conformed video's sound plays with its frames: at the new speed, or stretched to the new length with its pitch
     // kept (core/Interpretation.h).
     if (Interpretation in; parseInterpretation(path, in) && in.conformed()) {
@@ -4359,13 +4438,13 @@ AudioBufferPtr decodeAudio(const std::string& path, int sampleRate, std::string*
         if (!in.keepPitch) {
             // Read as if recorded at sampleRate / k: each second of the file becomes 1 / k seconds here.
             const int rate = int(std::clamp(std::llround(sampleRate / k), 1000LL, 1LL << 30));
-            AudioBufferPtr played = decodeAudio(file, rate, error, cancel, channels, takeShort);
+            AudioBufferPtr played = decodeAudioWhole(file, rate, error, cancel, channels, takeShort);
             if (!played) return nullptr;
             auto out = std::make_shared<AudioBuffer>(*played);
             out->sampleRate = sampleRate;
             return out;
         }
-        AudioBufferPtr src = decodeAudio(file, sampleRate, error, cancel, channels, takeShort);
+        AudioBufferPtr src = decodeAudioWhole(file, sampleRate, error, cancel, channels, takeShort);
         if (!src) return nullptr;
         const int hop = stretchHop(sampleRate);
         const int64_t outFrames = int64_t(std::llround(double(src->frames()) / k));
@@ -4374,20 +4453,27 @@ AudioBufferPtr decodeAudio(const std::string& path, int sampleRate, std::string*
         auto out = std::make_shared<AudioBuffer>();
         wsolaStretch(*src, positions, hop, outFrames, *out);
         out->sampleRate = sampleRate;
+        out->goesOnAt = std::llround(double(src->goesOnAt) / k);
         return out;
     }
     auto buf = std::make_shared<AudioBuffer>();
     buf->sampleRate = sampleRate;
-    bool* const cutShort = takeShort ? &buf->cutShort : nullptr;
+    bool unread = false;
+    bool* const cutShort = takeShort ? &unread : nullptr;
     int n = 0;
-    if (channels.empty()) {
-        if (!decodeAudioStream(path, sampleRate, -1, buf->samples, n, error, cancel, nullptr, nullptr, 0, cutShort)) return nullptr;
+    auto whole = [&] {
+        buf->cutShort = unread || buf->goesOnAt;
+        buf->forGood = buf->goesOnAt && !unread;
         return buf;
+    };
+    if (channels.empty()) {
+        if (!decodeAudioStream(path, sampleRate, -1, buf->samples, n, error, cancel, nullptr, nullptr, 0, cutShort, &buf->goesOnAt)) return nullptr;
+        return whole();
     }
-    // Chosen channels: each audio stream they come from, decoded with its own channels, then routed to stereo.
+    // Chosen channels: each audio stream they come from, decoded with its own channels and routed to stereo as it comes, so
+    // that a file of many channels takes no more memory, and may pause for no less long, than its mix.
     std::vector<int> streams;  // channels per audio stream
     if (!audioStreamChannels(path, streams, error)) return nullptr;
-    std::map<int, std::pair<std::vector<float>, int>> decoded;  // stream ordinal -> samples, channels
     auto locate = [&](int ch, int& stream, int& local) {
         for (stream = 0; stream < int(streams.size()); ++stream) {
             if (ch < streams[size_t(stream)]) return (local = ch, true);
@@ -4395,32 +4481,56 @@ AudioBufferPtr decodeAudio(const std::string& path, int sampleRate, std::string*
         }
         return false;
     };
+    std::vector<std::pair<int, int>> picks;  // each one's stream and its channel there
     for (int ch : channels) {
         int stream = 0, local = 0;
         if (ch < 0 || !locate(ch, stream, local)) {
             if (error) *error = "The file has no audio channel " + std::to_string(ch + 1);
             return nullptr;
         }
-        if (decoded.count(stream)) continue;
-        auto& [samples, count] = decoded[stream];
-        if (!decodeAudioStream(path, sampleRate, stream, samples, count, error, cancel, nullptr, nullptr, 0, cutShort)) return nullptr;
+        picks.push_back({stream, local});
     }
-    int64_t frames = 0;
-    for (const auto& [stream, d] : decoded) frames = std::max<int64_t>(frames, int64_t(d.first.size()) / std::max(1, d.second));
-    buf->samples.assign(size_t(frames) * 2, 0.0f);
-    for (size_t k = 0; k < channels.size(); ++k) {
-        int stream = 0, local = 0;
-        locate(channels[k], stream, local);
-        const auto& [samples, count] = decoded.at(stream);
-        const int64_t have = int64_t(samples.size()) / std::max(1, count);
-        const bool centre = channels.size() == 1;
-        for (int64_t i = 0; i < have; ++i) {
-            const float v = samples[size_t(i * count + local)];
-            if (centre || k % 2 == 0) buf->samples[size_t(i) * 2] += v;
-            if (centre || k % 2 == 1) buf->samples[size_t(i) * 2 + 1] += v;
+    const bool centre = picks.size() == 1;
+    std::vector<bool> given(picks.size());
+    for (size_t k = 0; k < picks.size(); ++k) {
+        if (given[k]) continue;
+        // All of the stream's at once; where more than two go to a side, only those next to each other in the list, so
+        // that they are added up in its order (another can round otherwise).
+        ChannelRoute route;
+        for (size_t j = k; j < picks.size(); ++j) {
+            if (picks[j].first != picks[k].first) {
+                if (picks.size() > 4) break;
+                continue;
+            }
+            if (centre || j % 2 == 0) route.push_back({picks[j].second, 0});
+            if (centre || j % 2 == 1) route.push_back({picks[j].second, 1});
+            given[j] = true;
         }
+        int64_t goesOnAt = 0;
+        if (!decodeAudioStream(path, sampleRate, picks[k].first, buf->samples, n, error, cancel, nullptr, nullptr, 0, cutShort, &goesOnAt, &route)) return nullptr;
+        if (goesOnAt && (!buf->goesOnAt || goesOnAt < buf->goesOnAt)) buf->goesOnAt = goesOnAt;
     }
-    return buf;
+    return whole();
+}
+
+}  // namespace
+
+AudioBufferPtr decodeAmbisonic(const std::string& path, int sampleRate, std::string* error, const std::atomic<bool>* cancel, int maxOrder,
+                               const std::string& normalisation, bool takeShort) {
+    try {
+        return decodeAmbisonicWhole(path, sampleRate, error, cancel, maxOrder, normalisation, takeShort);
+    } catch (const std::bad_alloc&) {
+        return noRoomForSound(sampleRate, error, takeShort);
+    }
+}
+
+AudioBufferPtr decodeAudio(const std::string& path, int sampleRate, std::string* error, const std::atomic<bool>* cancel,
+                           const std::vector<int>& channels, bool takeShort) {
+    try {
+        return decodeAudioWhole(path, sampleRate, error, cancel, channels, takeShort);
+    } catch (const std::bad_alloc&) {
+        return noRoomForSound(sampleRate, error, takeShort);
+    }
 }
 
 PeaksPtr computePeaks(const AudioBuffer& buf, int samplesPerBucket) {

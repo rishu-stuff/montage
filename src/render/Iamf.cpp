@@ -16,6 +16,7 @@
 #include "Compositor.h"
 #include "core/Surround.h"
 #include "media/Loudness.h"
+#include "media/MediaPool.h"
 
 extern "C" {
 #include <libavcodec/avcodec.h>
@@ -1008,6 +1009,8 @@ bool exportIamf(const Project& p, const Sequence& s, const IamfSettings& setting
     mixSeq.sampleRate = kRate;
     mixSeq.audioLayout = layout;
     AudioMixer mixer;
+    readFootageAgain();
+    const UnreadFootage unread;  // (sound silent where a file could not be read is none to deliver)
     // Loudness as each layer plays (a single layout: as heard in it), and in stereo as IAMF renders it when no layer is
     // stereo (a field: in stereo alone).
     struct Meter {
@@ -1045,6 +1048,7 @@ bool exportIamf(const Project& p, const Sequence& s, const IamfSettings& setting
         std::fill(mix.begin(), mix.end(), 0.f);
         if (channels > 2) mixer.mixLayout(p, mixSeq, firstSample + done, n, mix.data());
         else mixer.mix(p, mixSeq, firstSample + done, n, mix.data());
+        if (footageUnread(unread, error)) return false;
         if (!stereoLayer) {
             iamfDownmixToStereo(layout, mix.data(), n, stereo.data());
             stereoMeter.add(stereo.data(), n);

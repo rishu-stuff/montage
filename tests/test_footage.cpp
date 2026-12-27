@@ -4,6 +4,7 @@
 // of the file at every frame (forwards, backwards, sought at random and through a proxy), and that picture and sound are
 // together in the export from first to last, and in one that copies the footage instead of encoding it again. The files
 // are made here (Footage.h).
+#include <QtEndian>
 #include <QtTest>
 #include <QDir>
 #include <QFile>
@@ -16,6 +17,8 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cstring>
+#include <functional>
 #include <random>
 #include <set>
 #include <thread>
@@ -44,11 +47,17 @@
 #include "media/PacketUse.h"
 #include "media/Proxy.h"
 #include "media/Relink.h"
+#include "render/AafExport.h"
+#include "render/Adm.h"
 #include "render/Compositor.h"
+#include "render/Dcp.h"
 #include "render/Exporter.h"
 #include "render/Fdl.h"
 #include "render/FrameRepair.h"
 #include "render/FrameSpread.h"
+#include "render/Iamf.h"
+#include "render/Imf.h"
+#include "render/Jpeg2000.h"
 #include "render/ProjectManager.h"
 #include "render/RenderFarm.h"
 #include "render/TimeLabels.h"
@@ -688,6 +697,277 @@ private slots:
         for (int i : {60, 150, 239}) QTRY_COMPARE_WITH_TIMEOUT(shown(made, i).number, i, 10000);
     }
 
+    // Every kind of delivery says so when a picture or the sound could not be read, not only a movie: packages for cinemas
+    // and broadcasters, immersive sound, stills. What is not whole is not left to be taken for one that is, and the same
+    // delivery is whole once the drive is back.
+    void deliveriesAreWholeOrSaySo() {
+        Spec s;
+        s.path = path("delivered.mp4"), s.rate = {24, 1}, s.times = steady(48, {24, 1}), s.last = 3750, s.flashes = {10, 30};
+        std::string err;
+        QVERIFY2(footage::make(s, &err), err.c_str());
+        Made made;
+        place(s.path, made);
+        if (QTest::currentTestFailed()) return;
+        const Project& p = made.project;
+        const Sequence& seq = made.seq();
+        struct Reset {
+            ~Reset() { failReadsForTesting(0, 0), MediaPool::instance().clear(); }
+        } reset;
+        DcpSettings dcp;
+        dcp.title = "Delivered", dcp.sign = false;
+        ImfSettings imf;
+        imf.title = "Delivered";
+        struct Delivery {
+            const char* name;
+            bool pictures, sound;
+            std::function<bool(const std::string& to)> make;
+        };
+        std::vector<Delivery> all = {
+            {"DCP", true, true, [&](const std::string& to) { return exportDcp(p, seq, dcp, to, nullptr, {}, &err); }},
+            {"ADM", false, true, [&](const std::string& to) { return exportAdmBwf(p, seq, {}, to + "/adm.wav", nullptr, {}, &err); }},
+            {"IAMF", false, true, [&](const std::string& to) { return exportIamf(p, seq, {}, to + "/iamf.mp4", nullptr, {}, &err); }},
+            {"still", true, false, [&](const std::string& to) { return exportStill(p, seq, 40, to + "/still.png", &err); }},
+        };
+        if (openJpegAvailable())
+            all.push_back({"IMF", true, true, [&](const std::string& to) { return exportImf(p, seq, imf, to, nullptr, {}, &err); }});
+        for (const Delivery& d : all) {
+            const std::string to = path(std::string("delivery-") + d.name);
+            QVERIFY(QDir().mkpath(QString::fromStdString(to)));
+            auto left = [&] { return QDir(QString::fromStdString(to)).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot); };
+            for (const bool sound : {false, true}) {
+                if (!(sound ? d.sound : d.pictures)) continue;
+                MediaPool::instance().clear();
+                failReadsForTesting(sound || !d.sound ? 8 : 30, 1 << 30, s.path, sound);
+                err.clear();
+                QVERIFY2(!d.make(to), qPrintable(QString("%1 without its %2").arg(d.name, sound ? "sound" : "pictures")));
+                QVERIFY2(err.find(s.path) != std::string::npos, qPrintable(QString("%1: %2").arg(d.name, err.c_str())));
+                QVERIFY2(left().isEmpty(), qPrintable(QString("%1 left %2").arg(d.name, left().join(", "))));
+                failReadsForTesting(0, 0);
+            }
+            // (its sound as it was read in part still remembered: an export reads it again)
+            if (!d.sound) MediaPool::instance().clear();
+            QVERIFY2(d.make(to), qPrintable(QString("%1: %2").arg(d.name, err.c_str())));
+            QVERIFY2(!left().isEmpty(), d.name);
+        }
+        // A render farm's share of a package: the frames after the one that could not be read are not coded.
+        dcp.codestreams = path("dcp-share"), dcp.codeTo = 48;
+        imf.codestreams = path("imf-share"), imf.codeTo = 48;
+        for (const Delivery& d : all) {
+            if (!d.pictures || !d.sound) continue;
+            MediaPool::instance().clear();
+            failReadsForTesting(30, 1 << 30, s.path);
+            err.clear();
+            QVERIFY2(!d.make(path("shares")), d.name);
+            QVERIFY2(err.find(s.path) != std::string::npos, qPrintable(QString("%1: %2").arg(d.name, err.c_str())));
+        }
+        for (const std::string& codes : {dcp.codestreams, imf.codestreams})
+            QVERIFY(QDir(QString::fromStdString(codes)).entryList(QDir::Files).size() < 48);
+    }
+
+    // While a drive is away whoever asks for a frame is given the last there was, and is held up once, not each time the
+    // file is tried again. Back again, the right frames come.
+    void aDriveThatIsAwayIsWaitedForOnce() {
+        Spec s;
+        s.path = path("away.mp4"), s.times = steady(120, {30, 1}), s.sound.clear(), s.bFrames = 0;
+        std::string err;
+        QVERIFY2(footage::make(s, &err), err.c_str());
+        struct Reset {
+            ~Reset() { failReadsForTesting(0, 0); }
+        } reset;
+        VideoDecoder dec;
+        QVERIFY2(dec.open(s.path, &err), err.c_str());
+        failReadsForTesting(20, 1 << 30, s.path);
+        for (int k = 0; k < 120 && !dec.stoodIn(); ++k) QVERIFY(dec.frameAt(k / 30.0 + 0.01));
+        QVERIFY(dec.stoodIn());
+        // (tried again a second after the last time; the quickest of three, as the machine can be busy with other things)
+        qint64 quickest = 1 << 30;
+        for (int i = 0; i < 3; ++i) {
+            QTest::qSleep(1100);
+            QElapsedTimer asked;
+            asked.start();
+            QVERIFY(dec.frameAt(40 / 30.0 + 0.01));
+            quickest = std::min(quickest, asked.elapsed());
+            QVERIFY(dec.stoodIn());
+        }
+        QVERIFY2(quickest < 300, qPrintable(QString("%1 ms").arg(quickest)));
+        failReadsForTesting(0, 0);
+        QTest::qSleep(1100);
+        const Frame16Ptr f = dec.frameAt(40 / 30.0 + 0.01);
+        QVERIFY(f && !dec.stoodIn());
+        QVERIFY2(std::fabs(f->pts - 40 / 30.0) < 0.001, qPrintable(QString::number(f->pts)));
+    }
+
+    // Frames made from later ones are not decoded when they are shown, and a recorder can space the one evenly while the
+    // other varies: a clip's rate is the one it is shown at, whether the file has a table of its frames or is in fragments
+    // (the first of which can stand where the table would). Frames a trim hides are none of it.
+    void frameTimesAreThoseShown() {
+        std::vector<double> each;
+        for (int i = 0; i < 180; ++i) each.push_back((i / 45) % 2 ? 1 / 24. : 1 / 30.);
+        for (const char* name : {"decoded-evenly.mp4", "decoded-evenly.mov", "decoded-in-fragments.mp4", "first-fragment-in-head.mp4"}) {
+            Spec s;
+            s.path = path(name), s.times = timesOf(each), s.last = 3750, s.evenDecode = true, s.sound.clear();
+            if (std::strstr(name, "fragments")) s.muxer = {{"movflags", "frag_keyframe+empty_moov+default_base_moof"}};
+            if (std::strstr(name, "first-fragment")) s.muxer = {{"movflags", "frag_keyframe"}};
+            std::string err;
+            QVERIFY2(footage::make(s, &err), err.c_str());
+            MediaItem m;
+            QVERIFY2(probeMedia(s.path, m, &err), err.c_str());
+            QVERIFY2(std::fabs(m.fastestFps - 30) < 0.1 && std::fabs(m.slowestFps - 24) < 0.1,
+                     qPrintable(QString("%1: %2 to %3").arg(name).arg(m.slowestFps).arg(m.fastestFps)));
+            QCOMPARE(QString("%1/%2").arg(m.fps.num).arg(m.fps.den), QString("30/1"));
+        }
+        // Two seconds at 30 and the rest at 24, all from one key frame: trimmed without being encoded again to what was
+        // filmed at 24, by the list of what is shown (from when in the track, by its own clock, and for how many ms).
+        each.clear();
+        for (int i = 0; i < 180; ++i) each.push_back(i < 60 ? 1 / 30. : 1 / 24.);
+        Spec s;
+        s.path = path("whole.mp4"), s.times = timesOf(each), s.last = 3750, s.gop = 300, s.sound.clear();
+        std::string err;
+        QVERIFY2(footage::make(s, &err), err.c_str());
+        QFile whole(QString::fromStdString(s.path));
+        QVERIFY(whole.open(QIODevice::ReadOnly));
+        QByteArray bytes = whole.readAll();
+        const qsizetype list = bytes.indexOf("elst", std::max<qsizetype>(0, bytes.lastIndexOf("moov"))) + 4;
+        QVERIFY(list > 4 && list + 20 <= bytes.size());
+        QCOMPARE(bytes.mid(list, 8), QByteArray("\0\0\0\0\0\0\0\1", 8));  // (one stretch, its numbers of four bytes)
+        char* const stretch = bytes.data() + list + 8;
+        QCOMPARE(qFromBigEndian<quint32>(stretch) / 100, 70u);
+        qToBigEndian<quint32>(qFromBigEndian<quint32>(stretch) - 2000, stretch);
+        qToBigEndian<quint32>(qFromBigEndian<quint32>(stretch + 4) + 2 * footage::kTicks, stretch + 4);
+        QFile trimmed(QString::fromStdString(path("trimmed.mp4")));
+        QVERIFY(trimmed.open(QIODevice::WriteOnly) && trimmed.write(bytes) == bytes.size());
+        trimmed.close();
+        MediaItem before, after;
+        QVERIFY2(probeMedia(s.path, before, &err), err.c_str());
+        QVERIFY(before.fastestFps > 29 && before.slowestFps < 25);
+        QVERIFY2(probeMedia(path("trimmed.mp4"), after, &err), err.c_str());
+        QCOMPARE(QString("%1/%2").arg(after.fps.num).arg(after.fps.den), QString("24/1"));
+        QVERIFY2(after.fastestFps == 0 && after.slowestFps == 0, qPrintable(QString("%1 to %2").arg(after.slowestFps).arg(after.fastestFps)));
+    }
+
+    // Sound that pauses for long, or starts long after its picture, is heard at its time, however large the file is and
+    // whichever of its channels are chosen: a microphone switched on after 75 minutes, a camera that waits forty minutes
+    // for something to move. After more silence than is ever kept (three hours of it, or two recordings joined that are a
+    // day apart) the rest is not played early, and the sound is said not to be whole. That is how the file is and no
+    // failure to read it: exports are made of what there is, and say what they leave out where they would play it.
+    void longPausesKeepTheSoundAtItsTime() {
+        std::string err;
+        auto recording = [&](const char* name, int channels, int again) {
+            Spec s;
+            s.path = path(name), s.sound = "pcm_s16le", s.soundRate = 8000, s.soundChannels = channels;
+            s.times = steady(31, {30, 1}), s.flashes = {15, 46};
+            for (int64_t t : steady(46, {30, 1}, int64_t(again) * footage::kTicks)) s.times.push_back(t);
+            s.soundGaps = {{1, again}};
+            return footage::make(s, &err) ? s.path : std::string();
+        };
+        {
+            Spec s;
+            s.path = path("microphone-on-late.mov"), s.sound = "pcm_s16le", s.soundRate = 8000, s.soundFrom = 4500;
+            s.times = steady(31, {30, 1}), s.flashes = {15, 46};
+            for (int64_t t : steady(46, {30, 1}, int64_t(4500) * footage::kTicks)) s.times.push_back(t);
+            QVERIFY2(footage::make(s, &err), err.c_str());
+            const auto heard = decodeAudio(s.path, 48000, &err);
+            QVERIFY2(heard, err.c_str());
+            QVERIFY(!heard->cutShort && !heard->goesOnAt);
+            const std::vector<double> clicks = footage::clicks(*heard);
+            QCOMPARE(clicks.size(), size_t(1));
+            QVERIFY2(std::fabs(clicks[0] - 4500.5) < 0.02, qPrintable(QString::number(clicks[0])));
+        }
+        for (const int channels : {2, 16}) {
+            Spec s;
+            s.path = path("waits-for-movement-" + std::to_string(channels) + ".mkv"), s.sound = "pcm_s16le", s.soundRate = 8000, s.soundChannels = channels;
+            s.times = steady(31, {30, 1}), s.flashes = {15, 46, 92}, s.soundGaps = {{1, 2400}, {2401, 4800}};
+            for (const int64_t at : {2400, 4800})
+                for (int64_t t : steady(46, {30, 1}, at * footage::kTicks)) s.times.push_back(t);
+            QVERIFY2(footage::make(s, &err), err.c_str());
+            // (one channel of sixteen, at a rate at which all of them would hardly fit)
+            const auto heard = channels == 2 ? decodeAudio(s.path, 48000, &err) : decodeAudio(s.path, 16000, &err, nullptr, {15});
+            QVERIFY2(heard, err.c_str());
+            QVERIFY(!heard->cutShort && !heard->goesOnAt);
+            const std::vector<double> clicks = footage::clicks(*heard);
+            QCOMPARE(clicks.size(), size_t(3));
+            for (size_t i = 0; i < 3; ++i) QVERIFY2(std::fabs(clicks[i] - (2400 * double(i) + 0.5)) < 0.02, qPrintable(QString::number(clicks[i])));
+        }
+        // (a gibibyte is under six minutes of sixteen channels)
+        const std::string sixteen = recording("pause-sixteen.mkv", 16, 400);
+        QVERIFY2(!sixteen.empty(), err.c_str());
+        {
+            const auto heard = decodeAudio(sixteen, 48000, &err, nullptr, {0});
+            QVERIFY2(heard, err.c_str());
+            const std::vector<double> clicks = footage::clicks(*heard);
+            QCOMPARE(clicks.size(), size_t(2));
+            QVERIFY2(std::fabs(clicks[0] - 0.5) < 0.02 && std::fabs(clicks[1] - 400.5) < 0.02,
+                     qPrintable(QString("%1 and %2").arg(clicks[0]).arg(clicks[1])));
+        }
+        constexpr int kLong = 12000;
+        const std::string claims = recording("pause-claimed.mkv", 2, kLong);
+        QVERIFY2(!claims.empty(), err.c_str());
+        for (const bool takeShort : {false, true}) {
+            const auto part = decodeAudio(claims, 48000, &err, nullptr, {}, takeShort);
+            QVERIFY2(part, err.c_str());
+            QVERIFY(part->cutShort && part->forGood && !part->unread());
+            QVERIFY2(std::fabs(double(part->goesOnAt) / 48000 - kLong) < 0.02, qPrintable(QString::number(part->goesOnAt)));
+            QVERIFY2(part->frames() > 40000 && part->frames() < 96000, qPrintable(QString::number(part->frames())));
+            QCOMPARE(footage::clicks(*part).size(), size_t(1));
+        }
+        {
+            Made made;
+            place(claims, made);
+            if (QTest::currentTestFailed()) return;
+            for (std::vector<Track>* tracks : {&made.seq().videoTracks, &made.seq().audioTracks})
+                for (Track& t : *tracks)
+                    for (Clip& c : t.clips) c.duration = 60;
+            const UnreadFootage unread;
+            const AudioBufferPtr kept = MediaPool::instance().audio(claims, 48000);
+            QVERIFY(kept && kept->cutShort && unread.file().empty());
+            ExportSettings e;
+            e.path = path("pause-claimed.wav"), e.videoCodec = "none", e.audioCodec = "pcm_s24le";
+            QVERIFY2(exportSequence(made.project, made.seq(), e, {}, nullptr, &err), err.c_str());
+            const auto heard = decodeAudio(e.path, 48000, &err);
+            QVERIFY2(heard, err.c_str());
+            QCOMPARE(footage::clicks(*heard).size(), size_t(1));
+            QVERIFY(soundLeftOut(unread).empty());  // (what is left out is not in the sequence)
+            // (its files hold each clip's whole sound)
+            AafExportResult aaf;
+            QVERIFY2(exportAaf(made.project, made.seq(), path("pause-claimed.aaf"), &aaf, {}, nullptr, &err), err.c_str());
+            QVERIFY(!aaf.warnings.empty() && aaf.warnings.back().find("pause-claimed.mkv is left out from 3:20:00 on") != std::string::npos);
+            // The sound after the pause in the sequence: a good export, silent there, and the file and the time are told.
+            const UnreadFootage watch;
+            for (Track& t : made.seq().audioTracks)
+                for (Clip& c : t.clips) c.sourceIn = kLong * made.seq().fpsValue();
+            e.path = path("pause-claimed-after.wav");
+            QVERIFY2(exportSequence(made.project, made.seq(), e, {}, nullptr, &err), err.c_str());
+            QCOMPARE(watch.leftOut().size(), size_t(1));
+            const std::vector<std::string> told = soundLeftOut(watch);
+            QCOMPARE(told.size(), size_t(1));
+            QVERIFY2(told[0].find("pause-claimed.mkv is left out from 3:20:00 on") != std::string::npos, told[0].c_str());
+        }
+        // Two recordings joined, the second a day later by its clock, in a file of more than 100 MB (whose size could be
+        // that long): 34 GB of silence are not made, before the sound or in it.
+        for (const bool late : {false, true}) {
+            constexpr int kDay = 90000;
+            Spec s;
+            s.path = path(late ? "sound-a-day-late.mkv" : "joined-a-day-apart.mkv"), s.sound = "pcm_s16le", s.soundRate = 8000;
+            s.times = steady(31, {30, 1}), s.flashes = {15, 46};
+            for (int64_t t : steady(46, {30, 1}, int64_t(kDay) * footage::kTicks)) s.times.push_back(t);
+            if (late) s.soundFrom = kDay;
+            else s.soundGaps = {{1, kDay}};
+            QVERIFY2(footage::make(s, &err), err.c_str());
+            QVERIFY(QFile::resize(QString::fromStdString(s.path), 110000000));
+            const auto part = decodeAudio(s.path, 48000, &err);
+            QVERIFY2(part, err.c_str());
+            QVERIFY(part->cutShort && part->forGood);
+            QVERIFY2(part->frames() > 40000 && part->frames() < 96000, qPrintable(QString::number(part->frames())));
+            QCOMPARE(footage::clicks(*part).size(), size_t(late ? 0 : 1));
+        }
+        // (read as sound that was joined, all of it is there)
+        Interpretation in;
+        in.sound = "joined";
+        const auto joined = decodeAudio(interpretedPath(claims, in), 48000, &err);
+        QVERIFY2(joined, err.c_str());
+        QCOMPARE(footage::clicks(*joined).size(), size_t(2));
+    }
+
     // What another part of the program cannot read meanwhile (a thumbnail, the monitor, another render), of a file that is
     // not in the export, does not make a good export fail. What the export itself could not read does, on whichever of its
     // threads the frame was made.
@@ -1296,7 +1576,12 @@ private slots:
         // An export while it is away is not whole; back again, it is as if it had never been.
         QVERIFY(!exported(part, "group-away.wav"));
         QVERIFY2(err.find(part.far) != std::string::npos, err.c_str());
+        // (nor is what is handed over to be mixed elsewhere: the clip's own sound can be read, the one it was lined up with not)
+        err.clear();
+        QVERIFY(!exportAaf(part.project, *part.project.active(), path("group-away.aaf"), nullptr, {}, nullptr, &err));
+        QVERIFY(!err.empty());
         failReadsForTesting(0, 0);
+        QVERIFY2(exportAaf(part.project, *part.project.active(), path("group-part.aaf"), nullptr, {}, nullptr, &err), err.c_str());
         const AudioBufferPtr again = exported(part, "group-part.wav");
         QVERIFY2(again, err.c_str());
         QCOMPARE(again->frames(), reference->frames());

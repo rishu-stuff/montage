@@ -5989,6 +5989,11 @@ bool AudioMixer::mixTrackClips(const Project& p, const Sequence& seq, const Trac
             if (ramped) return (c.sourceIn + c.sourceOffset(double(smp - cs) * fps / sr)) * sr / fps;  // speed ramp
             return whole(srcBase + double(smp - cs) * c.speed);
         };
+        // Whether this block plays sound its file has and the pool left out (AudioBuffer::goesOnAt): said to who exports.
+        auto noteLeftOut = [&](const AudioBuffer& sound, const std::string& file, int64_t a, int64_t b) {
+            if (sound.goesOnAt > 0 && b > a && std::max(srcPos(a), srcPos(b - 1)) >= double(sound.goesOnAt))
+                UnreadFootage::noteLeftOut(file, double(sound.goesOnAt) / sr);
+        };
         // Bleeps: stretches of source (as samples) covered by a tone or silence, with 5 ms ramps.
         std::vector<std::pair<double, double>> bleeps;
         bool bleepTone = true;
@@ -6047,6 +6052,7 @@ bool AudioMixer::mixTrackClips(const Project& p, const Sequence& seq, const Trac
                 const std::string key = ambisonicAudioKey(m->path, order, m->ambisonicNorm);
                 fb = nonBlocking_ ? MediaPool::instance().audioIfReady(key, int(sr)) : MediaPool::instance().audio(key, int(sr));
                 if (!fb || fb->channels < nch || fb->frames() < 2) continue;
+                noteLeftOut(*fb, m->path, f0, f1);
                 // Noise reduction and the like: W cleaned, and what that did done to the other channels
                 // (audio/SpeechCleanup.h).
                 std::vector<const Effect*> sourceFx;
@@ -6204,6 +6210,7 @@ bool AudioMixer::mixTrackClips(const Project& p, const Sequence& seq, const Trac
             // (A proxy's sound wanted in real time, not decoded yet: decoded in the background for the next blocks.)
             if (!buf && nonBlocking_ && source != audioKey(m->path, c.channels)) MediaPool::instance().requestAudio(source, int(sr));
             if (!buf || buf->samples.empty()) continue;
+            noteLeftOut(*buf, sound, s0, s1);
             // Noise reduction and voice isolation work on the whole source (the
             // original plays until the cleaned copy is ready in real time).
             std::vector<const Effect*> sourceFx;

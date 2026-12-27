@@ -70,6 +70,7 @@ struct Spec {
         Noise,                   // (large files)
     } picture = Grid;
     std::set<int> black;         // frames that came out black
+    bool evenDecode = false;     // the frames are decoded at a steady pace, whatever the one they are shown at
     double soundClock = 1;       // the sound's times over the picture's clock: a recorder whose clock is off
     int dataTracks = 0;          // telemetry beside the picture and sound...
     double dataTo = 0;           // ... going on for as long as this, when it outlasts the picture
@@ -247,6 +248,15 @@ inline bool make(const Spec& s, std::string* error) {
     av_dict_free(&options);
     if (rc < 0) return fail(said("header", rc));
     w.packet = av_packet_alloc();
+    // (evenDecode: how far apart, and how far ahead of the first picture so that none is shown before it is decoded)
+    const double pace = s.times.size() > 1 ? double(s.times.back() - s.times.front()) / double(s.times.size() - 1) : 0;
+    double ahead = 0, longest = 0;
+    for (size_t i = 0; i < s.times.size(); ++i) {
+        ahead = std::max(ahead, std::fabs(double(s.times[i] - s.times.front()) - double(i) * pace));
+        if (i) longest = std::max(longest, double(s.times[i] - s.times[i - 1]));
+    }
+    ahead += 3 * longest;
+    int64_t decoded = 0;
     auto drain = [&](AVCodecContext* c, AVStream* st) {
         for (;;) {
             const int r = avcodec_receive_packet(c, w.packet);
@@ -258,6 +268,7 @@ inline bool make(const Spec& s, std::string* error) {
             } else if (c == w.video) {
                 const auto at = std::lower_bound(s.times.begin(), s.times.end(), w.packet->pts);
                 w.packet->duration = at == s.times.end() || at + 1 == s.times.end() ? s.last : *(at + 1) - *at;
+                if (s.evenDecode) w.packet->dts = s.times.front() + int64_t(std::floor(double(decoded++) * pace - ahead));
             } else if (std::any_of(s.soundGaps.begin(), s.soundGaps.end(), [&](const std::pair<double, double>& g) {
                            const double t = double(w.packet->pts) / s.soundRate;
                            return t >= g.first && t < g.second;
