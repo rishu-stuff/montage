@@ -817,7 +817,8 @@ private slots:
             QCOMPARE(QString("%1/%2").arg(m.fps.num).arg(m.fps.den), QString("30/1"));
         }
         // Two seconds at 30 and the rest at 24, all from one key frame: trimmed without being encoded again to what was
-        // filmed at 24, by the list of what is shown (from when in the track, by its own clock, and for how many ms).
+        // filmed at 24, by the list of what is shown (from when in the track, by its own clock, and for how long by the
+        // file's, which runs at a thousand a second or, as newer FFmpegs write it, at what suits its tracks).
         each.clear();
         for (int i = 0; i < 180; ++i) each.push_back(i < 60 ? 1 / 30. : 1 / 24.);
         Spec s;
@@ -827,12 +828,16 @@ private slots:
         QFile whole(QString::fromStdString(s.path));
         QVERIFY(whole.open(QIODevice::ReadOnly));
         QByteArray bytes = whole.readAll();
-        const qsizetype list = bytes.indexOf("elst", std::max<qsizetype>(0, bytes.lastIndexOf("moov"))) + 4;
+        const qsizetype head = std::max<qsizetype>(0, bytes.lastIndexOf("moov")), clock = bytes.indexOf("mvhd", head) + 4;
+        QVERIFY(clock > 4 && clock + 16 <= bytes.size() && bytes[clock] == 0);  // (its times of four bytes)
+        const quint32 second = qFromBigEndian<quint32>(bytes.constData() + clock + 12);
+        const qsizetype list = bytes.indexOf("elst", head) + 4;
         QVERIFY(list > 4 && list + 20 <= bytes.size());
         QCOMPARE(bytes.mid(list, 8), QByteArray("\0\0\0\0\0\0\0\1", 8));  // (one stretch, its numbers of four bytes)
         char* const stretch = bytes.data() + list + 8;
-        QCOMPARE(qFromBigEndian<quint32>(stretch) / 100, 70u);
-        qToBigEndian<quint32>(qFromBigEndian<quint32>(stretch) - 2000, stretch);
+        QVERIFY(second > 0);
+        QCOMPARE(std::lround(10.0 * qFromBigEndian<quint32>(stretch) / second), 70L);
+        qToBigEndian<quint32>(qFromBigEndian<quint32>(stretch) - 2 * second, stretch);
         qToBigEndian<quint32>(qFromBigEndian<quint32>(stretch + 4) + 2 * footage::kTicks, stretch + 4);
         QFile trimmed(QString::fromStdString(path("trimmed.mp4")));
         QVERIFY(trimmed.open(QIODevice::WriteOnly) && trimmed.write(bytes) == bytes.size());
