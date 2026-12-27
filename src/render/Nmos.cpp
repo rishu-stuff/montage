@@ -363,6 +363,10 @@ const QList<QHostAddress>* Node::addressesOf(const QString& name, std::function<
         if (n == named_.end() || n->second.known) return;
         n->second.known = true;
         n->second.addresses = addresses;
+        // (kept from its answer: one that took longer than that to come would be asked for again, and again)
+        QElapsedTimer answered;
+        answered.start();
+        n->second.askedMs = answered.msecsSinceReference();
         const std::vector<std::function<void()>> waiting = std::move(n->second.waiting);
         n->second.waiting.clear();
         for (const auto& w : waiting) w();

@@ -6,7 +6,6 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
-#include <QRandomGenerator>
 #include <QSaveFile>
 #include <QNetworkProxy>
 #include <QTcpSocket>
@@ -180,7 +179,7 @@ bool parseEndpoint(const std::string& farm, Endpoint& e) {
 struct Link {
     std::unique_ptr<QTcpSocket> socket;
     QByteArray buffer;
-    QByteArray client = QByteArray::number(QRandomGenerator::global()->generate64(), 16);
+    QByteArray client = farmwire::newClientId();
     qint64 seq = 0;
     bool lost = false;  // the last operation could not reach the server
     ~Link() {
