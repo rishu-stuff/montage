@@ -573,7 +573,7 @@ public:
     QString currentWorkspace() const { return workspace_; }
     // gpu::initialize, marked in the settings until the GPU has drawn a frame (or Montage quits), so a launch a driver
     // crash ends leaves GPU rendering off the next time.
-    bool startGpuGuarded(std::string* why);
+    bool startGpuGuarded(std::string* why, bool asked = false);
     // Whether the GPU's shaders are being built, off the window's thread, before GPU rendering starts for the first time
     // (gpu::prepareShaders); frames render on the CPU until then.
     bool preparingGpu() const { return gpuPreparing_.valid(); }

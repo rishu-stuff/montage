@@ -1451,11 +1451,18 @@ void MainWindow::stopPreparingGpu() {
     appSettings().remove("playback/gpuStarting");
 }
 
-bool MainWindow::startGpuGuarded(std::string* why) {
+bool MainWindow::startGpuGuarded(std::string* why, bool asked) {
     appSettings().setValue("playback/gpuStarting", true);
     appSettings().sync();
     if (!gpu::initialize(why)) {
         appSettings().remove("playback/gpuStarting");
+        return false;
+    }
+    if (!asked && gpuLeftOff()) {
+        appSettings().remove("playback/gpuStarting");
+        if (why)
+            *why = tr("this computer has no graphics card Montage can use, and the stand-in for one is slower than the CPU; "
+                      "turn it on here to use it all the same").toStdString();
         return false;
     }
     // Cleared once a frame has been drawn on the GPU, or when Montage quits normally, whichever comes first.
@@ -3176,7 +3183,7 @@ void MainWindow::buildMenus() {
                 return;
             }
             std::string problem;
-            if (on && !startGpuGuarded(&problem)) {
+            if (on && !startGpuGuarded(&problem, true)) {
                 g->setChecked(false);
                 describe(problem);
                 statusBar()->showMessage(tr("No GPU rendering: %1").arg(QString::fromStdString(problem)), 5000);

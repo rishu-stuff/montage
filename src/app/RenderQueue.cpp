@@ -36,7 +36,12 @@ const char* statusName(RenderQueue::Status s) {
 
 }  // namespace
 
-bool exportsOnGpu() { return prefs::toggle(QStringLiteral("playback/gpuRendering")) && gpu::available(); }
+bool exportsOnGpu() { return prefs::toggle(QStringLiteral("playback/gpuRendering")) && gpu::available() && !gpuLeftOff(); }
+
+bool gpuLeftOff() {
+    const QString key = QStringLiteral("playback/gpuRendering");
+    return gpu::onProcessor() && !prefs::isSet(key) && prefs::fixedBy(key).isEmpty();
+}
 
 RenderQueue::RenderQueue(QObject* parent, const QString& folder) : QObject(parent), atOnce_(jobs::atOnce()), folder_(folder) {
     poll_.setInterval(200);

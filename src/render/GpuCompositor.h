@@ -292,6 +292,7 @@ bool runsNets(std::string* why = nullptr);
 // Whether the device in scope is no GPU but a renderer on the computer's processor (Windows' own where there is no
 // graphics card, Mesa's), where a network runs many times slower than ONNX Runtime does on the same processor.
 bool onProcessor();
+void setOnProcessorForTesting(bool on);  // (any device, or none, taken for one)
 // The most bytes a shader may read of one buffer on the device in scope (a network with a larger one is not run there):
 // 0 with no device, or without compute.
 size_t storageBufferLimit();

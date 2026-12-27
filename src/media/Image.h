@@ -45,7 +45,7 @@ struct Image {
     struct Uninitialized {};
     Image() = default;
     // Transparent black.
-    Image(int w, int h) : width(w), height(h), px(size_t(w) * size_t(h) * 4, 0.0f) {}
+    Image(int w, int h) : width(w), height(h), px(size_t(w) * size_t(h) * 4) { clear(); }
     // Contents undefined: for producers that write every pixel.
     Image(int w, int h, Uninitialized) : width(w), height(h), px(size_t(w) * size_t(h) * 4) {}
     bool empty() const { return width <= 0 || height <= 0; }
@@ -54,6 +54,7 @@ struct Image {
     float* at(int x, int y) { return px.data() + (size_t(y) * size_t(width) + size_t(x)) * 4; }
     const float* at(int x, int y) const { return px.data() + (size_t(y) * size_t(width) + size_t(x)) * 4; }
     void fill(float r, float g, float b, float a);
+    void clear();  // transparent black, a large picture on every core
 };
 
 // An IEEE half float's value (one that is not a number reads 0).

@@ -520,7 +520,7 @@ void GrainAsDecoded::apply(FrameTime f, Image& img) const {
     // To Y'CbCr as the export makes it.
     std::vector<uint16_t> rgba;
     toRgba16(img, rgba);
-    SwsContext* to = exportPictureScaler(nullptr, w, h, w, h, AV_PIX_FMT_YUV420P, AVCHROMA_LOC_LEFT, cs, AVCOL_RANGE_MPEG);
+    SwsContext* to = exportPictureScaler(nullptr, w, h, w, h, AV_PIX_FMT_YUV420P, AVCHROMA_LOC_LEFT, cs, AVCOL_RANGE_MPEG, false);
     if (!to) return;
     std::vector<uint8_t> y(size_t(w) * size_t(h)), u(size_t(cw) * size_t(ch)), v(size_t(cw) * size_t(ch));
     {

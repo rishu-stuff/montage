@@ -5668,3 +5668,23 @@ In an editor's hands: Montage used as an editor would on an ordinary laptop, wit
   - Three reviews of this phase's own fixes found 52 faults, all fixed.
   - Tests: test_moq; test_live `outputOutOfMemoryStops`, `nmosPagesByNameOnlyWhenLocal`, `st2110MakesEveryFrameOnOneThread`, `liveOriginFollowsNoLinkPutThereSince`, `aSlowGraphicsFolderHoldsUpNoOther`; test_app `oscAnswersNoStranger`, `newerProjectIsNotUsedInSilence`, `newerSessionIsKeptWhenRecovered`, `remoteGradingKeepsClientEdits`; test_media `farmServerGoneAsARenderEnds`, `farmServerFairToNodes`, `farmFolderGoneAsARenderEnds`, `pdfUnpackedDataBounded`, `pdfStencilsAndDecode`, `psdTooLargeSaysSo`; test_app `rendersLeaveTheWindowItsThreads`, `controlsArePicturedWithoutAFont`; test_core `projectKeysHaveTheirLevel`, `gradeGraphKeepsItsPlace`, `remoteGradeMergeOwnItems`, `exportsAskWhereToWriteInOneWay`; test_plugins `severalDevicesPlayEachFrameInItsPlaceOrNotAtAll`, `severalDevicesAreHeardAgainAfterABreak`; test_render `deckLinkFormatChange`, `deckLinkRecordedAfterAFormatChange`, `deckLinkSoundAfterASignalLoss`, `deckLinkSoundKeptInItsPlace`, `gpuVideoDepthWithinADevicesLimit`; test_gpu_shaders.
   - Not done: nodes and copies of Montage from before this phase still render newer projects without a word, as they cannot be changed; Type 3 (bitmap) fonts in PDFs are drawn as letters of a substitute font; pictures of over 268 million pixels are refused, whatever their format.
+
+# Phase 28
+
+Fast on an ordinary computer: playback and export measured on four cores without a graphics card (a Release build, 1920×1080 at 25 frames a second, the sequence `montage-cli budget record` measures: a clip with a Color Correct and a title over it), and the slowest parts made quicker without changing a pixel. The times are from one Linux machine.
+
+- [x] 1. Without a graphics card, frames are made by the CPU's own rendering **Done.**
+  - Where the only "graphics card" is a program (Mesa's llvmpipe, Windows' WARP), as on virtual machines and computers without a driver, GPU Rendering took about twice as long as the CPU's own (151 ms a frame against 79). It is left off there unless asked for, and the Playback menu says why.
+  - Test: test_app `gpuLeftOffWhereTheCpuIsFaster`.
+- [x] 2. Playback about 2.7 times as fast **Done.**
+  - A frame took 78 ms and takes about 28.5; real time is 40.
+  - Color Correct without tone, vibrance, gamma or printer lights works on four pixels at once (`media/Float4.h`, the compilers' own vectors: SSE and NEON, no newer processor needed), and raises only the channels whose gamma is set to a power. So do putting a layer over another, decoding Y′CbCr to RGB (now by whole rows) and the conversions between floating point and whole numbers.
+  - A picture's rows are shared out in smaller bands, each taken as a core comes free: a core held by a decoder or another program no longer holds up the frame.
+  - A title that holds still is drawn once and kept (at most 12 titles and 96 MB) until its text or a setting that shows changes.
+  - Tests: test_render `yCbCrDecodedByRowsIsTheFormula`, `picturesToWholeNumbersAreTheFormula`, `primariesAreTheFormula`, `layersOverOneAnotherAreTheFormula` (each pixel the plain formula's, to the bit on Intel), `everyRowIsGivenOnce`, `stillTitleIsDrawnOnce` (every setting of a title changed in turn).
+- [x] 3. Export about 2.4 times as fast **Done.**
+  - A frame of H.264 took 127 ms and takes about 52: what quickened playback, and the picture turned into the encoder's format on every core (`exportPictureScale`), for Compare Encode too.
+  - Test: test_render `exportScalerOnEveryCore` (the codes one core makes, in six formats, at three sizes).
+- [x] 4. Betas published as such **Done.**
+  - The Package workflow marks a version with a hyphen (v0.1.0-beta.1) as a pre-release, with notes on how to open downloads that are not signed (`.github/beta-notes.md`).
+- [ ] 5. Next: large pages of memory for new frames, scrubbing, 4K and effects' own costs, large projects.

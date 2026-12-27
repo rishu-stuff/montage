@@ -276,6 +276,7 @@
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
+#include <libavutil/imgutils.h>
 #include <libavutil/pixdesc.h>
 #include <libavutil/opt.h>
 #include <libswscale/swscale.h>
@@ -41623,7 +41624,385 @@ private:
         QVERIFY(roundTripWorst <= scalerRoundTripWorst);
     }
 
+private:
+    // Work done several pixels at a time and on every core gives the pixels the plain formula gives, one at a time.
+    // (To the bit where the processor works out each step as written; one that joins a product and a sum in one step,
+    // as ARM's do, may round the last bit of either apart.)
+    static bool asTheFormula(float got, float want) {
+#if defined(__x86_64__) || defined(__SSE2__)
+        return got == want || (std::isnan(got) && std::isnan(want));
+#else
+        return std::fabs(got - want) <= 2e-6f * std::max(1.0f, std::fabs(want)) || (std::isnan(got) && std::isnan(want));
+#endif
+    }
+    static bool asTheFormula(int got, int want) {
+#if defined(__x86_64__) || defined(__SSE2__)
+        return got == want;
+#else
+        return std::abs(got - want) <= 1;
+#endif
+    }
+
 private slots:
+    void yCbCrDecodedByRowsIsTheFormula() {
+        struct Layout {
+            int bits, w, h, cw, ch;
+            bool interleaved, full;
+            float x, y;
+        };
+        std::mt19937 rng(28);
+        for (const Layout& l : std::vector<Layout>{{8, 64, 48, 1, 1, false, false, 0, 0.5f}, {8, 67, 35, 1, 1, true, false, 0, 0.5f}, {10, 129, 33, 1, 1, false, true, 0, 0},
+                                                   {10, 130, 40, 1, 1, true, false, 0.5f, 0.5f}, {10, 65, 21, 1, 0, false, false, 0, 0}, {8, 66, 20, 0, 0, false, true, 0, 0},
+                                                   {12, 63, 20, 0, 0, false, false, 0, 0}, {8, 131, 19, 2, 0, false, false, 0, 0}, {8, 133, 37, 2, 2, false, false, 1.5f, 1.5f},
+                                                   {8, 1, 1, 1, 1, false, false, 0, 0.5f}, {8, 3, 2, 1, 1, false, false, 0, 0.5f}, {16, 5, 40, 1, 1, false, false, 0.3f, 0.7f}}) {
+            YcbcrPlanes p;
+            p.width = l.w, p.height = l.h, p.bits = l.bits, p.wide = l.bits > 8, p.shift = p.wide && l.interleaved ? 16 - l.bits : 0;
+            p.log2ChromaW = l.cw, p.log2ChromaH = l.ch, p.interleaved = l.interleaved, p.fullRange = l.full, p.chromaX = l.x, p.chromaY = l.y;
+            const int cw = p.chromaWidth(), ch = p.chromaHeight();
+            std::vector<std::vector<int>> codes = {std::vector<int>(size_t(l.w * l.h)), std::vector<int>(size_t(cw * ch)), std::vector<int>(size_t(cw * ch))};
+            for (auto& plane : codes)
+                for (int& v : plane) v = int(rng() & ((1u << l.bits) - 1));
+            std::vector<uint8_t> bytes[3];
+            for (int k = 0; k < (l.interleaved ? 2 : 3); ++k) {
+                const int across = k == 0 ? l.w : l.interleaved ? cw * 2 : cw, down = k == 0 ? l.h : ch, each = p.wide ? 2 : 1;
+                p.stride[k] = across * each + 6;  // (rows padded)
+                bytes[k].assign(size_t(p.stride[k]) * size_t(down), 0xab);
+                for (int y = 0; y < down; ++y)
+                    for (int x = 0; x < across; ++x) {
+                        const int v = k == 0 || !l.interleaved ? codes[size_t(k)][size_t(y * across + x)] : codes[size_t(1 + x % 2)][size_t(y * cw + x / 2)];
+                        uint8_t* at = &bytes[k][size_t(y) * size_t(p.stride[k]) + size_t(x * each)];
+                        const uint16_t word = uint16_t(v << p.shift);
+                        if (p.wide) std::memcpy(at, &word, 2);
+                        else *at = uint8_t(v);
+                    }
+                p.data[k] = bytes[k].data();
+            }
+            // One pixel by the formula: Keys' cubic down the chroma columns, then along the row, then the matrix.
+            auto pixel = [&]<class Real>(Real, int x, int y, Real out[3]) {
+                auto weights = [](Real f, Real w[4]) {
+                    w[0] = ((Real(-0.5) * f + Real(1)) * f - Real(0.5)) * f, w[1] = (Real(1.5) * f - Real(2.5)) * f * f + Real(1);
+                    w[2] = ((Real(-1.5) * f + Real(2)) * f + Real(0.5)) * f, w[3] = (Real(0.5) * f - Real(0.5)) * f * f;
+                };
+                const Real top = Real((1 << l.bits) - 1), unit = Real(1 << (l.bits - 8));
+                const Real yOff = l.full ? Real(0) : Real(16) * unit, yRange = l.full ? top : Real(219) * unit;
+                const Real cOff = l.full ? Real(1 << (l.bits - 1)) : Real(128) * unit, cRange = l.full ? top : Real(224) * unit;
+                Real kr = p.kr, kb = p.kb;
+                if constexpr (std::is_same_v<Real, double>) {
+                    double r = p.kr, b = p.kb;
+                    closedFormWeights(p.kr, p.kb, r, b);
+                    kr = r, kb = b;
+                }
+                const Real cx = (Real(x) - Real(p.chromaX)) / Real(1 << l.cw), cy = (Real(y) - Real(p.chromaY)) / Real(1 << l.ch);
+                const int x0 = int(std::floor(cx)), y0 = int(std::floor(cy));
+                Real wx[4], wy[4], c[2] = {0, 0};
+                weights(cx - Real(x0), wx), weights(cy - Real(y0), wy);
+                for (int k = 0; k < 2; ++k) {
+                    for (int i = 0; i < 4; ++i) {
+                        Real column = 0;
+                        for (int j = 0; j < 4; ++j)
+                            column += wy[j] * Real(codes[size_t(1 + k)][size_t(std::clamp(y0 - 1 + j, 0, ch - 1) * cw + std::clamp(x0 - 1 + i, 0, cw - 1))]);
+                        c[k] += wx[i] * column;
+                    }
+                    c[k] = (c[k] - cOff) / cRange;
+                }
+                const Real Y = (Real(codes[0][size_t(y * l.w + x)]) - yOff) / yRange;
+                const Real r = Y + Real(2) * (Real(1) - kr) * c[1], b = Y + Real(2) * (Real(1) - kb) * c[0];
+                const Real g = (Y - kr * r - kb * b) / (Real(1) - kr - kb);
+                out[0] = std::clamp(r, Real(0), Real(1)), out[1] = std::clamp(g, Real(0), Real(1)), out[2] = std::clamp(b, Real(0), Real(1));
+            };
+            const std::vector<float> floats = ycbcrToRgba(p, l.w, l.h);
+            std::vector<uint16_t> fast(size_t(l.w * l.h) * 4), exact(fast.size());
+            ycbcrToRgba16(p, fast.data(), false);
+            ycbcrToRgba16(p, exact.data(), true);
+            Frame16 frame;
+            frame.width = l.w, frame.height = l.h, frame.planes = std::make_shared<YcbcrPlanes>(p);
+            const Image image = toImage(frame);
+            QCOMPARE(floats.size(), fast.size());
+            QCOMPARE(image.px.size(), fast.size());
+            for (int y = 0; y < l.h; ++y)
+                for (int x = 0; x < l.w; ++x) {
+                    const size_t i = size_t(y * l.w + x) * 4;
+                    float f[3];
+                    double d[3];
+                    pixel(0.0f, x, y, f), pixel(0.0, x, y, d);
+                    bool same = floats[i + 3] == 1 && image.px[i + 3] == 1 && fast[i + 3] == 65535 && exact[i + 3] == 65535;
+                    for (size_t k = 0; k < 3; ++k) {
+                        same = same && asTheFormula(floats[i + k], f[k]) && image.px[i + k] == floats[i + k];
+                        same = same && asTheFormula(int(fast[i + k]), int(floats[i + k] * 65535.0f + 0.5f));
+                        same = same && exact[i + k] == unitTo16(d[k]);
+                    }
+                    QVERIFY2(same, qPrintable(QStringLiteral("%1 bits %2x%3 chroma %4,%5 at %6,%7: %8 %9 %10")
+                                                  .arg(l.bits).arg(l.w).arg(l.h).arg(l.cw).arg(l.ch).arg(x).arg(y)
+                                                  .arg(floats[i] - f[0]).arg(floats[i + 1] - f[1]).arg(floats[i + 2] - f[2])));
+                }
+        }
+    }
+
+    void picturesToWholeNumbersAreTheFormula() {
+        // Rows that are opaque all along and rows with see-through pixels, values under 0 and over 1 and infinities
+        // among them, at widths that leave part of a group of pixels over.
+        std::mt19937 rng(28);
+        for (const int w : {1, 3, 15, 16, 17, 61}) {
+            const int h = 40;
+            Image img(w, h);
+            Frame16 whole;
+            whole.width = w, whole.height = h;
+            whole.px.resize(size_t(w * h) * 4);
+            for (int y = 0; y < h; ++y)
+                for (int x = 0; x < w; ++x) {
+                    float* p = img.at(x, y);
+                    uint16_t* q = &whole.px[size_t(y * w + x) * 4];
+                    const bool clear = y % 3 == 1 && rng() % 3 == 0;
+                    for (int k = 0; k < 3; ++k) p[k] = float(rng() % 100000) / 70000.0f - 0.2f, q[k] = uint16_t(rng());
+                    if (rng() % 50 == 0) p[rng() % 3] = std::numeric_limits<float>::infinity() * (rng() % 2 ? 1.0f : -1.0f);
+                    p[3] = clear ? float(rng() % 1000) / 1000.0f : 1.0f, q[3] = clear ? uint16_t(rng()) : uint16_t(65535);
+                }
+            std::vector<uint8_t> eight(size_t(w * h) * 4);
+            toRgba8(img, eight.data(), size_t(w) * 4);
+            std::vector<uint16_t> sixteen;
+            toRgba16(img, sixteen);
+            const Image back = toImage(whole);
+            for (size_t i = 0; i < size_t(w * h) * 4; i += 4) {
+                const float a = std::clamp(img.px[i + 3], 0.0f, 1.0f), inv = a > 1e-6f ? 1.0f / a : 0.0f;
+                const float wa = float(whole.px[i + 3]) * (1.0f / 65535.0f);
+                QVERIFY(asTheFormula(int(eight[i + 3]), int(a * 255.0f + 0.5f)));
+                QVERIFY(asTheFormula(int(sixteen[i + 3]), int(a * 65535.0f + 0.5f)));
+                QCOMPARE(back.px[i + 3], wa);
+                for (size_t k = 0; k < 3; ++k) {
+                    if (a == 1) {
+                        const float v = std::clamp(img.px[i + k], 0.0f, 1.0f);
+                        QVERIFY(asTheFormula(int(eight[i + k]), int(v * 255.0f + 0.5f)));
+                        QVERIFY(asTheFormula(int(sixteen[i + k]), int(v * 65535.0f + 0.5f)));
+                    } else if (std::isfinite(img.px[i + k])) {
+                        QVERIFY(std::abs(int(sixteen[i + k]) - int(std::clamp(img.px[i + k] * inv, 0.0f, 1.0f) * 65535.0f + 0.5f)) <= 1);
+                    }
+                    QVERIFY(asTheFormula(back.px[i + k], float(whole.px[i + k]) * (1.0f / 65535.0f) * wa));
+                }
+            }
+        }
+        // A picture filled, and a new one, large enough for every core.
+        Image big(700, 500);
+        QVERIFY(std::all_of(big.px.begin(), big.px.end(), [](float v) { return v == 0; }));
+        big.fill(0.5f, 0.25f, 1.0f, 0.5f);
+        for (size_t i = 0; i < big.px.size(); i += 4) QVERIFY(big.px[i] == 0.25f && big.px[i + 1] == 0.125f && big.px[i + 2] == 0.5f && big.px[i + 3] == 0.5f);
+        big.clear();
+        QVERIFY(std::all_of(big.px.begin(), big.px.end(), [](float v) { return v == 0; }));
+    }
+
+    void everyRowIsGivenOnce() {
+        // Whatever the height, each row goes to one band, bands of at least 16 rows unless the picture has fewer; and
+        // a call from inside a band does its own rows there.
+        for (const int h : {1, 15, 16, 17, 31, 33, 479, 1080, 4321}) {
+            std::vector<std::atomic<int>> given(static_cast<size_t>(h));
+            std::atomic<int> thin{0}, inner{0};
+            parallelRows(h, [&](int y0, int y1) {
+                thin += y1 - y0 < std::min(16, h);
+                for (int y = y0; y < y1; ++y) ++given[size_t(y)];
+                parallelRows(3, [&](int a, int b) { inner += b - a; });
+            });
+            QVERIFY(std::all_of(given.begin(), given.end(), [](const std::atomic<int>& n) { return n == 1; }));
+            QCOMPARE(thin.load(), 0);
+            QCOMPARE(inner.load() % 3, 0);
+        }
+    }
+
+    void primariesAreTheFormula() {
+        // Color Correct without tone, vibrance, gamma or printer lights is done four pixels at once; with a gamma, only
+        // the channels it bends are raised to a power. Every pixel is the formula's, opaque and see-through.
+        std::mt19937 rng(28);
+        auto some = [&](double lo, double hi) { return lo + (hi - lo) * double(rng() % 10001) / 10000; };
+        for (int round = 0; round < 60; ++round) {
+            Effect e = makeEffect("color_correct", 1);
+            const bool bends = round % 4 == 3;
+            e.params["exposure"] = some(-3, 3), e.params["contrast"] = some(0, 3), e.params["pivot"] = some(0, 1), e.params["saturation"] = some(0, 3);
+            e.params["temperature"] = some(-100, 100), e.params["tint"] = some(-100, 100), e.params["offset"] = some(-0.3, 0.3);
+            e.params["lift"] = some(-0.3, 0.3), e.params["gain"] = some(0.3, 2);
+            for (const char* c : {"_r", "_g", "_b"}) e.params[std::string("lift") + c] = some(-0.2, 0.2), e.params[std::string("gain") + c] = some(0.5, 1.5);
+            if (bends) e.params[round % 8 == 3 ? "gamma_g" : "gamma"] = some(-0.5, 0.5);
+            const int w = 1 + round % 23, h = 20;
+            Image img(w, h);
+            for (size_t i = 0; i < img.px.size(); i += 4) {
+                const float a = rng() % 6 ? 1.0f : rng() % 3 ? float(rng() % 1000) / 1000.0f : 0.0f;
+                for (size_t k = 0; k < 3; ++k) img.px[i + k] = float(some(-0.2, 1.6)) * a;
+                img.px[i + 3] = a;
+            }
+            const Image was = img;
+            applyVideoEffect(e, 0, img, 1.0);
+            auto value = [&](const std::string& name) { return float(e.params.at(name).value); };
+            auto luma = [](float r, float g, float b) { return 0.2126f * r + 0.7152f * g + 0.0722f * b; };
+            const float exposure = std::pow(2.0f, value("exposure")), temp = value("temperature") / 100.0f, tint = value("tint") / 100.0f;
+            float wb[3] = {1 + 0.3f * temp + 0.1f * tint, 1 - 0.25f * tint, 1 - 0.3f * temp + 0.1f * tint};
+            const float wl = luma(wb[0], wb[1], wb[2]);
+            for (float& v : wb) v /= wl;
+            const char* channel[3] = {"_r", "_g", "_b"};
+            for (size_t i = 0; i < img.px.size(); i += 4) {
+                const float a = was.px[i + 3], inv = a > 0 ? 1.0f / a : 0;
+                float c[3];
+                for (size_t k = 0; k < 3; ++k) {
+                    const float lift = value("lift") + value(std::string("lift") + channel[k]), gain = value("gain") * value(std::string("gain") + channel[k]);
+                    const float gam = std::pow(2.0f, value("gamma") + value(std::string("gamma") + channel[k]));
+                    float v = was.px[i + k] * inv;
+                    v = v * exposure * wb[k];
+                    v = v * gain + value("offset");
+                    v = v + lift * (1.0f - v);
+                    v = v > 0 ? std::pow(v, 1.0f / gam) : v;
+                    c[k] = (v - value("pivot")) * value("contrast") + value("pivot");
+                }
+                const float l = luma(c[0], c[1], c[2]);
+                QCOMPARE(img.px[i + 3], a);
+                for (size_t k = 0; k < 3; ++k) {
+                    const float want = a > 0 ? (l + (c[k] - l) * value("saturation")) * a : was.px[i + k];
+#if defined(__x86_64__) || defined(__SSE2__)
+                    const bool same = img.px[i + k] == want;
+#else
+                    const bool same = std::fabs(img.px[i + k] - want) <= 1e-5f * std::max({1.0f, std::fabs(c[0]), std::fabs(c[1]), std::fabs(c[2])});
+#endif
+                    QVERIFY2(same, qPrintable(QStringLiteral("round %1 pixel %2 channel %3: %4, not %5").arg(round).arg(i / 4).arg(k).arg(img.px[i + k], 0, 'g', 9).arg(want, 0, 'g', 9)));
+                }
+            }
+        }
+    }
+
+    void layersOverOneAnotherAreTheFormula() {
+        std::mt19937 rng(28);
+        auto picture = [&](int w, int h) {
+            Image img(w, h);
+            for (size_t i = 0; i < img.px.size(); i += 4) {
+                const float a = rng() % 4 == 0 ? 0.0f : rng() % 2 ? 1.0f : float(rng() % 1000) / 1000.0f;
+                for (size_t k = 0; k < 3; ++k) img.px[i + k] = float(rng() % 1300) / 1000.0f * a;
+                img.px[i + 3] = a;
+            }
+            return img;
+        };
+        const Image under = picture(37, 40), over = picture(37, 40);
+        for (const float opacity : {1.0f, 0.37f, 0.0f}) {
+            Image got = under;
+            blendOnto(got, over, "normal", opacity);
+            for (size_t i = 0; i < got.px.size(); ++i) {
+                const float k = 1 - over.px[i / 4 * 4 + 3] * opacity;
+                QVERIFY(asTheFormula(got.px[i], k == 1 ? under.px[i] : over.px[i] * opacity + under.px[i] * k));
+            }
+        }
+        Image flat = under;
+        flattenOver(flat, 0.1f, 0.2f, 0.3f);
+        const float back[3] = {0.1f, 0.2f, 0.3f};
+        for (size_t i = 0; i < flat.px.size(); ++i)
+            QVERIFY(i % 4 == 3 ? flat.px[i] == 1.0f : asTheFormula(flat.px[i], under.px[i] + back[i % 4] * (1.0f - under.px[i / 4 * 4 + 3])));
+    }
+
+    void stillTitleIsDrawnOnce() {
+        // A title that holds still is drawn once and kept, whatever frame shows it; any setting that changes how it
+        // looks draws it again, and so exactly as if it had never been kept.
+        const int w = 480, h = 270;
+        Effect t = makeEffect("title", 1);
+        t.strings["text"] = "Montage\nSecond line";
+        t.strings["font"] = "DejaVu Sans";
+        t.params["size"] = 60.0;
+        auto draw = [&](const Effect& e, FrameTime at) { return renderTitle(e, at, w, h, 0.25, 50, 25); };
+        // (the kept titles crowded out by others, so that the next one is drawn afresh)
+        auto forget = [&] {
+            for (int i = 0; i < 14; ++i) {
+                Effect other = makeEffect("title", 1);
+                other.strings["text"] = "Other " + std::to_string(i);
+                renderTitle(other, 25, 64, 36, 0.05, 50, 25);
+            }
+        };
+        forget();
+        long made = titlesPainted();
+        const Image first = draw(t, 20);
+        QCOMPARE(titlesPainted(), made + 1);
+        QVERIFY(std::any_of(first.px.begin(), first.px.end(), [](float v) { return v > 0.5f; }));
+        for (int at = 21; at < 30; ++at) QVERIFY(draw(t, at).px == first.px);
+        QCOMPARE(titlesPainted(), made + 1);
+        // Another size of frame, and the same title from another clip.
+        renderTitle(t, 20, w * 2, h * 2, 0.5, 50, 25);
+        QCOMPARE(titlesPainted(), made + 2);
+        Effect twin = t;
+        twin.id = 99;
+        QVERIFY(draw(twin, 20).px == first.px);
+        QCOMPARE(titlesPainted(), made + 2);
+        // Each setting in turn, changed while the title before is kept: as drawn afresh. (Those that give a box, a bar
+        // or an outline on, so that their colours show.)
+        const EffectInfo* info = findEffectInfo("title");
+        QVERIFY(info);
+        t.params["box"] = 0.6, t.params["bar"] = 1.0, t.params["outline"] = 3.0, t.params["shadow"] = 4.0;
+        int looks = 0;
+        for (const ParamInfo& pi : info->params) {
+            Effect changed = t;
+            if (pi.kind == ParamKind::Color) {
+                for (const char* c : {".r", ".g", ".b"}) {
+                    changed = t;
+                    changed.params[pi.name + c] = 0.37;
+                    draw(t, 12);
+                    const Image kept = draw(changed, 12);
+                    forget();
+                    QVERIFY2(kept.px == draw(changed, 12).px, (pi.name + c).c_str());
+                }
+                continue;
+            }
+            const double now = t.params.count(pi.name) ? t.params.at(pi.name).value : pi.def;
+            const double to = std::fabs(pi.max - now) > std::fabs(now - pi.min) ? now + (pi.max - now) * 0.4 : now - (now - pi.min) * 0.4;
+            changed.params[pi.name] = pi.choices.empty() ? to : now + 1 <= pi.max ? now + 1 : now - 1;
+            const Image before = draw(t, 12), kept = draw(changed, 12);
+            forget();
+            const Image fresh = draw(changed, 12);
+            QVERIFY2(kept.px == fresh.px, pi.name.c_str());
+            looks += !(fresh.px == before.px);
+        }
+        QVERIFY2(looks > 15, qPrintable(QString::number(looks)));  // (most of its settings show)
+        for (const auto& [key, value] : std::map<std::string, std::string>{{"text", "Montagf\nSecond line"}, {"font", "DejaVu Serif"}}) {
+            Effect changed = t;
+            draw(t, 12);
+            changed.strings[key] = value;
+            const Image kept = draw(changed, 12);
+            forget();
+            QVERIFY2(kept.px == draw(changed, 12).px, key.c_str());
+        }
+        // One that moves is drawn at each of its places, a slow move too.
+        t.params["pos_x"].addKey(0, 0.0);
+        t.params["pos_x"].addKey(49, 2.0);
+        made = titlesPainted();
+        for (int at = 10; at < 15; ++at) draw(t, at);
+        QCOMPARE(titlesPainted(), made + 5);
+    }
+
+    void exportScalerOnEveryCore() {
+        // An export's pictures to the encoder's format on every core: the codes that one core makes, at the picture's
+        // size, smaller and larger, for each kind of chroma and depth.
+        const int W = 322, H = 246;
+        std::mt19937 rng(28);
+        std::vector<uint16_t> rgba(size_t(W * H) * 4);
+        for (int y = 0; y < H; ++y)
+            for (int x = 0; x < W; ++x)
+                for (int k = 0; k < 4; ++k) rgba[size_t(y * W + x) * 4 + size_t(k)] = uint16_t((x * 190 + y * 77 * k + int(rng() % 6000)) & 0xffff);
+        for (const AVPixelFormat format : {AV_PIX_FMT_YUV420P, AV_PIX_FMT_YUV420P10LE, AV_PIX_FMT_YUV422P10LE, AV_PIX_FMT_YUV444P12LE, AV_PIX_FMT_YUVA444P10LE, AV_PIX_FMT_NV12})
+            for (const auto& [w, h] : std::vector<std::pair<int, int>>{{W, H}, {160, 90}, {400, 300}})
+                for (const AVChromaLocation loc : {AVCHROMA_LOC_LEFT, AVCHROMA_LOC_TOPLEFT, AVCHROMA_LOC_UNSPECIFIED}) {
+                    AVFrame *one = av_frame_alloc(), *all = av_frame_alloc();
+                    const auto release = qScopeGuard([&] { av_frame_free(&one), av_frame_free(&all); });
+                    for (AVFrame* f : {one, all}) {
+                        f->format = format, f->width = w, f->height = h;
+                        QVERIFY(av_frame_get_buffer(f, 0) >= 0);
+                    }
+                    SwsContext* alone = exportPictureScaler(nullptr, W, H, w, h, format, loc, AVCOL_SPC_BT709, AVCOL_RANGE_MPEG, false);
+                    SwsContext* every = exportPictureScaler(nullptr, W, H, w, h, format, loc, AVCOL_SPC_BT709, AVCOL_RANGE_MPEG);
+                    const auto done = qScopeGuard([&] { sws_freeContext(alone), sws_freeContext(every); });
+                    QVERIFY(alone && every);
+                    QCOMPARE(exportPictureScaler(every, W, H, w, h, format, loc, AVCOL_SPC_BT709, AVCOL_RANGE_MPEG), every);  // (kept for the next frame)
+                    const uint8_t* const from[4] = {reinterpret_cast<const uint8_t*>(rgba.data()), nullptr, nullptr, nullptr};
+                    const int stride[4] = {W * 8, 0, 0, 0};
+                    sws_scale(alone, from, stride, 0, H, one->data, one->linesize);
+                    for (int twice = 0; twice < 2; ++twice) exportPictureScale(every, from[0], W * 8, W, H, all);
+                    const AVPixFmtDescriptor* d = av_pix_fmt_desc_get(format);
+                    for (int c = 0; c < av_pix_fmt_count_planes(format); ++c) {
+                        const int rows = c == 1 || c == 2 ? AV_CEIL_RSHIFT(h, d->log2_chroma_h) : h, bytes = av_image_get_linesize(format, w, c);
+                        for (int y = 0; y < rows; ++y)
+                            QVERIFY2(std::memcmp(one->data[c] + ptrdiff_t(y) * one->linesize[c], all->data[c] + ptrdiff_t(y) * all->linesize[c], size_t(bytes)) == 0,
+                                     qPrintable(QStringLiteral("%1 %2x%3 siting %4 plane %5 row %6").arg(d->name).arg(w).arg(h).arg(int(loc)).arg(c).arg(y)));
+                    }
+                }
+    }
+
     void exactYcbcrSettings() {
         // The settings switch the exact path on where the scaler was used for speed: decoding a frame of a lossless
         // 10-bit 4:4:4 file below a render's quality gives the formula's codes with it, the scaler's without; an export

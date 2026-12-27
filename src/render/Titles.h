@@ -182,6 +182,8 @@ Image renderTitle(const Effect& g, FrameTime t, int w, int h, double scale, Fram
 // How many times a styled title's text has been laid out so far (tests: with Motion Blur a frame's text is laid out
 // once, not at every time through the shutter, unless its text or its letters' styles change between them).
 long titleLayoutsMade();
+// How many times a title has been drawn so far, rather than taken as last drawn (tests: a still title is drawn once).
+long titlesPainted();
 // How many points an SVG's letters bent along their path (method="stretch") have been made of so far (tests: each
 // letter is held to kMostBentPoints, however large it is drawn in the path's terms, and a title's letters together to
 // about kMostBentPointsPerTitle, however many there are).

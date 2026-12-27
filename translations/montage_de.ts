@@ -27849,6 +27849,10 @@ Vertraue einem Wurzelzertifikat erst, wenn das Kino oder der Hersteller des Ger√
         <source>Getting GPU rendering ready, which this computer does once: frames render on the CPU until then</source>
         <translation type="unfinished">GPU-Rendering wird vorbereitet, einmalig auf diesem Computer: Bis dahin werden Frames auf der CPU gerendert</translation>
     </message>
+    <message>
+        <source>this computer has no graphics card Montage can use, and the stand-in for one is slower than the CPU; turn it on here to use it all the same</source>
+        <translation type="unfinished">dieser Computer hat keine Grafikkarte, die Montage verwenden kann, und der Software-Ersatz daf√ºr ist langsamer als die CPU; hier einschalten, um ihn trotzdem zu verwenden</translation>
+    </message>
 </context>
 <context>
     <name>montage::MaskOverlay</name>

@@ -17,9 +17,13 @@ namespace montage {
 // From 16-bit RGBA (as toRgba16 makes it) at srcW x srcH to `dst` at dstW x dstH: bicubic, accurate rounding, the
 // chroma made from every input pixel, sited where `loc` says (left, or top left: the scaler centres it otherwise), and
 // coded by `cs`'s matrix (BT.2020's, else BT.709's) in `range`. `cached` is the context from the frame before (kept
-// when it fits, freed otherwise); null when the scaler refuses.
+// when it fits, freed otherwise); null when the scaler refuses. Made to work on every core (exportPictureScale), or on
+// one when made afresh for each picture, as the others would only wait.
 SwsContext* exportPictureScaler(SwsContext* cached, int srcW, int srcH, int dstW, int dstH, AVPixelFormat dst,
-                                AVChromaLocation loc, AVColorSpace cs, AVColorRange range);
+                                AVChromaLocation loc, AVColorSpace cs, AVColorRange range, bool everyCore = true);
+
+// `rgba` (16-bit, `stride` bytes a row) into `to` by that context, on every core it was made for.
+void exportPictureScale(SwsContext* sws, const uint8_t* rgba, int stride, int srcW, int srcH, AVFrame* to);
 
 // The exact path instead (media/YcbcrExact.h; ExportSettings::exactYcbcr): 16-bit straight RGBA at `dst`'s own size into
 // its Y′CbCr, the matrix `cs` names (BT.601, BT.709, BT.2020, SMPTE 240M or FCC; BT.709 when it names none) in closed

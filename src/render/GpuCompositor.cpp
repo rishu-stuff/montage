@@ -103,6 +103,8 @@ void setPrepareForTesting(std::function<bool(const std::atomic<bool>&)> stand) {
     gStand = std::move(stand);
     gStandDone = false;
 }
+static std::atomic<bool> gOnProcessor{false};
+void setOnProcessorForTesting(bool on) { gOnProcessor = on; }
 }  // namespace montage::gpu
 
 #ifndef MONTAGE_WITH_GPU
@@ -147,7 +149,7 @@ bool runsNets(std::string* why) {
     if (why) *why = kNoGpu;
     return false;
 }
-bool onProcessor() { return false; }
+bool onProcessor() { return gOnProcessor; }
 size_t storageBufferLimit() { return 0; }
 bool execute(const Frame&, Image*, QImage*, std::string*) { return false; }
 std::string mappedHardware() { return {}; }
@@ -3326,6 +3328,7 @@ bool runsNets(std::string* why) {
 }
 
 bool onProcessor() {
+    if (gOnProcessor) return true;
     DeviceLock lock;
     Device* d = scoped();
     return d && d->ready() && d->onProcessor();

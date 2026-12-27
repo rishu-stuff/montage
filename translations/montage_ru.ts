@@ -28054,6 +28054,10 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
         <source>Getting GPU rendering ready, which this computer does once: frames render on the CPU until then</source>
         <translation type="unfinished">Подготовка GPU-рендеринга, на этом компьютере один раз: до её окончания кадры рендерятся на CPU</translation>
     </message>
+    <message>
+        <source>this computer has no graphics card Montage can use, and the stand-in for one is slower than the CPU; turn it on here to use it all the same</source>
+        <translation type="unfinished">на этом компьютере нет видеокарты, которую может использовать Montage, а её программная замена медленнее CPU; включите здесь, чтобы всё равно использовать её</translation>
+    </message>
 </context>
 <context>
     <name>montage::MaskOverlay</name>

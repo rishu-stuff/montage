@@ -2,12 +2,14 @@
 
 #include <algorithm>
 #include <cstring>
+#include <thread>
 #include <vector>
 
 #include "media/Image.h"
 #include "media/YcbcrExact.h"
 
 extern "C" {
+#include <libavutil/buffer.h>
 #include <libavutil/common.h>
 #include <libavutil/frame.h>
 #include <libavutil/opt.h>
@@ -18,12 +20,13 @@ extern "C" {
 namespace montage {
 
 SwsContext* exportPictureScaler(SwsContext* sws, int srcW, int srcH, int dstW, int dstH, AVPixelFormat dst, AVChromaLocation loc,
-                                AVColorSpace cs, AVColorRange range) {
+                                AVColorSpace cs, AVColorRange range, bool everyCore) {
     const AVPixelFormat srcFmt = AV_PIX_FMT_RGBA64LE;
     const int flags = SWS_BICUBIC | SWS_ACCURATE_RND | SWS_FULL_CHR_H_INP;
-    if (!sws && (loc == AVCHROMA_LOC_TOPLEFT || loc == AVCHROMA_LOC_LEFT)) {
-        // Chroma made where the encoder's format sites it (otherwise FFmpeg's scaler centres it, as the decoder reads
-        // untagged 4:2:0 pictures). The cached context below keeps this one, as it matches.
+    if (!sws) {
+        // Its own context, so that it works on every core (exportPictureScale), and with the chroma made where the
+        // encoder's format sites it (otherwise FFmpeg's scaler centres it, as the decoder reads untagged 4:2:0
+        // pictures). The cached context below keeps this one, as it matches.
         sws = sws_alloc_context();
         if (sws) {
             av_opt_set_int(sws, "srcw", srcW, 0);
@@ -33,11 +36,14 @@ SwsContext* exportPictureScaler(SwsContext* sws, int srcW, int srcH, int dstW, i
             av_opt_set_int(sws, "dsth", dstH, 0);
             av_opt_set_int(sws, "dst_format", dst, 0);
             av_opt_set_int(sws, "sws_flags", flags, 0);
-            av_opt_set_int(sws, "dst_h_chr_pos", 0, 0);
+            av_opt_set_int(sws, "threads", everyCore ? std::clamp(int(std::thread::hardware_concurrency()), 1, 8) : 1, 0);
             // (in 1/256 luma pixels: left, and top or centred between the lines it spans, as the decoder takes it)
             const AVPixFmtDescriptor* d = av_pix_fmt_desc_get(dst);
             const int spans = d ? 1 << d->log2_chroma_h : 1;
-            av_opt_set_int(sws, "dst_v_chr_pos", loc == AVCHROMA_LOC_TOPLEFT ? 0 : (spans - 1) * 128, 0);
+            if (loc == AVCHROMA_LOC_TOPLEFT || loc == AVCHROMA_LOC_LEFT) {
+                av_opt_set_int(sws, "dst_h_chr_pos", 0, 0);
+                av_opt_set_int(sws, "dst_v_chr_pos", loc == AVCHROMA_LOC_TOPLEFT ? 0 : (spans - 1) * 128, 0);
+            }
             if (sws_init_context(sws, nullptr, nullptr) < 0) {
                 sws_freeContext(sws);
                 sws = nullptr;
@@ -52,6 +58,29 @@ SwsContext* exportPictureScaler(SwsContext* sws, int srcW, int srcH, int dstW, i
                                  sws_getCoefficients(cs == AVCOL_SPC_BT2020_NCL ? SWS_CS_BT2020 : SWS_CS_ITU709),
                                  range == AVCOL_RANGE_JPEG ? 1 : 0, 0, 1 << 16, 1 << 16);
     return sws;
+}
+
+void exportPictureScale(SwsContext* sws, const uint8_t* rgba, int stride, int srcW, int srcH, AVFrame* to) {
+    // The threaded way takes reference-counted frames: the picture is wrapped as one, without owning it.
+    bool done = false;
+    if (to->buf[0]) {
+        AVFrame* from = av_frame_alloc();
+        if (from) {
+            from->format = AV_PIX_FMT_RGBA64LE;
+            from->width = srcW;
+            from->height = srcH;
+            from->data[0] = const_cast<uint8_t*>(rgba);
+            from->linesize[0] = stride;
+            from->buf[0] = av_buffer_create(from->data[0], size_t(stride) * size_t(srcH), [](void*, uint8_t*) {}, nullptr, AV_BUFFER_FLAG_READONLY);
+            const uint8_t* const was = to->data[0];
+            done = from->buf[0] && sws_scale_frame(sws, to, from) >= 0 && to->data[0] == was;
+        }
+        av_frame_free(&from);
+    }
+    if (done) return;
+    const uint8_t* const data[4] = {rgba, nullptr, nullptr, nullptr};
+    const int strides[4] = {stride, 0, 0, 0};
+    sws_scale(sws, data, strides, 0, srcH, to->data, to->linesize);
 }
 
 }  // namespace montage
