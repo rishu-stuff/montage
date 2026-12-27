@@ -3,7 +3,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <set>
+#include <unordered_map>
 
 #include "core/EditOps.h"
 #include "core/Surround.h"
@@ -162,10 +164,30 @@ double ExportSize::corrected(double written, double done) const {
 
 // ---- The time left --------------------------------------------------------------------------------------------------
 
-double exportFrameWeight(const Project& p, const Sequence& seq, FrameTime t) {
+namespace {
+
+constexpr double kMixWeight = 0.8;  // a transition's
+
+// A project's media by their ids: with thousands of them, as many edits are not each to look through them all.
+struct Items {
+    explicit Items(const Project& of) : p(of) {
+        media.reserve(p.media.size());
+        for (const MediaItem& m : p.media) media.try_emplace(m.id, &m);
+    }
+    const MediaItem* find(Id id) const {
+        const auto at = id ? media.find(id) : media.end();
+        return at == media.end() ? nullptr : at->second;
+    }
+    const Project& p;
+    std::unordered_map<Id, const MediaItem*> media;
+};
+
+double frameWeight(const Items& items, const Sequence& seq, FrameTime t, int depth);
+
+// A frame's weight without the sequence's own transitions.
+double clipsWeight(const Items& items, const Sequence& seq, FrameTime t, int depth) {
     // Coding the frame counts as one; each picture decoded and drawn, and each effect on it, as part of that.
     double w = 1;
-    static thread_local int depth = 0;
     auto effects = [](const std::vector<Effect>& list) {
         double n = 0;
         for (const Effect& e : list) n += e.enabled ? 0.5 : 0;
@@ -173,45 +195,68 @@ double exportFrameWeight(const Project& p, const Sequence& seq, FrameTime t) {
     };
     for (const Track& track : seq.videoTracks) {
         if (track.muted) continue;
-        for (const Clip& c : track.clips) {
-            if (!c.enabled || !c.contains(t)) continue;
-            w += c.isGenerator() ? 0.2 : 0.6;
-            w += effects(c.effects) + 0.2 * double(c.composite.nodes.size());
-            if (const MediaItem* m = c.mediaId ? p.findMedia(c.mediaId) : nullptr) {
-                if (m->kind == MediaKind::Sequence && depth < 4)
-                    if (const Sequence* inner = p.findSequence(m->sequenceId)) {
-                        ++depth;
-                        w += exportFrameWeight(p, *inner, std::clamp<FrameTime>(FrameTime(c.sourceFrameAt(t)), 0, std::max<FrameTime>(0, inner->duration() - 1))) - 1;
-                        --depth;
-                    }
-                // (a picture larger than the sequence's takes longer to decode)
-                if (m->width > 0 && seq.width > 0) w += 0.6 * std::clamp(double(m->width) * m->height / (double(seq.width) * seq.height) - 1, 0.0, 8.0);
-            }
-        }
-        for (const Transition& x : track.transitions) {
-            FrameTime a = 0, b = 0;
-            if (edit::transitionRange(track, x, a, b) && t >= a && t < b) w += 0.8;
+        // (a track's clips are in order and never overlap)
+        const auto it = std::partition_point(track.clips.begin(), track.clips.end(), [&](const Clip& c) { return c.end() <= t; });
+        if (it == track.clips.end() || !it->enabled || !it->contains(t)) continue;
+        const Clip& c = *it;
+        w += c.isGenerator() ? 0.2 : 0.6;
+        w += effects(c.effects) + 0.2 * double(c.composite.nodes.size());
+        if (const MediaItem* m = items.find(c.mediaId)) {
+            if (m->kind == MediaKind::Sequence && depth < 4)
+                if (const Sequence* inner = items.p.findSequence(m->sequenceId))
+                    w += frameWeight(items, *inner, std::clamp<FrameTime>(FrameTime(c.sourceFrameAt(t)), 0, std::max<FrameTime>(0, inner->duration() - 1)), depth + 1) - 1;
+            // (a picture larger than the sequence's takes longer to decode)
+            if (m->width > 0 && seq.width > 0) w += 0.6 * std::clamp(double(m->width) * m->height / (double(seq.width) * seq.height) - 1, 0.0, 8.0);
         }
     }
     return w;
 }
 
+double frameWeight(const Items& items, const Sequence& seq, FrameTime t, int depth) {
+    double w = clipsWeight(items, seq, t, depth);
+    for (const Track& track : seq.videoTracks) {
+        if (track.muted) continue;
+        for (const Transition& x : track.transitions) {
+            FrameTime a = 0, b = 0;
+            if (edit::transitionRange(track, x, a, b) && t >= a && t < b) w += kMixWeight;
+        }
+    }
+    return w;
+}
+
+}  // namespace
+
+double exportFrameWeight(const Project& p, const Sequence& seq, FrameTime t) { return frameWeight(Items(p), seq, t, 0); }
+
 void ExportTimeLeft::start(const Project& p, const Sequence& seq, FrameTime in, FrameTime out) {
     *this = ExportTimeLeft();
     in_ = in, out_ = std::max(in, out);
     std::set<FrameTime> edits{in_};
+    std::map<FrameTime, int> mixes;  // how many transitions start at a frame, less those that end there
     for (const Track& t : seq.videoTracks) {
-        for (const Clip& c : t.clips) edits.insert(c.start), edits.insert(c.end());
+        std::unordered_map<Id, const Clip*> clips;
+        for (const Clip& c : t.clips) {
+            edits.insert(c.start), edits.insert(c.end());
+            if (!t.transitions.empty()) clips[c.id] = &c;
+        }
         for (const Transition& x : t.transitions) {
             FrameTime a = 0, b = 0;
-            if (edit::transitionRange(t, x, a, b)) edits.insert(a), edits.insert(b);
+            const auto at = clips.find(x.clipA ? x.clipA : x.clipB);
+            if (at == clips.end() || !edit::transitionRange(x.clipA ? at->second->end() : at->second->start, x, a, b)) continue;
+            edits.insert(a), edits.insert(b);
+            if (!t.muted && a < b) ++mixes[a], --mixes[b];
         }
     }
+    // (a long programme has tens of thousands of edits: no stretch looks through every clip, transition or media item)
+    const Items items(p);
+    auto mix = mixes.begin();
+    int over = 0;
     for (auto it = edits.lower_bound(in_); it != edits.end() && *it < out_; ++it) {
         const auto next = std::next(it);
         Stretch s;
         s.start = *it, s.end = next == edits.end() ? out_ : std::min(out_, *next);
-        s.weight = exportFrameWeight(p, seq, s.start + (s.end - s.start) / 2);
+        for (; mix != mixes.end() && mix->first <= s.start; ++mix) over += mix->second;
+        s.weight = clipsWeight(items, seq, s.start + (s.end - s.start) / 2, 0) + kMixWeight * over;
         stretches_.push_back(s);
     }
 }
@@ -225,7 +270,8 @@ void ExportTimeLeft::at(double fraction, FrameTime frame, double seconds) {
         passFrom_ = fraction_;
         frame_ = -1;
         std::vector<double> costs;
-        for (const Stretch& s : stretches_) costs.push_back(frameCost(s));
+        const Speed speed = speedSoFar();
+        for (const Stretch& s : stretches_) costs.push_back(frameCost(s, speed));
         for (size_t i = 0; i < costs.size(); ++i) stretches_[i].before = costs[i], stretches_[i].seconds = stretches_[i].frames = 0;
     }
     const FrameTime from = frame_ < 0 ? in_ : frame_ + 1, to = frame + 1;  // the frames made since the last time told
@@ -250,13 +296,17 @@ void ExportTimeLeft::at(double fraction, FrameTime frame, double seconds) {
     if (through > 0) passShare_ = std::clamp((fraction_ - passFrom_) / through, 0.0, 1 - passFrom_);
 }
 
-double ExportTimeLeft::frameCost(const Stretch& s) const {
+ExportTimeLeft::Speed ExportTimeLeft::speedSoFar() const {
+    Speed v;
+    for (const Stretch& o : stretches_) v.seconds += o.seconds, v.weight += weighs(o) * o.frames;
+    return v;
+}
+
+double ExportTimeLeft::frameCost(const Stretch& s, const Speed& speed) const {
     // Its own speed once a few of its frames are made; before, its weight at the speed the others went.
     // In a later pass what the one before took is its weight, and its time too until a second's worth is measured.
-    auto weighs = [](const Stretch& o) { return o.before > 0 ? o.before : o.weight; };
-    double seconds = 0, weight = 0;
-    for (const Stretch& o : stretches_) seconds += o.seconds, weight += weighs(o) * o.frames;
-    double guess = weight > 0 ? weighs(s) * seconds / weight : s.before;
+    const double weight = speed.weight;
+    double guess = weight > 0 ? weighs(s) * speed.seconds / weight : s.before;
     if (s.before > 0 && weight < 1) guess = guess * weight + s.before * (1 - weight);
     if (s.frames <= 0) return guess;
     const double sure = std::min(1.0, s.frames / 12);
@@ -266,7 +316,8 @@ double ExportTimeLeft::frameCost(const Stretch& s) const {
 double ExportTimeLeft::left() const {
     if (frame_ < 0 || seconds_ < 1 || fraction_ <= 0) return -1;
     double inPass = 0;
-    for (const Stretch& s : stretches_) inPass += frameCost(s) * double(std::max<FrameTime>(0, s.end - std::max(s.start, frame_ + 1)));
+    const Speed speed = speedSoFar();
+    for (const Stretch& s : stretches_) inPass += frameCost(s, speed) * double(std::max<FrameTime>(0, s.end - std::max(s.start, frame_ + 1)));
     // What comes after this pass takes as long for its share as the passes so far did for theirs.
     const double after = 1 - passFrom_ - passShare_;
     const double soFar = seconds_ + inPass, share = passFrom_ + passShare_;

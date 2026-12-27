@@ -51,7 +51,13 @@ public:
     const std::vector<Stretch>& stretches() const { return stretches_; }
 
 private:
-    double frameCost(const Stretch& s) const;
+    // What the frames made so far took, and what they weigh.
+    struct Speed {
+        double seconds = 0, weight = 0;
+    };
+    static double weighs(const Stretch& s) { return s.before > 0 ? s.before : s.weight; }
+    Speed speedSoFar() const;
+    double frameCost(const Stretch& s, const Speed& speed) const;
 
     std::vector<Stretch> stretches_;
     FrameTime in_ = 0, out_ = 0;

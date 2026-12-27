@@ -49,10 +49,12 @@ bool trackEmpty(const Track& t, FrameTime a, FrameTime b, const std::vector<Id>&
 Clip subClip(const Clip& c, FrameTime from, FrameTime to);
 // Shifts keyframes of every parameter in the clip by `delta` frames.
 void shiftKeyframes(Clip& c, FrameTime delta);
-// Fresh ids for a copied clip's effects, its own (transform, sound, generator, timing) with those added to it, those of
-// the grades put aside and of its trim passes: it may come from another project, whose numbers this one has yet to give
-// out, and an effect given one of them later would be taken for the clip's own.
-void freshEffectIds(Project& p, Clip& c);
+// Fresh ids for everything inside a copied clip: its effects, its own (transform, sound, generator, timing) with those
+// added to it, those of the grades put aside and of its trim passes, its compositing nodes with theirs, and all of these
+// in the original a rendered clip keeps. It may come from another project, whose numbers this one has yet to give out,
+// and an effect given one of them later would be taken for the clip's own. `made` takes the effects' old ids with their
+// new ones. The clip's own id, and what it names outside itself (its links, colour group, shared nodes), are the caller's.
+void freshClipIds(Project& p, Clip& c, std::map<Id, Id>* made = nullptr);
 void normalize(Track& t);
 void clearRange(Project& p, Track& t, FrameTime a, FrameTime b);
 // Splits clip at index into [start,t) and [t,end); returns the new right-hand id or 0.
@@ -196,6 +198,9 @@ Result removeTransition(Sequence& s, Id transitionId);
 Transition* transitionById(Sequence& s, Id id, TrackRef* where = nullptr);
 // Timeline range covered by a transition on a track.
 bool transitionRange(const Track& t, const Transition& tr, FrameTime& from, FrameTime& to);
+// The same with its cut known (the end of its first clip, or the start of the clip it fades in; less than 0 for none):
+// for all of a long track's transitions at once, whose clips are then not looked through for each.
+bool transitionRange(FrameTime cut, const Transition& tr, FrameTime& from, FrameTime& to);
 // A transition's length: at least 2 frames; a dissolve between
 // two clips stays centred on the edit and inside both, a fade inside its clip. Result::applied is the length set.
 Result setTransitionDuration(Sequence& s, Id transitionId, FrameTime duration);

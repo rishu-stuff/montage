@@ -25,9 +25,15 @@
 #include "core/Paperwork.h"
 #include "core/Xlsx.h"
 #include <QtEndian>
+#include <atomic>
 #include <cstring>
-#ifdef Q_OS_LINUX
+#include <thread>
+#ifndef _WIN32
 #include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+#ifdef Q_OS_LINUX
 #include <sys/prctl.h>
 #endif
 #include "core/Cdl.h"
@@ -6937,6 +6943,118 @@ private slots:
                 QVERIFY(edit::switchGradeVersion(qs, qs.videoTracks[0].clips[i].id, int(i)).ok || i == 2);
                 QVERIFY(once());
             }
+            // Nor does a track's new version, or a duplicate of the sequence with that track's other version, share an id
+            // with what it was copied from: not in the nodes of a clip's graph either, nor in the original that a rendered
+            // clip keeps, which Restore brings back.
+            const Id source = qs.id;
+            auto noded = [&](Clip& c, Id follow) {
+                CompositeNode input = makeCompositeNode(q, "input"), track = makeCompositeNode(q, "track");
+                input.key = 1;
+                input.source = "generator";
+                input.generator = makeEffect(q, "title");
+                track.key = 2;
+                track.follow = follow;
+                c.composite.nodes = {input, track};
+                c.composite.links = {{1, 2, 0}, {2, 0, 0}};
+            };
+            noded(qs.videoTracks[0].clips[2], first);
+            noded(qs.videoTracks[0].clips[3], first);
+            QVERIFY(edit::replaceWithRender(qs, qs.videoTracks[0].clips[2].id, 77).ok);
+            Transition fade;
+            fade.id = q.newId();
+            fade.type = "cross_dissolve";
+            fade.clipB = first;
+            fade.duration = 5;
+            fade.params = makeEffect(q, "cross_dissolve");
+            fade.params.id = q.newId();
+            qs.videoTracks[0].transitions = {fade};
+            // (music ducked under the first audio track)
+            Clip music;
+            music.id = q.newId();
+            music.mediaId = 41;
+            music.duration = 100;
+            music.audio = makeEffect(q, "volume");
+            music.duck = DuckLink{};
+            music.duck->tracks = {qs.audioTracks.at(0).id};
+            qs.audioTracks.at(1).clips.push_back(music);
+            auto within = [](const std::vector<Clip>& clips, const std::vector<Transition>& transitions) {
+                std::set<Id> ids;
+                auto add = [&](const Effect& e) {
+                    if (e.id) ids.insert(e.id);
+                };
+                std::function<void(const Clip&, bool)> look = [&](const Clip& c, bool original) {
+                    if (!original) ids.insert(c.id);
+                    for (const Effect* e : {&c.motion, &c.audio, &c.generator, &c.timing}) add(*e);
+                    for (const Effect& e : c.effects) add(e);
+                    for (const GradeVersion& v : c.gradeVersions)
+                        for (const Effect& e : v.effects) add(e);
+                    for (const auto& [target, e] : c.trims) add(e);
+                    for (const CompositeNode& n : c.composite.nodes) {
+                        ids.insert(n.id);
+                        add(n.generator);
+                        for (const Effect& e : n.effects) add(e);
+                    }
+                    Clip was;
+                    if (!c.unrendered.empty() && clipFromJsonString(c.unrendered, was)) look(was, true);
+                };
+                for (const Clip& c : clips) look(c, false);
+                for (const Transition& tr : transitions) ids.insert(tr.id), add(tr.params);
+                return ids;
+            };
+            auto both = [](const std::set<Id>& a, const std::set<Id>& b) {
+                std::vector<Id> out;
+                std::set_intersection(a.begin(), a.end(), b.begin(), b.end(), std::back_inserter(out));
+                return out.size();
+            };
+            QVERIFY(edit::newTrackVersion(q, qs, {TrackKind::Video, 0}, "Alt").ok);
+            {
+                const Track& t = qs.videoTracks[0];
+                QCOMPARE(t.versions.size(), size_t(2));
+                QCOMPARE(t.versions[0].clips.size(), size_t(4));
+                QCOMPARE(t.clips.size(), size_t(4));
+                const std::set<Id> was = within(t.versions[0].clips, t.versions[0].transitions), now = within(t.clips, t.transitions);
+                QVERIFY(was.size() > 20);
+                QVERIFY(now.size() >= was.size());  // (more: a rendered clip and its original have some in common)
+                QCOMPARE(both(was, now), size_t(0));
+                QCOMPARE(t.clips[3].composite.nodes.at(1).follow, t.clips[0].id);
+                QCOMPARE(t.versions[0].clips[3].composite.nodes.at(1).follow, first);
+            }
+            const Id copied2 = edit::duplicateSequence(q, source, "Twin");
+            QVERIFY(copied2);
+            {
+                const Sequence& a = *q.findSequence(source);
+                const Sequence& b = *q.findSequence(copied2);
+                auto all = [&](const Sequence& s) {
+                    std::set<Id> ids;
+                    for (const auto* list : {&s.videoTracks, &s.audioTracks})
+                        for (const Track& t : *list) {
+                            ids.merge(within(t.clips, t.transitions));
+                            for (const TrackVersion& v : t.versions) ids.merge(within(v.clips, v.transitions));
+                        }
+                    return ids;
+                };
+                QVERIFY(all(b).size() >= all(a).size());
+                QCOMPARE(both(all(a), all(b)), size_t(0));
+                QVERIFY(*all(b).rbegin() < q.nextId);
+                // What its clips name is the copy's own.
+                const Track& t = b.videoTracks[0];
+                QCOMPARE(t.versions[0].clips.size(), size_t(4));
+                QCOMPARE(t.clips[3].composite.nodes.at(1).follow, t.clips[0].id);
+                QCOMPARE(t.versions[0].clips[3].composite.nodes.at(1).follow, t.versions[0].clips[0].id);
+                QCOMPARE(b.audioTracks.at(1).clips.at(0).duck->tracks, std::vector<Id>{b.audioTracks.at(0).id});
+                QCOMPARE(a.audioTracks.at(1).clips.at(0).duck->tracks, std::vector<Id>{a.audioTracks.at(0).id});
+            }
+            // The original comes back with the nodes it had, under the copy's ids.
+            Sequence& twin = *q.findSequence(copied2);
+            const Id rendered = twin.videoTracks[0].versions[0].clips[2].id;
+            QVERIFY(edit::switchTrackVersion(twin, {TrackKind::Video, 0}, 0).ok);
+            QVERIFY(edit::restoreUnrendered(twin, rendered).ok);
+            const Clip& back = twin.videoTracks[0].clips[2];
+            QCOMPARE(back.composite.nodes.size(), size_t(2));
+            QCOMPARE(back.composite.nodes[1].follow, twin.videoTracks[0].clips[0].id);
+            QVERIFY(back.generator.type == "title" && back.gradeVersions.size() == 3);
+            const Track& there = q.findSequence(source)->videoTracks[0];
+            QCOMPARE(both(within(twin.videoTracks[0].clips, {}), within(there.versions[0].clips, {})), size_t(0));
         }
         QVERIFY(edit::makeCompound(p, *p.active(), {id}, "Nest").ok);
         const Sequence* nest = nullptr;
@@ -9161,6 +9279,22 @@ private slots:
         QCOMPARE(refreshProjectLockState(proj), RefreshResult::Lost);
         QVERIFY(!refreshProjectLock(proj));
         QFile::remove(lockFile);
+        // Gone after this process did not renew it for as long as makes it stale: taken over, perhaps, and let go of again.
+        // Not written anew then; taken as any lock is, it is this process's again.
+        QCOMPARE(acquireProjectLock(proj), LockResult::Acquired);
+        {
+            const auto putBack = qScopeGuard([] { setLockSilence(kLockStaleSeconds); });
+            setLockSilence(0);
+            QCOMPARE(refreshProjectLockState(proj), RefreshResult::Held);  // (there, and this process's)
+            QFile::remove(lockFile);
+            QCOMPARE(refreshProjectLockState(proj, false), RefreshResult::Unknown);
+            QCOMPARE(refreshProjectLockState(proj), RefreshResult::Lost);
+            QVERIFY(!QFileInfo::exists(lockFile));
+        }
+        QCOMPARE(acquireProjectLock(proj), LockResult::Acquired);
+        QFile::remove(lockFile);
+        QCOMPARE(refreshProjectLockState(proj), RefreshResult::Held);
+        releaseProjectLock(proj);
         // This process's own lock is known by its token, whatever the machine is called now.
         QCOMPARE(acquireProjectLock(proj), LockResult::Acquired);
         {
@@ -9205,6 +9339,51 @@ private slots:
         QCOMPARE(QString::fromStdString(productionOf(reel1)), QDir(QString::fromStdString(prod)).absolutePath());
         QVERIFY(productionOf(proj).empty());
         releaseProjectLock(reel1);
+    }
+
+    void aLockThatCannotBeReadHoldsUpNoOther() {
+#if defined(_WIN32)
+        QSKIP("No file here whose reading waits");
+#else
+        // A project's drive stops answering while a thread (the one that saves) reads its lock: the window goes on opening
+        // and saving other projects. The lock file here is a pipe, which nothing opens until its other end is.
+        QTemporaryDir dir;
+        const std::string hung = dir.filePath("hung.montage").toStdString(), other = dir.filePath("other.montage").toStdString();
+        QVERIFY(saveProject(makeDefaultProject(), hung) && saveProject(makeDefaultProject(), other));
+        const std::string pipe = lockPathFor(hung);
+        QCOMPARE(::mkfifo(pipe.c_str(), 0600), 0);
+        std::atomic<bool> read{false}, done{false}, taken{false};
+        std::thread saving([&] {
+            projectLockStatus(hung);
+            read = true;
+        });
+        QThread::msleep(300);  // (in it by now)
+        const bool waits = !read;
+        std::thread window([&] {
+            taken = acquireProjectLock(other) == LockResult::Acquired && projectLockStatus(other).state == LockState::Mine &&
+                    refreshProjectLockState(other) == RefreshResult::Held;
+            releaseProjectLock(other);
+            done = true;
+        });
+        QElapsedTimer clock;
+        clock.start();
+        while (!done && clock.elapsed() < 20000) QThread::msleep(5);
+        const bool went = done;
+        // The drive answers again (once for each time the pipe is opened).
+        while (!read) {
+            if (const int fd = ::open(pipe.c_str(), O_WRONLY | O_NONBLOCK); fd >= 0) ::close(fd);
+            QThread::msleep(5);
+        }
+        saving.join();
+        window.join();
+        QVERIFY(waits);
+        QVERIFY(went && taken);
+        QCOMPARE(projectLockStatus(other).state, LockState::Free);
+
+        // A heartbeat that comes after the lock was let go of leaves it so.
+        QCOMPARE(refreshProjectLockState(other, false), RefreshResult::Unknown);
+        QCOMPARE(projectLockStatus(other).state, LockState::Free);
+#endif
     }
 
     void importSequencesFromAnotherProject() {
@@ -14808,10 +14987,16 @@ private slots:
             const char* what;
             Marks was, client, colourist, expected;
             size_t overridden = 0;
+            size_t dropped = 0;
         };
         auto noted = [&](FrameTime t, const char* name, const char* comment) {
             Marker q = marked(t, name);
             q.comment = comment;
+            return q;
+        };
+        auto coloured = [&](FrameTime t, const char* name, int colour, const char* comment = "") {
+            Marker q = noted(t, name, comment);
+            q.color = colour;
             return q;
         };
         const std::vector<Case> cases{
@@ -14835,6 +15020,77 @@ private slots:
             // (one that was only moved is the same marker still)
             {"the client edits one, the colourist moves it", {marked(10, "A")}, {noted(10, "A", "check the edge")}, {marked(14, "A")},
              {noted(14, "A", "check the edge")}},
+            // Another marker put in at the very frame: one person's note is not the other's marker.
+            {"the client comments one, the colourist puts another at its frame", {marked(10, "Fix sky")}, {noted(10, "Fix sky", "too blue")},
+             {coloured(10, "Sky done", 3)}, {noted(10, "Fix sky", "too blue"), coloured(10, "Sky done", 3)}},
+            {"the colourist comments one, the client puts another at its frame", {marked(10, "Fix sky")}, {coloured(10, "Sky done", 3)},
+             {noted(10, "Fix sky", "too blue")}, {coloured(10, "Sky done", 3)}, 1},
+            // (its name added to, given, or changed by one alone: the one marker still)
+            {"the client comments one, the colourist adds to its name", {marked(10, "Fix sky")}, {noted(10, "Fix sky", "too blue")},
+             {marked(10, "Fix sky (done)")}, {noted(10, "Fix sky (done)", "too blue")}},
+            {"the client comments one without a name, the colourist names it", {marked(10, "")}, {noted(10, "", "too blue")}, {marked(10, "Sky")},
+             {noted(10, "Sky", "too blue")}},
+            {"the client colours one, the colourist renames it", {marked(10, "Fix sky")}, {coloured(10, "Fix sky", 2)}, {marked(10, "Sky done")},
+             {coloured(10, "Sky done", 2)}},
+            // One the client took out does not come back because the colourist moved it, edited as well or not.
+            {"the client takes one out, the colourist moves and edits it", {marked(10, "A"), marked(20, "B")}, {marked(10, "A")},
+             {marked(10, "A"), noted(25, "B", "later")}, {marked(10, "A")}, 1},
+            {"the client takes one out, the colourist moves it", {marked(10, "A"), marked(20, "B")}, {marked(10, "A")},
+             {marked(10, "A"), marked(25, "B")}, {marked(10, "A")}, 1},
+            {"the client takes one out, the colourist moves it and changes its comment", {marked(10, "A"), noted(20, "B", "one")}, {marked(10, "A")},
+             {marked(10, "A"), noted(25, "B", "two")}, {marked(10, "A")}, 1},
+            // (where all are named alike it may be a new one: it stays, and that is said)
+            {"the client takes one of several alike out, the colourist has one elsewhere", {vfx(10, ""), vfx(20, "")}, {vfx(20, "")},
+             {vfx(20, ""), vfx(50, "")}, {vfx(20, ""), vfx(50, "")}, 0, 1},
+            {"the client comments one, the colourist moves and comments it", {marked(10, "A"), marked(20, "B")},
+             {marked(10, "A"), noted(20, "B", "the client's")}, {marked(10, "A"), noted(25, "B", "the colourist's")},
+             {marked(10, "A"), noted(20, "B", "the client's"), noted(25, "B", "the colourist's")}},
+            // A marker as the M key makes it, named with a number, is merged as one without a name: naming it is no other.
+            {"the client comments a new marker, the colourist names it", {marked(10, "Marker 1")}, {noted(10, "Marker 1", "too blue")},
+             {marked(10, "Fix sky")}, {noted(10, "Fix sky", "too blue")}},
+            {"the client names a new marker, the colourist comments it", {marked(10, "Marker 1")}, {marked(10, "Fix sky")},
+             {noted(10, "Marker 1", "too blue")}, {noted(10, "Fix sky", "too blue")}},
+            {"the client comments a new chapter, the colourist names it", {marked(10, "Chapter 12")}, {noted(10, "Chapter 12", "shorter")},
+             {marked(10, "The harbour")}, {noted(10, "The harbour", "shorter")}},
+            {"the client names a new ad break, the colourist comments it", {marked(10, "Ad Break 1")}, {marked(10, "After the title")},
+             {noted(10, "Ad Break 1", "too soon")}, {noted(10, "After the title", "too soon")}},
+            {"the client moves a new marker, the colourist names it", {marked(10, "Marker 1")}, {marked(14, "Marker 1")}, {marked(10, "Fix sky")},
+             {marked(14, "Fix sky")}},
+            {"the client takes a new marker out, the colourist names it", {marked(10, "A"), marked(20, "Marker 2")}, {marked(10, "A")},
+             {marked(10, "A"), marked(20, "Fix sky")}, {marked(10, "A")}, 1},
+            // (a name of one's own with a number is one: another shot is another marker, and so is a new one put over it)
+            {"the client comments a shot, the colourist puts another at its frame", {marked(10, "Shot 12")}, {noted(10, "Shot 12", "too blue")},
+             {marked(10, "Shot 31")}, {noted(10, "Shot 12", "too blue"), marked(10, "Shot 31")}},
+            {"the client comments one, the colourist puts a new marker over it", {marked(10, "Fix sky")}, {noted(10, "Fix sky", "too blue")},
+             {marked(10, "Marker 2")}, {noted(10, "Fix sky", "too blue"), marked(10, "Marker 2")}},
+            // (one whose words were cleared is still that one)
+            {"the client clears a name, the colourist comments it", {marked(10, "Fix sky")}, {marked(10, "")}, {noted(10, "Fix sky", "too blue")},
+             {noted(10, "", "too blue")}},
+            // One put in place of another that was moved away: the note stays at its frame.
+            {"the client puts another in the place of one the colourist moves", {marked(20, "Fix sky")}, {noted(20, "Roto edge", "hair")},
+             {marked(25, "Fix sky")}, {noted(20, "Roto edge", "hair")}, 1},
+            {"the colourist puts another in the place of one the client moves", {marked(20, "Fix sky")}, {marked(25, "Fix sky")},
+             {noted(20, "Roto edge", "hair")}, {noted(20, "Roto edge", "hair"), marked(25, "Fix sky")}},
+            // One moved with none of its words left cannot be told from a new one: it stays, and that is said.
+            {"the client takes one without a name out, the colourist moves and comments it", {marked(20, "")}, {}, {noted(25, "", "later")},
+             {noted(25, "", "later")}, 0, 1},
+            {"the client takes one out, the colourist moves and renames it", {marked(20, "B")}, {}, {marked(25, "B2")}, {marked(25, "B2")}, 0, 1},
+            {"the client takes a new marker out, the colourist moves and names it", {marked(10, "Marker 1"), marked(20, "Marker 2")},
+             {marked(10, "Marker 1")}, {marked(10, "Marker 1"), marked(25, "Fix sky")}, {marked(10, "Marker 1"), marked(25, "Fix sky")}, 0, 1},
+            {"the client takes a new marker out, the colourist moves and comments it", {marked(10, "Marker 1"), marked(20, "Marker 2")},
+             {marked(10, "Marker 1")}, {marked(10, "Marker 1"), noted(25, "Marker 2", "later")},
+             {marked(10, "Marker 1"), noted(25, "Marker 2", "later")}, 0, 1},
+            {"the client takes a new marker out, the colourist moves it", {marked(10, "Marker 1"), marked(20, "Marker 2")},
+             {marked(10, "Marker 1")}, {marked(10, "Marker 1"), marked(25, "Marker 2")}, {marked(10, "Marker 1")}, 1},
+            // (told once, of the one it may be; one that was edited in its place is not it)
+            {"the client takes two out, the colourist has one new", {marked(20, "B"), marked(30, "C")}, {}, {marked(25, "Z")}, {marked(25, "Z")}, 0, 1},
+            {"the client takes one out, the colourist takes it out and renames another", {marked(20, "B"), marked(30, "C")}, {marked(30, "C")},
+             {marked(30, "Z")}, {marked(30, "Z")}},
+            // Another in its place stays whatever the other side did with the one that was there.
+            {"the client takes one out, the colourist puts another at its frame", {marked(10, "Fix sky")}, {}, {marked(10, "Sky done")},
+             {marked(10, "Sky done")}, 0, 1},
+            {"both put another at its frame", {marked(10, "Fix sky")}, {marked(10, "Roto edge")}, {noted(10, "Grain", "less")},
+             {marked(10, "Roto edge"), noted(10, "Grain", "less")}},
         };
         auto told = [](const Marks& list) {
             QStringList out;
@@ -14850,6 +15106,7 @@ private slots:
             QVERIFY2(mergeClientProject(projectToJson(was), own, projectToJson(other), merged, m, &error), error.c_str());
             QVERIFY2(told(merged.active()->markers) == told(c.expected), qPrintable(c.what + QStringLiteral(": ") + told(merged.active()->markers)));
             QVERIFY2(m.overridden.size() == c.overridden, c.what);
+            QVERIFY2(m.dropped.size() == c.dropped, c.what);
             // (and it is still there after the colourist's next project, whose base is this one)
             Project next = other;
             next.active()->name = "Next";
@@ -14857,6 +15114,22 @@ private slots:
             QVERIFY2(mergeClientProject(projectToJson(other), before, projectToJson(next), merged, m, &error), error.c_str());
             QVERIFY2(told(merged.active()->markers) == told(c.expected), qPrintable(c.what + QStringLiteral(", then: ") + told(merged.active()->markers)));
         }
+
+        // Long lists of pairs (a clip's duck made again on both sides, each its own way) are merged at once.
+        auto ducked = [&](int keys, double off) {
+            Project p = base;
+            DuckLink d;
+            for (int i = 0; i < keys; ++i) d.keys.push_back({FrameTime(i * 7 + int(off * 4)), off - i * 0.01});
+            trackAt(*p.active(), V1)->clips.at(0).duck = d;
+            return p;
+        };
+        const Project first = ducked(1000, 0), mineAgain = ducked(1010, 0.25), theirsAgain = ducked(990, 0.5);
+        const std::string firstJson = projectToJson(first), theirsJson = projectToJson(theirsAgain);
+        QElapsedTimer clock;
+        clock.start();
+        QVERIFY2(mergeClientProject(firstJson, mineAgain, theirsJson, merged, m, &error), error.c_str());
+        QVERIFY2(clock.elapsed() < 10000, qPrintable(QStringLiteral("%1 ms").arg(clock.elapsed())));  // (looked through for each pair: minutes)
+        QVERIFY(m.overridden.empty() && m.dropped.empty());
     }
 
     // Nightly 10 Nov: a track group and a take pass made on each side since the base got the same ids, so the two
@@ -15423,6 +15696,28 @@ private slots:
         shot(cut, fx.media, 50, 50, 100);
         shot(cut, b.id, 100, 50, 0);
         shot(cut, fx.media, 150, 20, 250);
+        // Its last two shots in an angle's group inside a scene's, the last with a colour node it shares; the scene's grade
+        // has one too.
+        auto sharedNode = [&](const char* name) {
+            SharedNode n;
+            n.id = fx.p.newId();
+            n.name = name;
+            n.effects.push_back(makeEffect(fx.p, "color_correct"));
+            cut.sharedNodes.push_back(n);
+            GradeNode g;
+            g.key = 1;
+            g.shared = n.id;
+            return g;
+        };
+        ColorGroup scene, angle;
+        for (ColorGroup* g : {&scene, &angle}) g->id = fx.p.newId(), g->postId = fx.p.newId();
+        scene.name = "Night", scene.kind = "scene";
+        scene.postGrade.nodes.push_back(sharedNode("Moon"));
+        angle.name = "Night 1", angle.kind = "angle", angle.parent = scene.id;
+        angle.pre.push_back(makeEffect(fx.p, "color_correct"));
+        cut.colorGroups = {scene, angle};
+        for (size_t i : {2, 3}) cut.videoTracks[0].clips.at(i).colorGroup = angle.id;
+        cut.videoTracks[0].clips[3].grade.nodes.push_back(sharedNode("Skin"));
         fx.p.sequences.push_back(cut);
         const CutChanges ch = cutChanges(fx.p, old, cut);
         using K = CutEventKind;
@@ -15461,6 +15756,13 @@ private slots:
         Sequence mix = old;
         mix.id = fx.p.newId();
         mix.name = "Mix";
+        // Its shots in a colour group.
+        ColorGroup day;
+        day.id = fx.p.newId();
+        day.postId = fx.p.newId();
+        day.name = "Day";
+        mix.colorGroups.push_back(day);
+        for (Clip& c : mix.videoTracks[0].clips) c.colorGroup = day.id;
         Clip music = makeClip(fx.p, *fx.p.findMedia(fx.media), TrackKind::Audio, mix);
         music.start = 0, music.duration = 180, music.sourceIn = 0;
         QVERIFY(overwrite(fx.p, mix, A1, music).ok);
@@ -15518,6 +15820,24 @@ private slots:
             QCOMPARE(v[i].sourceIn, ins[i]);
             QCOMPARE(v[i].colorLabel != 0, i >= 3);
         }
+        // They are in the conformed sequence's own group, and the new material in copies of the new cut's, inside its scene's.
+        QCOMPARE(out.colorGroups.size(), size_t(3));
+        QVERIFY(out.colorGroups[0].id != day.id);
+        for (size_t i = 0; i < 3; ++i) QCOMPARE(v[i].colorGroup, out.colorGroups[0].id);
+        for (size_t i = 3; i < 5; ++i) {
+            const std::vector<const ColorGroup*> in = colorGroupsOf(out, v[i]);
+            QCOMPARE(in.size(), size_t(2));
+            QVERIFY(in[0]->name == "Night" && in[1]->name == "Night 1");
+            QVERIFY(in[0]->id != scene.id && in[1]->id != angle.id && in[1]->postId != angle.postId);
+            QCOMPARE(in[1]->pre.size(), size_t(1));
+            QVERIFY(in[1]->pre[0].id != angle.pre[0].id);
+            const SharedNode* moon = findSharedNode(out, in[0]->postGrade.nodes.at(0).shared);
+            QVERIFY(moon && moon->name == "Moon");
+        }
+        // (and the shared nodes they name with them)
+        const SharedNode* skin = findSharedNode(out, v[4].grade.nodes.at(0).shared);
+        QVERIFY(skin && skin->name == "Skin" && skin->effects.size() == 1);
+        QCOMPARE(out.sharedNodes.size(), size_t(2));
         // The music cut with them, the fader's ride carried along (at 120 it is where the old cut was at 80).
         const Track& a = out.audioTracks[0];
         QCOMPARE(a.clips.size(), size_t(3));
@@ -20105,10 +20425,13 @@ private slots:
             return resourceUse().residentBytes;
         };
         std::make_unique<std::vector<char>>(size_t(31) << 20, char(1)).reset();
-        const int64_t before = round(true), kept = round(false), back = round(true);
-        qInfo("resident %.1f MB, %.1f MB with what the threads freed kept, %.1f MB with it handed back", double(before) / 1e6, double(kept) / 1e6,
-              double(back) / 1e6);
+        // (The round that keeps what it freed comes last: a later round's threads need not be given the arenas it left full.)
+        const int64_t before = round(true), back = round(true), kept = round(false);
+        round(true);  // (nothing left lying for the tests after this)
+        qInfo("resident %.1f MB, %.1f MB after as much again was handed back, %.1f MB with it kept", double(before) / 1e6, double(back) / 1e6,
+              double(kept) / 1e6);
         QVERIFY2(back - before < 16 * 1024 * 1024, qPrintable(QStringLiteral("%1 MB, then %2 MB").arg(double(before) / 1e6).arg(double(back) / 1e6)));
+        QVERIFY2(kept - back > 60 * 1024 * 1024, qPrintable(QStringLiteral("%1 MB, and %2 MB with it kept").arg(double(back) / 1e6).arg(double(kept) / 1e6)));
 #else
         handBackFreeMemory();  // (the system's own call, or none)
         QVERIFY(resourceUse().residentBytes != 0);

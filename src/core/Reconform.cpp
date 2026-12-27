@@ -10,6 +10,7 @@
 #include <sstream>
 
 #include "Captions.h"
+#include "ColorGroups.h"
 #include "CompositeGraph.h"
 #include "GradeGraph.h"
 #include "EditOps.h"
@@ -509,7 +510,7 @@ ReconformResult reconformSequence(Project& p, Id sourceId, const CutChanges& cha
     if (!found) return fail("No such sequence");
     if (!sameRate(found->fps, changes.fps)) return fail("The sequence's frame rate is not the cuts'");
     if (changes.events.empty()) return fail("There are no changes to conform to");
-    const Sequence source = *found;  // copies: the project's sequences grow below
+    Sequence source = *found;  // copies: the project's sequences grow below
     const Sequence* foundNew = p.findSequence(newCutId);
     const bool haveNew = foundNew != nullptr;
     const Sequence newCut = haveNew ? *foundNew : Sequence{};
@@ -534,13 +535,11 @@ ReconformResult reconformSequence(Project& p, Id sourceId, const CutChanges& cha
     const Id id = edit::duplicateSequence(p, sourceId, name);
     if (!id) return fail("No such sequence");
     Sequence& out = *p.findSequence(id);
+    source = out;  // (its clips name the copy's own tracks, colour groups and shared colour nodes, which the pieces go with)
 
     auto renew = [&](Effect& e) {
         if (e.id) e.id = p.newId();
     };
-    // The copy's shared colour nodes have ids of their own (duplicateSequence): the copied clips' nodes show those.
-    std::map<Id, Id> sharedIds;
-    for (size_t i = 0; i < source.sharedNodes.size() && i < out.sharedNodes.size(); ++i) sharedIds[source.sharedNodes[i].id] = out.sharedNodes[i].id;
     std::map<std::pair<size_t, Id>, Id> groups;  // (stretch, link group) -> the copies' link group
     std::map<std::pair<size_t, Id>, Id> copies;  // (stretch, source clip) -> its copy there
     auto copyClip = [&](const Clip& c, FrameTime from, FrameTime to, FrameTime shift, size_t stretch) {
@@ -552,9 +551,7 @@ ReconformResult reconformSequence(Project& p, Id sourceId, const CutChanges& cha
             if (added) it->second = p.newId();
             piece.linkGroup = it->second;
         }
-        edit::freshEffectIds(p, piece);
-        freshCompositeIds(p, piece);
-        remapSharedNodes(piece, sharedIds);
+        edit::freshClipIds(p, piece);
         return piece;
     };
     auto rebuild = [&](const Track& from, Track& to) {
@@ -714,6 +711,33 @@ ReconformResult reconformSequence(Project& p, Id sourceId, const CutChanges& cha
     // New material from the new cut, on the same tracks (more where it has more), labelled to stand out.
     const int newLabel = std::max(0, labelFromName("Forest"));
     if (options.fillFromNewCut && haveNew) {
+        // The colour groups and shared colour nodes its clips name come with them, or they would lose those grades: each
+        // group once, inside its scene's, with ids of its own.
+        auto shareIn = [&](GradeGraph& g) {
+            forEachGradeNode(g, [&](GradeNode& n) {
+                if (const SharedNode* sn = findSharedNode(newCut, n.shared)) n.shared = adoptSharedNodes(p, out, {*sn})[n.shared];
+            });
+        };
+        std::map<Id, Id> groupsIn;  // the new cut's group -> the conformed sequence's
+        auto groupIn = [&](const Clip& c) {
+            Id around = 0;
+            for (const ColorGroup* g : colorGroupsOf(newCut, c)) {
+                const auto [at, added] = groupsIn.try_emplace(g->id, 0);
+                if (added) {
+                    ColorGroup copy = *g;
+                    copy.id = at->second = p.newId();
+                    copy.postId = p.newId();
+                    copy.parent = around;
+                    for (auto* list : {&copy.pre, &copy.post})
+                        for (Effect& e : *list) renew(e);
+                    shareIn(copy.preGrade);
+                    shareIn(copy.postGrade);
+                    out.colorGroups.push_back(std::move(copy));
+                }
+                around = at->second;
+            }
+            return around;
+        };
         for (size_t k = 0; k < inserts.size(); ++k) {
             const CutEvent& e = *inserts[k];
             for (TrackRef r : allTracks(newCut)) {
@@ -728,6 +752,9 @@ ReconformResult reconformSequence(Project& p, Id sourceId, const CutChanges& cha
                     if (c.end() <= e.newIn || c.start >= e.newOut) continue;
                     Clip piece = copyClip(c, std::max(c.start, e.newIn), std::min(c.end(), e.newOut), 0, pieces.size() + k);
                     piece.colorLabel = newLabel;
+                    piece.colorGroup = groupIn(c);
+                    shareIn(piece.grade);
+                    for (GradeVersion& v : piece.gradeVersions) shareIn(v.grade);
                     to.clips.push_back(std::move(piece));
                 }
             }

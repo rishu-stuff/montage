@@ -426,6 +426,7 @@ edit::Result fillGraphicsFromTable(Project& p, Sequence& s, Id clip, const std::
         while (t >= int(s.videoTracks.size())) edit::addTrack(p, s, TrackKind::Video);
         Clip c = base;
         c.id = p.newId();
+        edit::freshClipIds(p, c);
         c.start = at;
         c.linkGroup = sounds.empty() ? 0 : p.newId();
         c.fields = values[r];
@@ -436,6 +437,7 @@ edit::Result fillGraphicsFromTable(Project& p, Sequence& s, Id clip, const std::
         for (const auto& [track, sound] : sounds) {
             Clip a = sound;
             a.id = p.newId();
+            edit::freshClipIds(p, a);
             a.start = at + (sound.start - base.start);
             a.linkGroup = c.linkGroup;
             auto freeOn = [&](int k) {

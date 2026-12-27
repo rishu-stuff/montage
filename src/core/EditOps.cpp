@@ -1451,14 +1451,40 @@ std::vector<ClipboardItem> copyClips(const Sequence& s, const std::vector<Id>& i
     return items;
 }
 
-void freshEffectIds(Project& p, Clip& c) {
-    for (Effect* e : {&c.motion, &c.audio, &c.generator, &c.timing})
-        if (e->id) e->id = p.newId();
-    for (Effect& e : c.effects) e.id = p.newId();
+namespace {
+
+// Every effect in a clip.
+void forEachEffect(Clip& c, const std::function<void(Effect&)>& fn) {
+    for (Effect* e : {&c.motion, &c.audio, &c.generator, &c.timing}) fn(*e);
+    for (Effect& e : c.effects) fn(e);
     for (GradeVersion& v : c.gradeVersions)  // (the grades put aside: they come into the stack as they are)
-        for (Effect& e : v.effects) e.id = p.newId();
-    for (auto& [target, trim] : c.trims)
-        if (trim.id) trim.id = p.newId();
+        for (Effect& e : v.effects) fn(e);
+    for (auto& [target, trim] : c.trims) fn(trim);
+    for (CompositeNode& n : c.composite.nodes) {
+        fn(n.generator);
+        for (Effect& e : n.effects) fn(e);
+    }
+}
+
+// Does `fn` to the original that a rendered clip keeps (Restore brings it back), when it has one.
+void changeOriginal(Clip& c, const std::function<void(Clip&)>& fn) {
+    Clip was;
+    if (c.unrendered.empty() || !clipFromJsonString(c.unrendered, was)) return;
+    fn(was);
+    c.unrendered = clipToJsonString(was);
+}
+
+}  // namespace
+
+void freshClipIds(Project& p, Clip& c, std::map<Id, Id>* made) {
+    forEachEffect(c, [&](Effect& e) {
+        if (!e.id && e.empty()) return;
+        const Id fresh = p.newId();
+        if (made && e.id) made->try_emplace(e.id, fresh);
+        e.id = fresh;
+    });
+    for (CompositeNode& n : c.composite.nodes) n.id = p.newId();
+    changeOriginal(c, [&](Clip& was) { freshClipIds(p, was, made); });
 }
 
 Result pasteClips(Project& p, Sequence& s, const std::vector<ClipboardItem>& items, FrameTime at, bool insertMode) {
@@ -1482,8 +1508,7 @@ Result pasteClips(Project& p, Sequence& s, const std::vector<ClipboardItem>& ite
             if (g == groups.end()) g = groups.emplace(c.linkGroup, p.newId()).first;
             c.linkGroup = g->second;
         }
-        freshEffectIds(p, c);
-        freshCompositeIds(p, c);
+        freshClipIds(p, c);
         remapSharedNodes(c, adoptSharedNodes(p, s, it.sharedNodes));
         Result r = overwrite(p, s, it.track, c);
         res.created.insert(res.created.end(), r.created.begin(), r.created.end());
@@ -1589,8 +1614,7 @@ Result pasteRange(Project& p, Sequence& s, const SequenceRange& r, FrameTime at,
             if (g == groups.end()) g = groups.emplace(c.linkGroup, p.newId()).first;
             c.linkGroup = g->second;
         }
-        freshEffectIds(p, c);
-        freshCompositeIds(p, c);
+        freshClipIds(p, c);
         remapSharedNodes(c, adoptSharedNodes(p, s, it.sharedNodes));
         const Result placed = overwrite(p, s, mapped(it.track), c);
         if (placed.ok) res.created.push_back(c.id);
@@ -2405,13 +2429,8 @@ Id duplicateSequence(Project& p, Id id, const std::string& name, std::map<Id, Id
     std::map<Id, Id> clips, groups, buses, trackIds;
     // Effect ids are not unique within a sequence (a split clip's halves share them), so a clip's are found by both.
     std::map<std::pair<Id, Id>, Id> effects;
-    Id owner = 0;  // the clip (its old id) whose effects are being renewed, 0 for others
     auto renew = [&](Effect& e) {
-        if (e.id) {
-            const Id fresh = p.newId();
-            effects[{owner, e.id}] = fresh;
-            e.id = fresh;
-        }
+        if (e.id) e.id = p.newId();
     };
     for (Bus& b : s.buses) {
         const Id fresh = p.newId();
@@ -2462,21 +2481,20 @@ Id duplicateSequence(Project& p, Id id, const std::string& name, std::map<Id, Id
             for (Send& sd : t.sends) sd.bus = buses.count(sd.bus) ? buses[sd.bus] : 0;
             std::erase_if(t.sends, [](const Send& sd) { return !sd.bus; });
             for (Effect& e : t.effects) renew(e);
-            // Its clips and transitions, and its other versions' likewise.
+            // Its clips and transitions, and its other versions' likewise (what they name of the sequence: below).
             auto renewClips = [&](std::vector<Clip>& list, std::vector<Transition>& trs) {
                 for (Clip& c : list) {
                     const Id fresh = p.newId();
                     clips[c.id] = fresh;
-                    owner = c.id;
+                    std::map<Id, Id> inside;
+                    freshClipIds(p, c, &inside);
+                    for (const auto& [was, now] : inside) effects[{c.id, was}] = now;
                     c.id = fresh;
                     if (c.linkGroup) {
                         auto [it, added] = groups.try_emplace(c.linkGroup, 0);
                         if (added) it->second = p.newId();
                         c.linkGroup = it->second;
                     }
-                    for (Effect* e : {&c.generator, &c.motion, &c.audio, &c.timing}) renew(*e);
-                    for (Effect& e : c.effects) renew(e);
-                    owner = 0;
                     if (c.colorGroup) c.colorGroup = colorGroups.count(c.colorGroup) ? colorGroups[c.colorGroup] : 0;
                     remapShared(c.grade);
                     for (GradeVersion& v : c.gradeVersions) remapShared(v.grade);
@@ -2542,17 +2560,28 @@ Id duplicateSequence(Project& p, Id id, const std::string& name, std::map<Id, Id
                     v = to == videoTracks.end() ? std::string() : "track:" + to->second;
                 }
     };
+    // What a clip names of the sequence: tracks in its effects (its grades put aside and its compositing nodes included),
+    // the dialogue its music ducks under, the clip a compositing node follows.
+    auto namesOf = [&](Clip& c) {
+        forEachEffect(c, retarget);
+        for (CompositeNode& n : c.composite.nodes)
+            if (n.follow) n.follow = clips.count(n.follow) ? clips[n.follow] : 0;
+        if (c.duck)
+            for (Id& t : c.duck->tracks) t = trackIds.count(t) ? trackIds[t] : 0;
+    };
+    auto follow = [&](Clip& c) {
+        namesOf(c);
+        changeOriginal(c, namesOf);
+    };
     for (Bus& b : s.buses)
         for (Effect& e : b.effects) retarget(e);
     for (Effect& e : s.masterEffects) retarget(e);
     for (auto* list : {&s.videoTracks, &s.audioTracks})
         for (Track& t : *list) {
             for (Effect& e : t.effects) retarget(e);
-            for (Clip& c : t.clips) {
-                retarget(c.audio);
-                for (Effect& e : c.effects) retarget(e);
-                if (c.isGenerator() && (c.generator.type == "model3d" || c.generator.type == "title3d")) retarget(c.generator);  // (its surface's pictures)
-            }
+            for (Clip& c : t.clips) follow(c);
+            for (TrackVersion& v : t.versions)
+                for (Clip& c : v.clips) follow(c);
         }
     const Id out = s.id;
     // Its own item in the media bin, beside the original's.
@@ -2654,6 +2683,10 @@ bool transitionRange(const Track& t, const Transition& tr, FrameTime& from, Fram
         if (tr.clipA && c.id == tr.clipA) cut = c.end();
         if (!tr.clipA && tr.clipB && c.id == tr.clipB) cut = c.start;
     }
+    return transitionRange(cut, tr, from, to);
+}
+
+bool transitionRange(FrameTime cut, const Transition& tr, FrameTime& from, FrameTime& to) {
     if (cut < 0) return false;
     if (tr.clipA && tr.clipB) {
         from = cut - tr.duration / 2;
@@ -3488,6 +3521,7 @@ Result closeUp(Project& p, Sequence& s, Id clipId, FrameTime from, FrameTime to,
     zoom = std::clamp(zoom, 1.05, 4.0);
     Clip c = subClip(src, from, to);
     c.id = p.newId();
+    freshClipIds(p, c);
     c.linkGroup = 0;
     c.name = src.name + " (Close Up)";
     // Its framing, at the clip's own scale times `zoom`, keyed nowhere: a fixed punch-in.

@@ -304,12 +304,16 @@ struct Merger {
                     if (j != i && (side->at(i) == b.at(j) || (alike(side->at(i), b.at(j)) > own && sameOne(side->at(i), b.at(j))))) return false;
             }
         for (qsizetype i = 0; i < b.size(); ++i) {
-            if (l.at(i) == b.at(i) || t.at(i) == b.at(i) || l.at(i) == t.at(i) || !b.at(i).toObject().contains("t")) continue;
-            for (const QJsonValue& v : {l.at(i), t.at(i)})
+            if (l.at(i) == b.at(i) || t.at(i) == b.at(i) || l.at(i) == t.at(i) || !isMarker(b.at(i))) continue;
+            for (const auto& [v, other] : {std::pair(l.at(i), t.at(i)), std::pair(t.at(i), l.at(i))}) {
                 if (!sameTime(v, b.at(i)) && !onlyMoved(v, b.at(i))) return false;
+                // (its note would go onto that one, or that one to where it was moved)
+                if (another(v, b.at(i)) && (saysOtherwise(other, b.at(i)) || !sameTime(other, b.at(i)))) return false;
+            }
         }
         return true;
     }
+    static bool isMarker(const QJsonValue& v) { return v.toObject().contains("t"); }
     static bool isItem(const QJsonValue& v) {
         if (v.isObject()) return true;
         const QJsonArray a = v.toArray();
@@ -342,6 +346,68 @@ struct Merger {
             c.remove(QLatin1String(k));
         }
         return a == c;
+    }
+    // What a marker says: its name and comment, its drawing and the note it came from.
+    static constexpr const char* kWords[] = {"name", "comment", "drawing", "review_id"};
+    static QString word(const QJsonValue& v, const char* k) { return v.toObject().value(QLatin1String(k)).toString(); }
+    // Whether a marker was named by Montage as it was made ("Marker 3": MainWindow::addMarker and those beside it, the
+    // same in every language): such a name says no more of it than none does.
+    static bool namedAsMade(const QString& name) {
+        for (const QLatin1String kind : {QLatin1String("Marker "), QLatin1String("Chapter "), QLatin1String("Ad Break ")})
+            if (name.startsWith(kind))
+                return name.size() > kind.size() && std::all_of(name.begin() + kind.size(), name.end(), [](QChar c) { return c >= u'0' && c <= u'9'; });
+        return false;
+    }
+    // Whether `v`, at the time of the marker `w`, is another marker put there in its place: nothing is left in it of what
+    // `w` said. (Words added to a name or a comment, or taken off its end, leave it; a marker that said nothing can only
+    // have been filled in, and one that says nothing at all now has had its words cleared.)
+    static bool another(const QJsonValue& v, const QJsonValue& w) {
+        auto longer = [](const QString& a, const QString& c) {
+            return !c.isEmpty() && a.size() > c.size() && a.startsWith(c) && !a.at(c.size()).isLetterOrNumber();
+        };
+        bool said = false, says = false;
+        for (const char* k : kWords) {
+            const QString was = word(w, k), now = word(v, k);
+            says = says || !now.isEmpty();
+            if (was.isEmpty()) continue;
+            if (now == was) return false;
+            if (namedAsMade(was)) continue;
+            if (longer(now, was) || longer(was, now)) return false;
+            said = true;
+        }
+        return said && says;
+    }
+    // Whether `v` says something else than `w` did.
+    static bool saysOtherwise(const QJsonValue& v, const QJsonValue& w) {
+        return std::any_of(std::begin(kWords), std::end(kWords), [&](const char* k) { return word(v, k) != word(w, k); });
+    }
+    // Whether `v` is the marker `w` of `b` at another time, its other settings changed or not: it is when it says
+    // something that only `w` said, or is alike in all but its time and `w` was the only one like it. Where others in `b`
+    // are named or look the same it may as well be a new one, and so where it only has the number it was made with, which
+    // is given again once a marker is gone.
+    enum class Moved { No, Perhaps, Yes };
+    static Moved moved(const QJsonValue& v, const QJsonValue& w, const QJsonArray& b) {
+        if (!isMarker(v) || !isMarker(w) || sameTime(v, w)) return Moved::No;
+        auto only = [&](auto like) { return std::none_of(b.begin(), b.end(), [&](const QJsonValue& o) { return o != w && like(o); }); };
+        bool said = false, all = true;
+        for (const char* k : kWords) {
+            const QString was = word(w, k);
+            if (was.isEmpty()) continue;
+            if (word(v, k) != was) {
+                if (!namedAsMade(was)) all = false;
+                continue;
+            }
+            said = true;
+            if (!namedAsMade(was) && only([&](const QJsonValue& o) { return word(o, k) == was; })) return Moved::Yes;
+        }
+        if (!saysOtherwise(v, w) && onlyMoved(v, w)) return only([&](const QJsonValue& o) { return onlyMoved(o, w); }) ? Moved::Yes : Moved::Perhaps;
+        return said && all ? Moved::Perhaps : Moved::No;
+    }
+    // Whether `v` can be `w` with other words: it still has some wherever `w` had them.
+    static bool reworded(const QJsonValue& v, const QJsonValue& w) {
+        return std::none_of(std::begin(kWords), std::end(kWords), [&](const char* k) {
+            return word(v, k).isEmpty() && !word(w, k).isEmpty() && !namedAsMade(word(w, k));
+        });
     }
     // Whether `v` can be `w` edited: a marker or a keyframe at the same time still, or a marker with its name still.
     static bool sameOne(const QJsonValue& v, const QJsonValue& w) {
@@ -404,6 +470,76 @@ struct Merger {
         }
         return r;
     }
+    // Markers the client took out that the colourist's list, `r` so far, no longer has as they were. One the colourist
+    // moved is out as well, and said so. Where it cannot be told from a new one it stays, and that the client's removal
+    // may not have been kept is said: there is another at its time, it looks like others, or it was moved and has other
+    // words now.
+    template <typename Name>
+    void leaveOut(const std::vector<QJsonValue>& takenOut, const QJsonArray& b, const QJsonArray& l, const QJsonArray& t, QJsonArray& r, Name name) {
+        std::vector<QJsonValue> lost;  // the base's that the colourist's list no longer has
+        for (const QJsonValue& w : b)
+            if (!t.contains(w)) lost.push_back(w);
+        struct New {  // the colourist's own
+            QJsonValue v;
+            bool said = false;
+            std::vector<QJsonValue> of;  // those of `lost` that it may be
+        };
+        std::vector<New> news;
+        for (const QJsonValue& v : r) {
+            if (!isMarker(v) || b.contains(v) || l.contains(v)) continue;
+            New n;
+            n.v = v;
+            for (const QJsonValue& w : lost)
+                if (sameTime(v, w) || moved(v, w, b) != Moved::No) n.of.push_back(w);
+            news.push_back(std::move(n));
+        }
+        auto placeOf = [&](const New& n) {
+            qsizetype j = 0;
+            while (j + 1 < r.size() && r.at(j) != n.v) ++j;
+            return j;
+        };
+        auto unsure = [&](New& n) {
+            if (!std::exchange(n.said, true)) name(out.dropped, placeOf(n));
+        };
+        std::vector<QJsonValue> none;  // those the colourist's list shows nothing of
+        for (const QJsonValue& gone : takenOut) {
+            size_t best = news.size();
+            Moved how = Moved::No;
+            for (size_t j = 0; j < news.size(); ++j) {
+                const QJsonValue& v = news[j].v;
+                const Moved is = moved(v, gone, b);
+                if (is == Moved::No || is < how) continue;
+                // (one edited where it was is that one still)
+                if (std::any_of(news[j].of.begin(), news[j].of.end(), [&](const QJsonValue& w) { return w != gone && sameTime(v, w) && !another(v, w); })) continue;
+                if (best == news.size() || is > how || alike(v, gone) > alike(news[best].v, gone)) best = j;
+                how = is;
+            }
+            if (best == news.size()) {
+                none.push_back(gone);
+            } else if (how == Moved::Yes) {
+                const qsizetype j = placeOf(news[best]);
+                name(out.overridden, j);
+                r.removeAt(j);
+                news.erase(news.begin() + std::ptrdiff_t(best));
+                ++out.kept;
+            } else {
+                unsure(news[best]);
+            }
+        }
+        for (const QJsonValue& gone : none) {
+            auto its = [&](const New& n) { return std::all_of(n.of.begin(), n.of.end(), [&](const QJsonValue& w) { return w == gone; }); };
+            // (where both put another in its place, both show)
+            if (const auto at = std::find_if(news.begin(), news.end(), [&](const New& n) { return its(n) && sameTime(n.v, gone); }); at != news.end()) {
+                if (std::none_of(l.begin(), l.end(), [&](const QJsonValue& v) { return sameTime(v, gone); })) unsure(*at);
+                continue;
+            }
+            New* best = nullptr;  // (the nearest)
+            auto apart = [&](const New& n) { return std::abs(n.v.toObject().value("t").toDouble() - gone.toObject().value("t").toDouble()); };
+            for (New& n : news)
+                if (!n.said && its(n) && reworded(n.v, gone) && (!best || apart(n) < apart(*best))) best = &n;
+            if (best) unsure(*best);
+        }
+    }
     QJsonValue mergeArray(const QJsonArray& b, const QJsonArray& l, const QJsonArray& t) {
         if (hasIds(b) && hasIds(l) && hasIds(t)) return mergeById(b, l, t);
         if (b.size() == l.size() && l.size() == t.size() && samePlaces(b, l, t)) {
@@ -442,24 +578,36 @@ struct Merger {
         // One that the colourist changed too: the client's own (its edit is added below, or it took the item out) in
         // place of the colourist's, and said so, as for items with ids. Only the one at the same time still, and not one
         // that is as much another item of the base at that time: a name says nothing (many markers are named alike), and
-        // one taken for it by mistake would be gone from the client's project for good. One the colourist moved as well
-        // stays beside the client's.
+        // one taken for it by mistake would be gone from the client's project for good. Another marker that the colourist
+        // put in its place at that time stays, beside the client's, and so does the client's own, moved as well.
+        auto name = [&](std::vector<std::string>& list, qsizetype j) {
+            where.push_back(label(r.at(j), j));
+            list.push_back(path());
+            where.pop_back();
+        };
+        std::vector<QJsonValue> takenOut;  // markers the client's list has nothing of, and the colourist's not at their time
         for (const QJsonValue& gone : changed) {
+            if (!isItem(gone)) continue;
             qsizetype best = -1;
             for (qsizetype j = 0; j < r.size(); ++j) {
                 const QJsonValue v = r.at(j);
-                if (!isItem(v) || b.contains(v) || l.contains(v) || !sameTime(v, gone)) continue;
+                if (!isItem(v) || !sameTime(v, gone) || another(v, gone) || b.contains(v) || l.contains(v)) continue;
                 const int own = alike(v, gone);
                 if (std::any_of(b.begin(), b.end(), [&](const QJsonValue& w) { return w != gone && sameTime(v, w) && alike(v, w) >= own; })) continue;
                 if (best < 0 || alike(v, gone) > alike(r.at(best), gone)) best = j;
             }
-            if (best < 0) continue;
-            where.push_back(label(r.at(best), best));
-            out.overridden.push_back(path());
-            where.pop_back();
-            r.removeAt(best);
-            ++out.kept;
+            if (best >= 0) {
+                name(out.overridden, best);
+                r.removeAt(best);
+                ++out.kept;
+                continue;
+            }
+            bool edited = !isMarker(gone);
+            for (qsizetype i = 0; i < l.size() && !edited; ++i)
+                edited = added[size_t(i)] && (sameTime(l.at(i), gone) ? !another(l.at(i), gone) : moved(l.at(i), gone, b) != Moved::No);
+            if (!edited) takenOut.push_back(gone);
         }
+        if (!takenOut.empty()) leaveOut(takenOut, b, l, t, r, name);
         for (qsizetype i = 0; i < l.size(); ++i) {
             if (!added[size_t(i)]) continue;
             r.insert(after(r, l, i, [](const QJsonValue& a, const QJsonValue& c) { return a == c; }), l.at(i));

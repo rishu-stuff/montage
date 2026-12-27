@@ -646,6 +646,7 @@ edit::Result placeStems(Project& p, Sequence& s, Id clip, const std::vector<Id>&
         stem.takes.clear();
         stem.take = 0;
         stem.unrendered.clear();
+        edit::freshClipIds(p, stem);
         stem.audioAngle = -1;
         if (titles[i] == "Dialogue" || titles[i] == "Music" || titles[i] == "Effects") stem.role = titles[i];
         else if (titles[i].rfind("Speaker ", 0) == 0) stem.role = "Dialogue";

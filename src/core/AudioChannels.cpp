@@ -170,6 +170,7 @@ Result splitAudioChannels(Project& p, Sequence& s, Id clip, bool pairs) {
         if (track < 0) track = addTrack(p, s, TrackKind::Audio).index;
         Clip copy = base;
         copy.id = p.newId();
+        freshClipIds(p, copy);
         copy.linkGroup = group;
         copy.channels = groups[k];
         copy.name = name + " - " + channelsLabel(*m, groups[k]);
