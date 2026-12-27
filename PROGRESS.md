@@ -5687,4 +5687,15 @@ Fast on an ordinary computer: playback and export measured on four cores without
   - Test: test_render `exportScalerOnEveryCore` (the codes one core makes, in six formats, at three sizes).
 - [x] 4. Betas published as such **Done.**
   - The Package workflow marks a version with a hyphen (v0.1.0-beta.1) as a pre-release, with notes on how to open downloads that are not signed (`.github/beta-notes.md`).
-- [ ] 5. Next: large pages of memory for new frames, scrubbing, 4K and effects' own costs, large projects.
+- [x] 5. Large pages of memory for new frames, on Linux **Done.**
+  - A frame's buffers came in some 4,000 pieces of 4 KB, each fetched from the system as it was first written. Buffers of 4 MB and more now ask for 2 MB pages (`adviseLargePages`): about 500 fetches a frame. Playback at 1080p 28 to 24 ms a frame, export 52 to 48; at 4K 99 to 87, and 187 to 176.
+  - Test: test_render `largeFramesAskForLargePages`.
+- [x] 6. Scrubbing back 14 times as fast **Done.**
+  - Each step back decoded the way from the last key frame again. The frames just before the one shown are now kept as decoded (up to 32 going back, 6 after a jump, within 192 MB), so a step back in a file with a key frame every 10 seconds takes 32 ms on average, not 457; dragging back 7 frames at a time 154 ms, not 638 (1080p H.264; HEVC at 4K: 74 ms, not 637).
+  - On the way to a frame, pictures that no other is made from are passed over (`media/PacketUse.h`: H.264, HEVC and MPEG-2, by what the stream itself says; anything unusual is decoded), and a jump forward reads on when the last key frame lies behind: jumps take a third less time.
+  - Where packets are lost or damaged, or the stream asks for film grain, every picture is decoded, as before. The frames kept are given back after a while unused, and all files' together stay within 512 MB.
+  - Tests: test_footage `framesOnTheWayPassedOver` (14 kinds of file dragged through in seven ways, each frame to the bit the one shown when it is played through), `picturesOthersAreMadeFrom`, `trimmedByItsEditList`, `backFromWhereItCannotBeRead`, `nothingPassedOverWherePacketsAreLost`.
+- [x] 7. MPEG streams (.ts, .mts, .mpg) start on their first picture **Done.**
+  - With B pictures, the first group of frames (often a second or two) showed the second key frame: these files are searched by the time packets are decoded, which put the start after the first picture. The start is now the file's own beginning.
+  - Test: the same, for transport and program streams.
+- [ ] 8. Next: 4K and effects' own costs, large projects, start-up.
