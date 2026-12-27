@@ -14,12 +14,25 @@ struct AVFrame;  // (FFmpeg's)
 
 namespace montage {
 
+// Asks the system to back a large new buffer with large pages of memory (Linux
+// gives them only where asked): a frame is then handed over in a few pieces
+// rather than in thousands. It changes nothing about the buffer's contents, and
+// where the system has none to give, nothing happens.
+void adviseLargePages(void* p, size_t bytes) noexcept;
+// (from this size a buffer holds a whole 2 MB page wherever it starts)
+inline constexpr size_t kLargePagesFrom = size_t(4) << 20;
+
 // A vector allocator that leaves elements uninitialised when sized without a
 // value: frame buffers are tens of megabytes and are written in full, so
 // zero-filling them first only costs memory bandwidth.
 template <class T>
 struct NoInitAllocator : std::allocator<T> {
     using std::allocator<T>::allocator;
+    T* allocate(size_t n) {
+        T* p = std::allocator<T>::allocate(n);
+        if (n >= kLargePagesFrom / sizeof(T)) adviseLargePages(p, n * sizeof(T));
+        return p;
+    }
     template <class U>
     struct rebind {
         using other = NoInitAllocator<U>;

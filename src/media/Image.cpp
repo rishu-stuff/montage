@@ -7,6 +7,8 @@
 #include <QtCore/qfloat16.h>
 
 #include <algorithm>
+#include <cerrno>
+#include <cstdint>
 #include <cmath>
 #include <tuple>
 #include <type_traits>
@@ -17,6 +19,9 @@
 #include <thread>
 #ifdef __GLIBC__
 #include <malloc.h>
+#endif
+#ifdef __linux__
+#include <sys/mman.h>
 #endif
 
 namespace montage {
@@ -33,6 +38,22 @@ const bool kHeapTuned = [] {
     return true;
 }();
 }  // namespace
+
+void adviseLargePages(void* p, size_t bytes) noexcept {
+#if defined(__linux__) && defined(MADV_HUGEPAGE)
+    // Only whole large pages inside the buffer: its neighbours are not ours.
+    constexpr uintptr_t kPage = uintptr_t(2) << 20;
+    const uintptr_t from = (reinterpret_cast<uintptr_t>(p) + kPage - 1) & ~(kPage - 1);
+    const uintptr_t to = (reinterpret_cast<uintptr_t>(p) + bytes) & ~(kPage - 1);
+    if (to <= from) return;
+    const int before = errno;  // (a refusal is no error of the caller's)
+    madvise(reinterpret_cast<void*>(from), to - from, MADV_HUGEPAGE);
+    errno = before;
+#else
+    (void)p;
+    (void)bytes;
+#endif
+}
 
 void Image::fill(float r, float g, float b, float a) {
     const float c[4] = {r * a, g * a, b * a, a};

@@ -41789,6 +41789,32 @@ private slots:
         QVERIFY(std::all_of(big.px.begin(), big.px.end(), [](float v) { return v == 0; }));
     }
 
+    // A large new buffer asks the system for large pages (Linux), and holds what is put in it as any other.
+    void largeFramesAskForLargePages() {
+        Image img(1920, 1080);
+        img.fill(0.25f, 0.5f, 0.75f, 1);
+        for (int y : {0, 1, 539, 1079}) QCOMPARE(img.at(1919, y)[2], 0.75f);
+        const Image small(64, 64);
+        QCOMPARE(small.at(63, 63)[3], 0.0f);
+#ifdef Q_OS_LINUX
+        QFile maps("/proc/self/smaps");
+        if (!QFile::exists("/sys/kernel/mm/transparent_hugepage/enabled") || !maps.open(QIODevice::ReadOnly)) QSKIP("This system has no large pages");
+        const quint64 middle = quint64(reinterpret_cast<quintptr>(img.at(960, 540)));
+        bool here = false, told = false, asked = false;
+        for (const QByteArray& line : maps.readAll().split('\n')) {
+            const QList<QByteArray> range = line.left(line.indexOf(' ')).split('-');
+            bool from = false, to = false;
+            if (range.size() == 2) {
+                const quint64 a = range[0].toULongLong(&from, 16), b = range[1].toULongLong(&to, 16);
+                if (from && to) here = middle >= a && middle < b;
+            }
+            if (here && line.startsWith("VmFlags:")) told = true, asked = line.contains(" hg");
+        }
+        if (!told) QSKIP("This system does not say");
+        QVERIFY(asked);
+#endif
+    }
+
     void everyRowIsGivenOnce() {
         // Whatever the height, each row goes to one band, bands of at least 16 rows unless the picture has fewer; and
         // a call from inside a band does its own rows there.
