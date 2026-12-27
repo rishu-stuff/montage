@@ -8162,7 +8162,7 @@
     </message>
     <message>
         <source>The template was not saved: %1</source>
-        <translation type="unfinished">模板保存失败：%1</translation>
+        <translation type="unfinished">模板未保存：%1</translation>
     </message>
     <message numerus="yes">
         <source>Saved &quot;%1&quot; with %n field(s)</source>
@@ -8662,7 +8662,7 @@ Download it now?</source>
     </message>
     <message>
         <source>Separating stems uses Spleeter (Deezer Research, MIT), which runs on this computer.</source>
-        <translation type="unfinished">音轨分离使用本机运行的 Spleeter（Deezer Research，MIT）。</translation>
+        <translation type="unfinished">分离音轨使用 Spleeter（Deezer Research，MIT），在这台计算机上运行。</translation>
     </message>
     <message>
         <source>Separate Stems</source>
@@ -8674,11 +8674,11 @@ Download it now?</source>
     </message>
     <message>
         <source>The stems could not be read: %1</source>
-        <translation type="unfinished">无法读取分离音轨：%1</translation>
+        <translation type="unfinished">无法读取分轨：%1</translation>
     </message>
     <message>
         <source>The stems could not be placed</source>
-        <translation type="unfinished">无法放置分离音轨</translation>
+        <translation type="unfinished">无法放置分轨</translation>
     </message>
     <message numerus="yes">
         <source>Separated %n clip(s) into %1 stems each</source>
@@ -8960,7 +8960,7 @@ Download it now?</source>
     </message>
     <message>
         <source>Separation is into 2, 3, 4 or 5 stems or two speakers</source>
-        <translation type="unfinished">分离为2、3、4或5根或2个扬声器</translation>
+        <translation type="unfinished">可分离为 2、3、4 或 5 个分轨，或两位说话人</translation>
     </message>
     <message>
         <source>Separating dialogue, music and effects uses Bandit v2 (Watcharasupat, Wu and Orife; the model is licensed CC BY-SA 4.0), which runs on this computer.</source>
@@ -8968,7 +8968,7 @@ Download it now?</source>
     </message>
     <message>
         <source>Separating speakers uses Conv-TasNet (Luo and Mesgarani) as trained by Joris Cosentino on LibriSpeech&apos;s voices (the model is licensed CC BY-SA 4.0), which runs on this computer.</source>
-        <translation type="unfinished">分离者使用Conv-TasNet(Luo和Mesgarani)。</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
         <source>Separated %n clip(s) into two speakers each</source>
@@ -9032,11 +9032,11 @@ Download it now?</source>
     </message>
     <message>
         <source>Downloading the %1: %2</source>
-        <translation type="unfinished">下载 # %1 : %2</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Downloading the %1 speech model: %2</source>
-        <translation type="unfinished">下载 # %1 语音模式: # %2</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The speech model %1 was not found</source>
@@ -9648,7 +9648,7 @@ Download it now?</source>
     </message>
     <message>
         <source>The project is open read-only</source>
-        <translation type="unfinished">工程只打开只读</translation>
+        <translation type="unfinished">项目以只读方式打开</translation>
     </message>
     <message>
         <source>No approved step is left to carry out</source>
@@ -10636,7 +10636,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Replaces the captions in &quot;%1&quot;.</source>
-        <translation type="unfinished">将替换“%1”中的字幕。</translation>
+        <translation type="unfinished">替换“%1”中的字幕。</translation>
     </message>
     <message>
         <source>Sounds are recognised by CLAP (LAION, Apache-2.0), which runs on this computer. Without it the captions describe no sounds.</source>
@@ -11132,7 +11132,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Translate Transcript</source>
-        <translation type="unfinished">翻译条纹</translation>
+        <translation type="unfinished">翻译文稿</translation>
     </message>
 </context>
 <context>
@@ -11567,11 +11567,11 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>The live package&apos;s captions are auto, always or none</source>
-        <translation type="unfinished">实时流媒体包字幕模式应为 auto、always 或 none</translation>
+        <translation type="unfinished">实时流媒体包的字幕模式为 auto、always 或 none</translation>
     </message>
     <message>
         <source>The live package&apos;s window is 3 to 100, its segments cmaf or ts, its sound aac, libopus, ac3, eac3 or none</source>
-        <translation type="unfinished">实时包窗口为 3 至 100；分段为 cmaf 或 ts；音频为 aac、libopus、ac3、eac3 或 none</translation>
+        <translation type="unfinished">实时流媒体包的窗口为 3 至 100，分段为 cmaf 或 ts，音频为 aac、libopus、ac3、eac3 或 none</translation>
     </message>
     <message>
         <source>Low latency needs CMAF segments (its parts are CMAF chunks)</source>
@@ -11606,7 +11606,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     <message numerus="yes">
         <source>Live package ended: %n segment(s)</source>
         <translation type="unfinished">
-            <numerusform>实时打包结束：%n 个分段</numerusform>
+            <numerusform>实时流媒体包已结束：%n 个分段</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -11867,11 +11867,11 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Label: %1</source>
-        <translation type="unfinished">标签 : # %1</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Group: %1</source>
-        <translation type="unfinished">组 : # %1</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>A clip moves along its own track: drop it before a clip on the same track</source>
@@ -12558,7 +12558,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Mark each cue not yet marked as vocal or instrumental, from how much of it the vocal stem holds</source>
-        <translation type="unfinished">根据人声分轨所占比例，将未分类条目标为声乐或器乐</translation>
+        <translation type="unfinished">按人声分轨中的含量，将每段尚未标记的音乐标记为人声或器乐</translation>
     </message>
     <message>
         <source>Export…</source>
@@ -12640,7 +12640,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Suggest Vocal needs the music stem model (Separate Stems downloads it)</source>
-        <translation type="unfinished">声乐分类需要音乐分轨模型，可通过“分离音轨”下载</translation>
+        <translation type="unfinished">建议人声需要音乐分轨模型（“分离音轨”会下载它）</translation>
     </message>
     <message>
         <source>Every cue is marked vocal or instrumental</source>
@@ -13275,7 +13275,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     <name>montage::EditorState</name>
     <message>
         <source>This project is open read-only (File › Edit Project to make changes)</source>
-        <translation type="unfinished">此项目以只读方式打开（通过“文件 › 编辑项目”可修改）</translation>
+        <translation type="unfinished">此项目以只读方式打开（要更改，请选择“文件 › 编辑项目”）</translation>
     </message>
     <message>
         <source>Read-only: %1 is editing this project</source>
@@ -13427,7 +13427,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>The project is open read-only: use Edit Project, or Save As to keep a copy of your own</source>
-        <translation type="unfinished">项目为只读：请使用“编辑项目”，或“另存为”保留个人副本</translation>
+        <translation type="unfinished">项目以只读方式打开：请使用“编辑项目”，或用“另存为”保留自己的副本</translation>
     </message>
     <message>
         <source>%1 is editing this project: Save As to keep a copy of your own</source>
@@ -13447,7 +13447,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Your changes here are not saved: Save As to keep them, or discard them to edit the saved project</source>
-        <translation type="unfinished">修改尚未保存，请另存为保留，或放弃修改并编辑已保存项目</translation>
+        <translation type="unfinished">你在此处的更改尚未保存：用“另存为”保留它们，或放弃它们以编辑已保存的项目</translation>
     </message>
     <message>
         <source>The project&apos;s folder cannot be written to</source>
@@ -13463,7 +13463,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>%1 took over this project: it is read-only now (Save As keeps your changes)</source>
-        <translation type="unfinished">%1 已接管项目，现为只读（另存为可保留修改）</translation>
+        <translation type="unfinished">%1 已接管此项目：它现在为只读（“另存为”可保留你的更改）</translation>
     </message>
     <message>
         <source>%1 was saved by %2: showing the latest</source>
@@ -13475,7 +13475,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>%1 is free to edit: File › Edit Project</source>
-        <translation type="unfinished">%1 可编辑：文件 › 编辑项目</translation>
+        <translation type="unfinished">%1 现在可以编辑：文件 › 编辑项目</translation>
     </message>
     <message>
         <source>New VFX versions: %1</source>
@@ -13501,7 +13501,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Opened read-only: a newer version of Montage saved this project, and saving it here would lose what this version does not know (%1). Save As keeps a copy without it.</source>
-        <translation type="unfinished">仅打开读取: 更新版本的 Montage 保存了此工程, 保存到这里会丢失这个版本不知道的东西 。%1保存为保存副本 。</translation>
+        <translation type="unfinished">已以只读方式打开：此项目由较新版本的 Montage 保存，在此保存会丢失此版本不认识的内容（%1）。“另存为”可保留一份不含这些内容的副本。</translation>
     </message>
     <message>
         <source>Sequence settings changed to match %1, its colour space to %2</source>
@@ -13509,7 +13509,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>A newer version of Montage saved %1. What this version does not know of it is left out%2</source>
-        <translation type="unfinished">更新版本的 Montage 保存 %1。这个版本不知道的是什么被忽略了%2</translation>
+        <translation type="unfinished">%1 由较新版本的 Montage 保存。此版本不认识的内容已略去%2</translation>
     </message>
     <message numerus="yes">
         <source>%1 and %n more</source>
@@ -13524,6 +13524,10 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     <message>
         <source>Heard as this project had them, their sound end to end and not at the times their files give: %1. Interpret Footage changes it.</source>
         <translation type="unfinished">听来他们有, 他们的声音结束, 而不是在他们的文件提供的时候: %1。解释性脚注会改变它。</translation>
+    </message>
+    <message>
+        <source>%1 is still being saved</source>
+        <translation type="unfinished">%1 仍在保存</translation>
     </message>
 </context>
 <context>
@@ -14312,7 +14316,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>MXF as broadcasters&apos; ingest checks it: RDD 9 for MPEG-2 HD 4:2:2, or AMWA AS-11 with its programme metadata and parts (from markers named Part 1, Part 2... with a duration)</source>
-        <translation type="unfinished">符合广播入库要求的 MXF：MPEG-2 HD 4:2:2 使用 RDD 9；AMWA AS-11 携带节目元数据与分段，分段来自带时长且命名为 Part 1、Part 2 等的标记</translation>
+        <translation type="unfinished">符合广播收录检查要求的 MXF：MPEG-2 HD 4:2:2 使用 RDD 9；AMWA AS-11 携带节目元数据与分段（来自名为 Part 1、Part 2……且带时长的标记）</translation>
     </message>
     <message>
         <source>AS-11 Metadata...</source>
@@ -14336,7 +14340,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>The caption track as OP-47 teletext subtitles in the ancillary data track, as UK, European and Australian broadcasters take them</source>
-        <translation type="unfinished">将字幕作为 OP-47 图文电视字幕写入辅助数据轨道，用于英国、欧洲及澳大利亚广播交付</translation>
+        <translation type="unfinished">将字幕轨道作为 OP-47 图文电视字幕写入辅助数据轨道，符合英国、欧洲及澳大利亚广播机构的要求</translation>
     </message>
     <message>
         <source>Ancillary data:</source>
@@ -14438,7 +14442,7 @@ HDR 输出使用 10 位并写入色彩标记；PQ 携带 HDR10 元数据。</tra
     </message>
     <message>
         <source>Packed exports say how their eyes are packed (MP4 st3d, Matroska StereoMode; MOV keeps none), so 3D players, headsets and YouTube show them in depth</source>
-        <translation type="unfinished">为封装的立体视频写入双眼排列信息（MP4 st3d、Matroska StereoMode；MOV 不保留），供 3D 播放器、头显和 YouTube 正确显示</translation>
+        <translation type="unfinished">合并双眼画面的导出文件会写明排列方式（MP4 st3d、Matroska StereoMode；MOV 不保留），供 3D 播放器、头显和 YouTube 立体显示</translation>
     </message>
     <message>
         <source>Stereo 3D:</source>
@@ -14518,7 +14522,7 @@ HDR 输出使用 10 位并写入色彩标记；PQ 携带 HDR10 元数据。</tra
     </message>
     <message>
         <source>Writes name.loudness.pdf and name.loudness.csv beside the file: integrated and dialogue loudness, loudness range, true peak, Leq(M), the readings every 100 ms and every stretch over a limit</source>
-        <translation type="unfinished">在导出文件旁写入 name.loudness.pdf 和 .csv：包括综合响度、对白响度、响度范围、真峰值、Leq(M)、每 100 ms 读数及超限区段</translation>
+        <translation type="unfinished">在导出文件旁写入 name.loudness.pdf 和 name.loudness.csv：包括综合响度、对白响度、响度范围、真峰值、Leq(M)、每 100 ms 读数及超限区段</translation>
     </message>
     <message>
         <source>Loudness report:</source>
@@ -14553,12 +14557,12 @@ HDR 输出使用 10 位并写入色彩标记；PQ 携带 HDR10 元数据。</tra
     <message>
         <source>Stems for delivery: each track&apos;s, bus&apos;s or role&apos;s part of the mix, exactly as it plays in it,
 written beside the export as &quot;&lt;name&gt; - &lt;track&gt;.wav&quot;. Together they add up to the mix.</source>
-        <translation type="unfinished">交付分轨：各轨道、总线或角色在最终混音中的实际成分，
-在导出文件旁写为“&lt;name&gt; - &lt;track&gt;.wav”，叠加后可重建混音。</translation>
+        <translation type="unfinished">交付用分轨：每条轨道、总线或角色在混音中的部分，与混音中播放的完全一致，
+写在导出文件旁，名为“&lt;name&gt; - &lt;track&gt;.wav”。它们相加即为混音。</translation>
     </message>
     <message>
         <source>Stems:</source>
-        <translation type="unfinished">分轨输出：</translation>
+        <translation type="unfinished">分轨：</translation>
     </message>
     <message>
         <source>Top left</source>
@@ -15220,7 +15224,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Parts of the picture given more of the bits than the rest, each frame&apos;s passed to the encoder: H.264, HEVC and VP9 (VP9 then codes in its real-time mode)</source>
-        <translation type="unfinished">图片中给出的比其他多的部分, 每一个框架都传递到编码器上 : H264, HEVC 和 VP9 (VP9 以其实时模式)</translation>
+        <translation type="unfinished">画面中分配到更多码率的区域，逐帧传给编码器：H.264、HEVC 和 VP9（此时 VP9 以实时模式编码）</translation>
     </message>
     <message>
         <source>Faces</source>
@@ -15248,7 +15252,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>How much finer than the rest: at 100 %, a fifth of the encoder&apos;s quantiser range</source>
-        <translation type="unfinished">与其它的相比, 如何比: 在 100 ° , 编码器的量化标准范围 的五分之一</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Exact Y′CbCr conversion (slower)</source>
@@ -15261,7 +15265,7 @@ rather than by the scaler&apos;s faster fixed-point arithmetic (planar Y′CbCr 
     </message>
     <message>
         <source>A signed record in the file of who made it, with what, and each AI model that generated or changed it, with the credentials its sources carried; checked at contentcredentials.org/verify.</source>
-        <translation type="unfinished">由谁制作的有签名的记录,以及产生或改变该记录的每一个AI型号,并随附其来源的证书;在内容证明文件.org/verify中检查。</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 interlaced, 2:3:3:2 pulldown</source>
@@ -15341,11 +15345,11 @@ rather than by the scaler&apos;s faster fixed-point arithmetic (planar Y′CbCr 
     </message>
     <message>
         <source>For the web, a phone or a television: H.264 in good quality, tone mapped to Rec.709</source>
-        <translation type="unfinished">网络、电话或电视:H.264质量良好,音调映射到Rec.709</translation>
+        <translation type="unfinished">用于网络、手机或电视：高质量 H.264，色调映射到 Rec.709</translation>
     </message>
     <message>
         <source>For the web, a phone or a television: H.264 in good quality</source>
-        <translation type="unfinished">网络、电话或电视:H264质量良好</translation>
+        <translation type="unfinished">用于网络、手机或电视：高质量 H.264</translation>
     </message>
     <message>
         <source>Share it, smaller (H.265, about half the size)</source>
@@ -15421,7 +15425,7 @@ rather than by the scaler&apos;s faster fixed-point arithmetic (planar Y′CbCr 
     </message>
     <message>
         <source>, and its stems</source>
-        <translation type="unfinished">, 和它的根发</translation>
+        <translation type="unfinished">，及其分轨</translation>
     </message>
     <message>
         <source>There is no room for it there: %1 is free.</source>
@@ -16370,11 +16374,11 @@ Projects it was inserted into play its pictures from there, so they would need r
     </message>
     <message>
         <source>A newer version of Montage saved this template: update Montage to use it.</source>
-        <translation type="unfinished">更新版本的 Montage 保存了这个模板: 更新 Montage 来使用它 。</translation>
+        <translation type="unfinished">此模板由较新版本的 Montage 保存：请更新 Montage 后使用。</translation>
     </message>
     <message>
         <source>%1  (a newer version of Montage&apos;s)</source>
-        <translation type="unfinished">%1  (Montage的新版本)</translation>
+        <translation type="unfinished">%1（来自较新版本的 Montage）</translation>
     </message>
 </context>
 <context>
@@ -18133,7 +18137,7 @@ Drag the corners onto it in the Program monitor first; the clip beneath this one
     </message>
     <message>
         <source>%1. To draw it, install Chrome, Chromium or Edge (or set MONTAGE_CHROMIUM)</source>
-        <translation type="unfinished">%1。绘制需要 Chrome、Chromium 或 Edge，或通过 MONTAGE_CHROMIUM 指定浏览器</translation>
+        <translation type="unfinished">%1。要绘制它，请安装 Chrome、Chromium 或 Edge（或设置 MONTAGE_CHROMIUM）</translation>
     </message>
     <message>
         <source>%1 cannot be drawn: %2</source>
@@ -18459,7 +18463,7 @@ Drag the corners onto it in the Program monitor first; the clip beneath this one
     </message>
     <message>
         <source>Draw a path with the pen as a Bézier mask on one of this layer&apos;s effects first</source>
-        <translation type="unfinished">请先在此图层某个效果上用钢笔绘制贝塞尔遮罩路径</translation>
+        <translation type="unfinished">请先用钢笔在此图层的某个效果上绘制路径，作为贝塞尔遮罩</translation>
     </message>
     <message>
         <source>Writing ST maps...</source>
@@ -18607,12 +18611,13 @@ Drag the corners onto it in the Program monitor first; the clip beneath this one
     </message>
     <message>
         <source>Track the surface the patch is on backwards from the playhead</source>
-        <translation type="unfinished">跟踪表面 补丁从玩头向后</translation>
+        <translation type="unfinished">从播放头反向跟踪补丁所在的表面</translation>
     </message>
     <message>
         <source>Track the surface the patch is on from the playhead on, so the patch keeps to it in perspective.
 Draw the mask on this frame first; the surface round it is tracked, and its corners can then be dragged in the Program monitor and tracked again.</source>
-        <translation type="unfinished">跟踪从播放头头开始的补丁的表面, 以便补丁能够保持角度。 将面具先放在这个框架上; 将表面在它的周围被跟踪, 然后可以在程序监视器中拖动, 并再次跟踪 。</translation>
+        <translation type="unfinished">从播放头起跟踪补丁所在的表面，使补丁按透视贴合其上。
+请先在此帧上绘制遮罩；程序会跟踪其周围的表面，之后可在节目监视器中拖动四角并重新跟踪。</translation>
     </message>
     <message>
         <source>Dash Pattern</source>
@@ -18676,7 +18681,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>Analyze a clip with camera motion data first (GoPro, Sony, DJI, Insta360, Canon or Blackmagic RAW files, a CAMM track, or a .gcsv log beside the clip)</source>
-        <translation type="unfinished">分析一个带相机动作数据的剪辑( GoPro, Sony, DJI, Insta360, Canon 或 Blackmagic RAW 文件, CAMM 跟踪, 或 片段旁边的 . gcsv 日志)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Linear</source>
@@ -18879,7 +18884,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>Expanded, BT.2446 Method A (SDR white at 1000 nits)</source>
-        <translation type="unfinished">扩展，BT.2446 方法 A（SDR 白约 1000 尼特）</translation>
+        <translation type="unfinished">扩展，BT.2446 方法 A（SDR 白为 1000 尼特）</translation>
     </message>
     <message>
         <source>Expanded, BT.2446 Method C (SDR white at about 330 nits)</source>
@@ -19276,7 +19281,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>No keyframes on %1 yet. Animate a parameter with the stopwatch beside it in the Inspector, or drag its line on the timeline.</source>
-        <translation type="unfinished">还没有在 { %1 上设置键盘。 将一个参数与在检查员中旁边的秒表相连接, 或者在时间线上拖动它 。</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -19638,7 +19643,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>&lt;h3&gt;Montage %1&lt;/h3&gt;&lt;p&gt;Montage is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.&lt;/p&gt;&lt;p&gt;Montage is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License (the next tab) for more details.&lt;/p&gt;&lt;p&gt;Its source code is at &lt;a href=&quot;https://github.com/simon-lowes/montage&quot;&gt;github.com/simon-lowes/montage&lt;/a&gt;, and the source for each release, including every library its packages bundle, is attached to the release.&lt;/p&gt;&lt;p&gt;This copy runs with FFmpeg %2 (%3) and Qt %4 (LGPL-3.0).&lt;/p&gt;&lt;p&gt;This product includes Gain Map technology under license by Adobe.&lt;/p&gt;</source>
-        <translation type="unfinished">&lt;h3&gt;Montage %1&lt;/h3&gt;&lt;p&gt;Montage 是自由软件，可按自由软件基金会发布的 GNU 通用公共许可证第 3 版或您选择的更新版本再分发和修改。&lt;/p&gt;&lt;p&gt;本软件按现状提供，不作任何担保，包括适销性或特定用途适用性的默示担保。详情见下一标签页的 GNU 通用公共许可证。&lt;/p&gt;&lt;p&gt;源代码位于 &lt;a href=&quot;https://github.com/simon-lowes/montage&quot;&gt;github.com/simon-lowes/montage&lt;/a&gt;，各发行版及捆绑库源码随发行版提供。&lt;/p&gt;&lt;p&gt;此副本使用 FFmpeg %2（%3）及 Qt %4（LGPL-3.0）。&lt;/p&gt;&lt;p&gt;本产品包含经 Adobe 授权的 Gain Map 技术。&lt;/p&gt;</translation>
+        <translation type="unfinished">&lt;h3&gt;Montage %1&lt;/h3&gt;&lt;p&gt;Montage 是自由软件：你可以依据自由软件基金会（Free Software Foundation）发布的 GNU 通用公共许可证（GNU General Public License）第 3 版或（由你选择）任何更高版本的条款，重新分发和/或修改 Montage。&lt;/p&gt;&lt;p&gt;发布 Montage 是希望它能有用，但不提供任何担保；甚至不包含对适销性或特定用途适用性的默示担保。详情请参阅 GNU 通用公共许可证（下一个选项卡）。&lt;/p&gt;&lt;p&gt;源代码位于 &lt;a href=&quot;https://github.com/simon-lowes/montage&quot;&gt;github.com/simon-lowes/montage&lt;/a&gt;，每个发布版本的源代码（包括其软件包中的所有库）均随该版本附上。&lt;/p&gt;&lt;p&gt;此副本使用 FFmpeg %2（%3）和 Qt %4（LGPL-3.0）运行。&lt;/p&gt;&lt;p&gt;本产品包含经 Adobe 许可的 Gain Map 技术。&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Montage</source>
@@ -19832,7 +19837,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>; revision %1</source>
-        <translation type="unfinished">; 修订版 # %1</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Revise Script</source>
@@ -19844,7 +19849,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>Revision %1: changes from now on are marked with it</source>
-        <translation type="unfinished">版本 # %1 : 从现在开始的更改被标记为它</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Clear Script Note</source>
@@ -20853,7 +20858,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>Select the audio clips to separate into stems</source>
-        <translation type="unfinished">请选择要分离的音频片段</translation>
+        <translation type="unfinished">选择要分离为分轨的音频片段</translation>
     </message>
     <message>
         <source>S&amp;pectral Repair…</source>
@@ -21829,7 +21834,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>Draw each audio clip&apos;s waveform to the full height from its own loudest point (quiet sound becomes readable; the clip&apos;s level no longer scales it)</source>
-        <translation type="unfinished">按各片段自身峰值将波形显示为满高度，便于查看较小声音；显示幅度不再随片段电平缩放</translation>
+        <translation type="unfinished">按各音频片段自身的最大音量将波形绘制为满高度（较小的声音也清晰可见；片段电平不再影响其高度）</translation>
     </message>
     <message>
         <source>Show &amp;Duplicate Frame Markers</source>
@@ -22253,7 +22258,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>MONTAGE_INFERENCE=%1 is set: models run as it says</source>
-        <translation type="unfinished">已设置 MONTAGE_INFERENCE=%1：模型按此设置运行</translation>
+        <translation type="unfinished">已设置 MONTAGE_INFERENCE=%1：模型按其指定方式运行</translation>
     </message>
     <message>
         <source>Devices…</source>
@@ -22265,7 +22270,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>MONTAGE_INFERENCE=%1 is set: models run as it says, whatever is chosen here.</source>
-        <translation type="unfinished">已设置 MONTAGE_INFERENCE=%1：模型始终按其指定方式运行，不受此处选择影响。</translation>
+        <translation type="unfinished">已设置 MONTAGE_INFERENCE=%1：无论此处选择什么，模型都按其指定方式运行。</translation>
     </message>
     <message numerus="yes">
         <source>%n model(s) went to the processor because the device would not take or run them: %1</source>
@@ -22453,7 +22458,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>Your changes to this project are not saved, and %1 is editing it now. Save them as a copy?</source>
-        <translation type="unfinished">您的修改尚未保存，且 %1 正在编辑此项目。是否另存为副本？</translation>
+        <translation type="unfinished">你对此项目的更改尚未保存，而 %1 正在编辑它。要将更改另存为副本吗？</translation>
     </message>
     <message>
         <source>someone else</source>
@@ -22461,7 +22466,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>The project has unsaved changes. Save them?</source>
-        <translation type="unfinished">项目有未保存的修改。是否保存？</translation>
+        <translation type="unfinished">项目有未保存的更改。要保存吗？</translation>
     </message>
     <message>
         <source>Open Project</source>
@@ -22485,7 +22490,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
 Open it read-only? You can watch, play and export it; it follows their saves, and once they close it File › Edit Project lets you edit it.</source>
         <translation type="unfinished">%1 正在编辑“%2”（自 %3 起）。
 
-是否以只读方式打开？您可查看、播放及导出，并随对方保存更新。对方关闭项目后，可通过“文件 › 编辑项目”取得编辑权限。</translation>
+要以只读方式打开吗？你可以观看、播放和导出；它会随对方的保存更新，对方关闭后可用“文件 › 编辑项目”进行编辑。</translation>
     </message>
     <message>
         <source>Open Read-Only</source>
@@ -22499,9 +22504,9 @@ Open it read-only? You can watch, play and export it; it follows their saves, an
         <source>“%2” was left open by %1, who has not been heard from since %3 (Montage closed unexpectedly, or the computer went to sleep).
 
 Take it over and edit it?</source>
-        <translation type="unfinished">%1 打开的“%2”尚未关闭，自 %3 起未收到其状态更新（可能是 Montage 异常退出或电脑休眠）。
+        <translation type="unfinished">“%2”由 %1 打开后未关闭，自 %3 起再无响应（Montage 意外退出，或该计算机已进入睡眠）。
 
-是否接管并编辑？</translation>
+要接管并编辑它吗？</translation>
     </message>
     <message>
         <source>Take Over</source>
@@ -22539,7 +22544,7 @@ Take it over and edit it?</source>
     </message>
     <message>
         <source>Your changes here are not saved. Discard them and edit the project as it was last saved? (Save As keeps them as a copy instead.)</source>
-        <translation type="unfinished">当前修改尚未保存。是否放弃修改并编辑上次保存的版本？（“另存为”可将修改保留到副本。）</translation>
+        <translation type="unfinished">你在此处的更改尚未保存。要放弃它们并编辑上次保存的项目吗？（“另存为”可将它们保留为副本。）</translation>
     </message>
     <message>
         <source>New Project in Production</source>
@@ -23361,7 +23366,7 @@ Take it over and edit it?</source>
     </message>
     <message>
         <source>AI agents can now edit this project (montage-cli mcp --live, or %1)</source>
-        <translation type="unfinished">AI 智能体现可编辑此项目（montage-cli mcp --live 或 %1）</translation>
+        <translation type="unfinished">AI 代理现在可以编辑此项目（montage-cli mcp --live，或 %1）</translation>
     </message>
     <message>
         <source>Agent Link</source>
@@ -24402,7 +24407,7 @@ Take it over and edit it?</source>
     <message numerus="yes">
         <source>Immersive master %1 written: a %2 bed and %n object(s)</source>
         <translation type="unfinished">
-            <numerusform>已写入沉浸声母版 %1：%2 声床和 %n 个对象</numerusform>
+            <numerusform>已写入沉浸声母版 %1：%2 声道床和 %n 个对象</numerusform>
         </translation>
     </message>
     <message>
@@ -24413,7 +24418,7 @@ Take it over and edit it?</source>
         <source>%1 is mixed in stereo. Set an immersive layout (Sequence Settings) and mark tracks as audio objects (right-click their panners) to make an immersive master.
 
 Export the stereo bed anyway?</source>
-        <translation type="unfinished">%1 当前为立体声混音。请在序列设置中选择沉浸式布局，并右键声像器将轨道设为音频对象。
+        <translation type="unfinished">%1 当前为立体声混音。请在序列设置中选择沉浸式布局，并右键点击声像器将轨道设为音频对象，以制作沉浸声母版。
 
 仍要导出立体声声道床？</translation>
     </message>
@@ -24673,11 +24678,11 @@ Export the stereo bed anyway?</source>
     </message>
     <message>
         <source>Immersive sound (IAB): the programme&apos;s beds and objects</source>
-        <translation type="unfinished">沉浸式音频（IAB）：节目的声道床与音频对象</translation>
+        <translation type="unfinished">沉浸式音频（IAB）：节目的声道床与对象</translation>
     </message>
     <message>
         <source>An ambisonic mix has no beds or objects</source>
-        <translation type="unfinished">Ambisonics 混音不含声道床或音频对象</translation>
+        <translation type="unfinished">Ambisonics 混音不含声道床或对象</translation>
     </message>
     <message>
         <source>An IAB sequence (SMPTE ST 2067-201) beside the main sound, in the package&apos;s language</source>
@@ -24849,11 +24854,11 @@ Export the stereo bed anyway?</source>
     </message>
     <message>
         <source>Immersive sound (IAB) beside the 5.1 or 7.1: the mix&apos;s beds and objects</source>
-        <translation type="unfinished">在 5.1 / 7.1 音频旁加入沉浸式音频（IAB）：混音的声道床与对象</translation>
+        <translation type="unfinished">在 5.1 或 7.1 音频旁加入沉浸式音频（IAB）：混音的声道床与对象</translation>
     </message>
     <message>
         <source>An IAB track for immersive cinemas (SMPTE ST 429-18); the 5.1 or 7.1 then carries the sync signal it plays to</source>
-        <translation type="unfinished">影院沉浸式 IAB 轨道（SMPTE ST 429-18）；5.1 / 7.1 音频将携带其同步信号</translation>
+        <translation type="unfinished">用于沉浸式影院的 IAB 轨道（SMPTE ST 429-18）；此时 5.1 或 7.1 音频携带其播放所依据的同步信号</translation>
     </message>
     <message>
         <source>As the sequence (%1 fps)</source>
@@ -24967,7 +24972,7 @@ Export the stereo bed anyway?</source>
     </message>
     <message>
         <source>A surface in Mackie Control or HUI mode (Mackie MCU and HUI, Behringer X-Touch, iCON, PreSonus FaderPort, SSL UF8...): faders, pans, mutes and solos for eight audio tracks at a time, the master fader, the transport and the jog wheel, with names, levels and timecode on its displays.</source>
-        <translation type="unfinished">支持 Mackie Control 或 HUI 协议的控制台：每组控制八条音轨的推子、声像、静音和独奏，并支持主推子、走带控制、搜索轮，以及名称、电平和时间码显示。</translation>
+        <translation type="unfinished">支持 Mackie Control 或 HUI 协议的控制台（Mackie MCU 和 HUI、Behringer X-Touch、iCON、PreSonus FaderPort、SSL UF8...）：每组控制八条音轨的推子、声像、静音和独奏，并支持主推子、走带控制、搜索轮，以及名称、电平和时间码显示。</translation>
     </message>
     <message>
         <source>Mackie Control</source>
@@ -25027,7 +25032,7 @@ Export the stereo bed anyway?</source>
     </message>
     <message>
         <source>Allow agent tools (/montage/tool/...)</source>
-        <translation type="unfinished">允许智能体工具（/montage/tool/...）</translation>
+        <translation type="unfinished">允许代理工具（/montage/tool/...）</translation>
     </message>
     <message>
         <source>Any program that can send to the port could then run Montage&apos;s agent tools on the open project, including ones that write files (renders, exports)</source>
@@ -25829,7 +25834,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>OGraf graphics are drawn by a web browser: install Chrome, Chromium or Edge (or set MONTAGE_CHROMIUM to one) to see this one.</source>
-        <translation type="unfinished">OGraf 图文需浏览器渲染：请安装 Chrome、Chromium 或 Edge，或设置 MONTAGE_CHROMIUM 指定其路径。</translation>
+        <translation type="unfinished">OGraf 图形由网页浏览器绘制：请安装 Chrome、Chromium 或 Edge（或将 MONTAGE_CHROMIUM 设为其中之一）以查看此图形。</translation>
     </message>
     <message>
         <source>Sequence %1</source>
@@ -25861,7 +25866,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>Recovered unsaved changes; save to keep them</source>
-        <translation type="unfinished">已恢复未保存修改，请保存以保留</translation>
+        <translation type="unfinished">已恢复未保存的更改；请保存以保留</translation>
     </message>
     <message>
         <source>Safe Mode</source>
@@ -25915,7 +25920,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>&lt;h3&gt;Montage %1&lt;/h3&gt;&lt;p&gt;A professional non-linear video editor written in C++ with Qt and FFmpeg.&lt;/p&gt;&lt;p&gt;Multi-track editing with ripple, roll, slip and slide tools; keyframed effects and colour correction; titles, transitions, scopes, an audio mixer and export to H.264, HEVC, ProRes, DNxHR, VP9 and AV1.&lt;/p&gt;&lt;p&gt;Copyright © the Montage authors. Montage is free software under the GNU General Public License, version 3 or later, and comes with no warranty. &lt;a href=&quot;https://github.com/simon-lowes/montage&quot;&gt;Source code&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;It uses Qt %2 (LGPL-3.0) and FFmpeg %3 (%4), and the libraries listed in Help › Licences….&lt;/p&gt;&lt;p&gt;Montage is an independent project, not affiliated with or endorsed by the makers of the products and formats it works with. NDI® is a registered trademark of Vizrt NDI AB (&lt;a href=&quot;https://ndi.video&quot;&gt;ndi.video&lt;/a&gt;). VST® is a registered trademark of Steinberg Media Technologies GmbH.&lt;/p&gt;</source>
-        <translation type="unfinished">&lt;h3&gt;Montage %1&lt;/h3&gt;&lt;p&gt;基于 C++、Qt 和 FFmpeg 的专业非线性视频编辑器。&lt;/p&gt;&lt;p&gt;支持多轨剪辑、波纹/滚动/内滑/外滑编辑、关键帧效果、调色、标题、转场、视频示波器和音频混音，可导出 H.264、HEVC、ProRes、DNxHR、VP9 和 AV1。&lt;/p&gt;&lt;p&gt;版权所有 © Montage 作者。本软件以 GNU 通用公共许可证第 3 版或更高版本发布，不提供任何担保。&lt;a href=&quot;https://github.com/simon-lowes/montage&quot;&gt;源代码&lt;/a&gt;。&lt;/p&gt;&lt;p&gt;使用 Qt %2（LGPL-3.0）、FFmpeg %3（%4），及“帮助 › 许可证”中列出的库。&lt;/p&gt;&lt;p&gt;Montage 为独立项目，与其支持产品及格式的厂商无隶属或背书关系。NDI® 为 Vizrt NDI AB 的注册商标（&lt;a href=&quot;https://ndi.video&quot;&gt;ndi.video&lt;/a&gt;）。VST® 为 Steinberg Media Technologies GmbH 的注册商标。&lt;/p&gt;</translation>
+        <translation type="unfinished">&lt;h3&gt;Montage %1&lt;/h3&gt;&lt;p&gt;使用 C++、Qt 和 FFmpeg 编写的专业非线性视频编辑软件。&lt;/p&gt;&lt;p&gt;多轨编辑，配有波纹、滚动、外滑和内滑工具；支持关键帧的效果和色彩校正；字幕、转场、示波器、音频混音器，并可导出为 H.264、HEVC、ProRes、DNxHR、VP9 和 AV1。&lt;/p&gt;&lt;p&gt;版权所有 © Montage 作者。Montage 是自由软件，依据 GNU General Public License 第 3 版或更高版本发布，不提供任何担保。&lt;a href=&quot;https://github.com/simon-lowes/montage&quot;&gt;源代码&lt;/a&gt;。&lt;/p&gt;&lt;p&gt;使用了 Qt %2（LGPL-3.0）和 FFmpeg %3（%4），以及“帮助 › 许可证…”中列出的库。&lt;/p&gt;&lt;p&gt;Montage 是独立项目，与其所支持产品和格式的制造商无关联，也未获其认可。NDI® 是 Vizrt NDI AB 的注册商标（&lt;a href=&quot;https://ndi.video&quot;&gt;ndi.video&lt;/a&gt;）。VST® 是 Steinberg Media Technologies GmbH 的注册商标。&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&amp;Elastic Audio</source>
@@ -26571,7 +26576,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>An edit is insert, overwrite, append or place_on_top</source>
-        <translation type="unfinished">剪入方式应为 insert、overwrite、append 或 place_on_top</translation>
+        <translation type="unfinished">剪入方式为 insert、overwrite、append 或 place_on_top</translation>
     </message>
     <message>
         <source>Not edited in</source>
@@ -26595,7 +26600,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>The sequence rendered once and encoded as a ladder of renditions, packaged as CMAF (or MPEG-TS) for HLS and DASH: the mix and the other audio streams, each caption track, chapters, and ad-break markers as SCTE 35 cues. Live packages are made from a recording: File › Capture.</source>
-        <translation type="unfinished">序列只渲染一次，再编码为多档版本，封装为 HLS / DASH 的 CMAF 或 MPEG-TS 包，包含混音、其他音频流、字幕轨道、章节及 SCTE 35 广告提示。实时包通过“文件 › 采集”生成。</translation>
+        <translation type="unfinished">序列只渲染一次，再编码为多档版本，封装为用于 HLS 和 DASH 的 CMAF（或 MPEG-TS）：包含混音及其他音频流、每条字幕轨道、章节，以及作为 SCTE 35 提示的广告标记。实时包通过录制生成：文件 › 采集。</translation>
     </message>
     <message>
         <source>Set each rung&apos;s rate per shot</source>
@@ -26631,7 +26636,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>Transport stream segments for HLS players and CDNs that ask for them: H.264, with AAC, AC-3 or E-AC-3</source>
-        <translation type="unfinished">为需要传输流的 HLS 播放器和 CDN 输出 MPEG-TS 分段：H.264，音频为 AAC、AC-3 或 E-AC-3</translation>
+        <translation type="unfinished">供需要传输流的 HLS 播放器和 CDN 使用的分段：H.264，音频为 AAC、AC-3 或 E-AC-3</translation>
     </message>
     <message>
         <source>Segment format:</source>
@@ -26719,7 +26724,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>Event-based metadata (SMPTE ST 2067-206) on a track of its own, read back as markers when the package is imported</source>
-        <translation type="unfinished">基于事件的元数据（SMPTE ST 2067-206）独立成轨，重新导入时读取为标记</translation>
+        <translation type="unfinished">基于事件的元数据（SMPTE ST 2067-206）独立成轨，导入该包时读取为标记</translation>
     </message>
     <message>
         <source>Progressive</source>
@@ -26743,7 +26748,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>4:4:4 as Y&apos;CbCr (to 1920 x 1080, Rec.709), not RGB</source>
-        <translation type="unfinished">4:4:4 使用 Y&apos;CbCr（最高 1920 × 1080，Rec.709），不使用 RGB</translation>
+        <translation type="unfinished">4:4:4 使用 Y&apos;CbCr（最高 1920 x 1080，Rec.709），不使用 RGB</translation>
     </message>
     <message>
         <source>Full range (QE.2: 0 to 1023, 4:4:4 RGB)</source>
@@ -27033,7 +27038,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A shot at 400 % with 8 handles pulls 32 source frames either side</source>
-        <translation type="unfinished">子弹在400°Z 与8把手 将两侧32个源框拉开</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Clip values below 0</source>
@@ -27165,7 +27170,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A new project from the template “%1”</source>
-        <translation type="unfinished">模板“%1” 中的新项目</translation>
+        <translation type="unfinished">从模板“%1”新建的项目</translation>
     </message>
     <message>
         <source>New Sequence from Template</source>
@@ -27193,11 +27198,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A template called “%1” exists. Replace it?</source>
-        <translation type="unfinished">称为“%1确实存在,换掉它?</translation>
+        <translation type="unfinished">已有名为“%1”的模板。要替换吗？</translation>
     </message>
     <message>
         <source>Saved the template “%1”</source>
-        <translation type="unfinished">保存了“%1” 模板</translation>
+        <translation type="unfinished">已保存模板“%1”</translation>
     </message>
     <message>
         <source>Making the sample project from Montage&apos;s own generators and music…</source>
@@ -27209,7 +27214,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>%1 is not changed: %2</source>
-        <translation type="unfinished"># %1 未更改: %2</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>OSC (button panels, control-surface apps, show-control software and lighting desks)</source>
@@ -27241,7 +27246,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Select the clip that sounds right and choose Clip › Set Voice Reference first</source>
-        <translation type="unfinished">选择声音正确的剪辑, 并选择剪贴 {} 设置音频引用</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Matching EQ and level...</source>
@@ -27274,7 +27279,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     <message numerus="yes">
         <source>Each trim target (%n pass(es); HDR as 10-bit HEVC when H.264 is chosen)</source>
         <translation type="unfinished">
-            <numerusform>每一减速目标(%n 过; 选择 H264 时, HDR为 10 位 HEVC)</numerusform>
+            <numerusform>每个微调目标（%n 遍；选择 H.264 时，HDR 以 10 位 HEVC 输出）</numerusform>
         </translation>
     </message>
     <message>
@@ -27339,7 +27344,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Dynamic trim at %1x: the shuttle&apos;s middle keeps it</source>
-        <translation type="unfinished">以 { %1 x 保持动态修剪: 航天飞机的中间保持它</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Export DAW Session…</source>
@@ -27421,11 +27426,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>The picture in the same MP4</source>
-        <translation type="unfinished">同一 MP4 中的照片</translation>
+        <translation type="unfinished">将画面放入同一个 MP4</translation>
     </message>
     <message>
         <source>VP9</source>
-        <translation type="unfinished">副总裁9</translation>
+        <translation type="unfinished">VP9</translation>
     </message>
     <message>
         <source>Picture codec:</source>
@@ -27486,7 +27491,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     <message numerus="yes">
         <source>The package&apos;s immersive sound has %n programme(s). Bring in:</source>
         <translation type="unfinished">
-            <numerusform>包包的隐蔽音效 %n · 引进:</numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message>
@@ -27591,11 +27596,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Otherwise only this computer can send. Other computers send /montage/key with the key below first; then they can play, edit with menu commands and, if allowed, run agent tools</source>
-        <translation type="unfinished">否则只有此计算机才能发送。 其他计算机先发送/ montage/ keys , 并先发送密钥; 然后他们可以播放, 使用菜单命令编辑, 如果允许的话, 运行代理工具</translation>
+        <translation type="unfinished">否则只有这台计算机可以发送。其他计算机须先发送 /montage/key 和下方的密钥；之后便可播放、用菜单命令编辑，并在允许时运行代理工具</translation>
     </message>
     <message>
         <source>Senders on other computers send /montage/key with this first; nothing else they send is done until they have</source>
-        <translation type="unfinished">其它电脑上的发件人先发送/蒙太奇/钥匙;他们发送的任何东西都无法完成,直到他们完成</translation>
+        <translation type="unfinished">其他计算机上的发送方须先发送 /montage/key 和此密钥；在此之前，其发送的其他内容都不会执行</translation>
     </message>
     <message>
         <source>Only for messages from other computers</source>
@@ -27603,7 +27608,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>&lt;p&gt;Beta. Build %1.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&lt;p&gt;测试版。构建 %1。&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Grade</source>
@@ -27631,11 +27636,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Refused a message from %1: %2</source>
-        <translation type="unfinished">拒绝 # %1 的一条消息 : %2</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>A newer version of Montage saved this project, and what goes out from here is without what this version does not know of it.</source>
-        <translation type="unfinished">更新版本的Montage保存了这个项目, 并且从这里得出的东西是没有这个版本不知道的。</translation>
+        <translation type="unfinished">此项目由较新版本的 Montage 保存，从此处输出的内容不含此版本不认识的部分。</translation>
     </message>
     <message>
         <source>Left out: %1</source>
@@ -27651,11 +27656,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A newer version of Montage closed unexpectedly, with unsaved changes to “%1” from %2.</source>
-        <translation type="unfinished">更新版的蒙塔奇(Montage)意外关闭,未保存修改为“%1” 发自 %2.</translation>
+        <translation type="unfinished">较新版本的 Montage 意外退出，“%1”在 %2 有未保存的更改。</translation>
     </message>
     <message>
         <source>The newer version recovers all of it. This version can only open a copy, without what it does not know; the unsaved work stays for the newer version. Discard deletes it, for the newer version too.</source>
-        <translation type="unfinished">更新版本会回收全部。 版本只能打开一个副本, 而不了解它所不知道的; 未保存的工作会留在更新版本中 。 丢弃它, 也给更新版本删除 。</translation>
+        <translation type="unfinished">较新版本可以恢复全部内容。此版本只能打开一个副本，其中不含它不认识的内容；未保存的工作会留给较新版本。“放弃”会将其删除，较新版本也无法再恢复。</translation>
     </message>
     <message>
         <source>Open a Copy</source>
@@ -27672,6 +27677,14 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     <message>
         <source>this computer has no graphics card Montage can use, and the stand-in for one is slower than the CPU; turn it on here to use it all the same</source>
         <translation type="unfinished">这台计算机没有 Montage 可用的显卡，而其软件替代比 CPU 更慢；仍要使用请在此开启</translation>
+    </message>
+    <message>
+        <source>Its drive may have stopped answering. This closes by itself once it is saved. Or stop waiting, and use Save As to keep a copy on another drive. Unsaved changes are kept on this computer meanwhile.</source>
+        <translation type="unfinished">其驱动器可能已停止响应。保存完成后，此窗口会自动关闭。也可以停止等待，用“另存为”在其他驱动器上保留一份副本。在此期间，未保存的更改会保留在这台计算机上。</translation>
+    </message>
+    <message>
+        <source>Stop Waiting</source>
+        <translation type="unfinished">停止等待</translation>
     </message>
 </context>
 <context>
@@ -28676,7 +28689,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>The file&apos;s channels are an ambisonic field (AmbiX: ACN order, SN3D), to the highest order they hold: four for first order, nine for second, 16 for third, 25 for fourth, 36 for fifth</source>
-        <translation type="unfinished">档案的频道是一条双音场(AMBIX: ACN 命令, SN3D),最高顺序:第一顺序4条,第二顺序9条,第三顺序16条,第四顺序25条,第五顺序36条</translation>
+        <translation type="unfinished">档案的频道是一条双音场(AmbiX: ACN 命令, SN3D),最高顺序:第一顺序4条,第二顺序9条,第三顺序16条,第四顺序25条,第五顺序36条</translation>
     </message>
     <message>
         <source>Media (*.mp4 *.mov *.mkv *.avi *.webm *.m4v *.mxf *.apv *.mts *.m2ts *.ts *.mpg *.mpeg *.wmv *.flv *.gif *.wav *.mp3 *.aac *.m4a *.flac *.ogg *.opus *.aif *.aiff *.png *.jpg *.jpeg *.tif *.tiff *.bmp *.webp *.exr *.svg *.pdf *.json *.lottie *.mlv *.psd *.psb *.dng *.cr2 *.cr3 *.nef *.arw *.raf *.rw2 *.orf *.pef *.srw *.3fr *.iiq);;All files (*)</source>
@@ -28954,7 +28967,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>MIDI map not saved: %1</source>
-        <translation type="unfinished">未保存 MIDI 映射：%1</translation>
+        <translation type="unfinished">MIDI 映射未保存：%1</translation>
     </message>
     <message>
         <source>MIDI Learn</source>
@@ -29489,7 +29502,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Write the snapshot over In to Out, or from the playhead to each lane&apos;s next point</source>
-        <translation type="unfinished">将快照写入入点到出点，或从播放头写至各自动化通道的下一节点</translation>
+        <translation type="unfinished">将快照写入入点到出点，或从播放头写至各自动化通道的下一个点</translation>
     </message>
     <message>
         <source>Copy Automation</source>
@@ -29604,7 +29617,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Find People, Face Refinement, Blemish Remover, Redact Faces, Nearest Face, Face Shape, Look at Lens and Lip Sync: finds faces, tells them apart and fits a mesh of 478 points to each.</source>
-        <translation type="unfinished">寻找人, 脸变精, 布莱米什清除器, 红形面, 最近的面孔, 脸形, 看着镜头和嘴唇同步: 发现面孔, 告诉他们他们分开, 并且符合478个点的网格。</translation>
+        <translation type="unfinished">查找人物、面部美化、祛瑕疵、遮挡人脸、最近的人脸、脸型、看向镜头和口型同步：查找人脸、加以区分，并为每张脸匹配一个 478 点的网格。</translation>
     </message>
     <message>
         <source>Depth model (Depth Anything V2 Small)</source>
@@ -29680,7 +29693,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Speech enhancement model (DeepFilterNet3)</source>
-        <translation type="unfinished">语音增强模型( 深 Filter Net3)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Enhance Speech: takes noise and room out of voices.</source>
@@ -29696,11 +29709,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>%1-stem separation model (Spleeter)</source>
-        <translation type="unfinished">%1- 恒星分离模型( 普莱特 )</translation>
+        <translation type="unfinished">%1 分轨分离模型（Spleeter）</translation>
     </message>
     <message>
         <source>Separate Stems: music split into %1 parts.</source>
-        <translation type="unfinished">分开 Stems: 音乐被分割成 %1 部件 部分 部分 部分 部分 部分 部分 部分。</translation>
+        <translation type="unfinished">分离音轨：将音乐分为 %1 部分。</translation>
     </message>
     <message>
         <source>Two-speaker separation model (Conv-TasNet)</source>
@@ -29708,7 +29721,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Separate Stems: two voices speaking at once, each on its own.</source>
-        <translation type="unfinished">分开的Stems: 两种声音同时说话, 每一个单独。</translation>
+        <translation type="unfinished">分离音轨：同时说话的两个声音，各自独立。</translation>
     </message>
     <message>
         <source>Dialogue, music and effects model (Bandit v2, %1)</source>
@@ -29716,7 +29729,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Separate Stems: a mix split into its dialogue, music and effects.</source>
-        <translation type="unfinished">分开的 Stems: 混合在一起 与它的对白、 音乐和效果。</translation>
+        <translation type="unfinished">分离音轨：将混音分为对白、音乐和音效。</translation>
     </message>
     <message>
         <source>Speech bandwidth model (AP-BWE, %1 to %2 kHz)</source>
@@ -29784,7 +29797,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Translate Captions and Transcript (Opus-MT).</source>
-        <translation type="unfinished">翻译标题和分页( Opus- MT ) 。</translation>
+        <translation type="unfinished">翻译字幕和文稿（Opus-MT）。</translation>
     </message>
     <message>
         <source>not stated</source>
@@ -29896,7 +29909,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Downloading the %1…</source>
-        <translation type="unfinished">正在下载 # %1…</translation>
+        <translation type="unfinished">正在下载 %1…</translation>
     </message>
     <message>
         <source>%1: %2</source>
@@ -29932,7 +29945,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Downloading the %1: %2</source>
-        <translation type="unfinished">下载 # %1 : %2</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -29983,7 +29996,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Downloading the %1…</source>
-        <translation type="unfinished">正在下载 # %1…</translation>
+        <translation type="unfinished">正在下载 %1…</translation>
     </message>
     <message>
         <source>Close</source>
@@ -30003,7 +30016,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Downloading the %1: %2</source>
-        <translation type="unfinished">下载 # %1 : %2</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -30133,7 +30146,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>The viewers and full-screen output on this display (their Rec. 709 pictures)</source>
-        <translation type="unfinished">此显示器上的监视器及全屏输出，针对其 Rec.709 画面</translation>
+        <translation type="unfinished">此显示器上的监视器及全屏输出（其 Rec. 709 画面）</translation>
     </message>
     <message>
         <source>%1, HDR viewer</source>
@@ -30177,7 +30190,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Montage shows patches on the chosen screen and reads each through your measuring program (one that reads the probe once when run with -e -O and prints “Result is XYZ”), then makes a calibration LUT for Rec. 709, D65 and BT.1886 and sets it as the screen&apos;s.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Montage 在所选屏幕上显示色块，并通过你的测量程序逐一读取（该程序以 -e -O 运行时读取一次探头并输出“Result is XYZ”），然后生成针对 Rec. 709、D65 和 BT.1886 的校准 LUT，并设为该屏幕的 LUT。</translation>
     </message>
     <message>
         <source>The measuring program, installed separately</source>
@@ -30249,7 +30262,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Calibrated: ΔE2000 %1 on average (at most %2), uncalibrated %3 (at most %4). Saved as %5.</source>
-        <translation type="unfinished">校准:°E2000 %1 平均(最多) %2,未校正 %3 (最多为 %4) 保存为 %5.</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -31628,7 +31641,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>/montage/tool/&lt;name&gt; names one tool</source>
-        <translation type="unfinished">/montage/tool/&lt;name&gt; 指定工具名称</translation>
+        <translation type="unfinished">/montage/tool/&lt;name&gt; 指定一个工具</translation>
     </message>
     <message>
         <source>No audio track at %1</source>
@@ -31668,7 +31681,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Send /montage/key with this computer&apos;s OSC key first</source>
-        <translation type="unfinished">使用此计算机的 OSC 密钥先发送/ montage/ key</translation>
+        <translation type="unfinished">请先发送 /montage/key 和这台计算机的 OSC 密钥</translation>
     </message>
     <message>
         <source>That is not this computer&apos;s OSC key</source>
@@ -31676,7 +31689,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Send /montage/key with this computer&apos;s OSC key again (nothing came from this address for four days)</source>
-        <translation type="unfinished">使用此计算机的 OSC 密钥发送/ montage/ key 。 (地址上没有四天)</translation>
+        <translation type="unfinished">请重新发送 /montage/key 和这台计算机的 OSC 密钥（该地址已四天没有任何消息）</translation>
     </message>
 </context>
 <context>
@@ -31793,7 +31806,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>The project is read-only: nothing can be written to it.</source>
-        <translation type="unfinished">项目为只读，无法写入。</translation>
+        <translation type="unfinished">项目为只读：无法写入任何内容。</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -31864,7 +31877,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Look for faces in the videos and stills not looked through yet, and group them into people</source>
-        <translation type="unfinished">在尚未分析的视频及静帧中检测人脸，并按人物分组</translation>
+        <translation type="unfinished">在尚未分析的视频和静帧中查找人脸，并按人物分组</translation>
     </message>
     <message>
         <source>Name…</source>
@@ -32812,7 +32825,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Exact Y′CbCr conversion</source>
-        <translation type="unfinished">精确的 Y Q {CbCr 转换</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Video is converted from Y′CbCr by the matrix and range formulas in double precision at every size and quality (slower), rather than by the faster approximation used for draft and small pictures.</source>
@@ -32931,7 +32944,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Default: %1</source>
-        <translation type="unfinished">默认 : @ %1</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Overridden by %1 in the environment: that is used, whatever is set here.</source>
@@ -32939,7 +32952,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Locked by the facility&apos;s settings file %1, so it cannot be changed here.</source>
-        <translation type="unfinished">被设施设置文件 # %1 锁定, 因此无法在这里更改 。</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Default: on</source>
@@ -33078,7 +33091,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Free (left open by %1)</source>
-        <translation type="unfinished">空闲（由 %1 留存打开状态）</translation>
+        <translation type="unfinished">可编辑（由 %1 打开后未关闭）</translation>
     </message>
     <message>
         <source>Free</source>
@@ -33086,7 +33099,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source> — open here read-only</source>
-        <translation type="unfinished"> — 本机以只读方式打开</translation>
+        <translation type="unfinished"> — 在此以只读方式打开</translation>
     </message>
 </context>
 <context>
@@ -33101,7 +33114,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Media %1</source>
-        <translation type="unfinished">媒体 # %1</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Other changes</source>
@@ -33205,7 +33218,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>with unsaved changes</source>
-        <translation type="unfinished">带有未保存的修改</translation>
+        <translation type="unfinished">有未保存的更改</translation>
     </message>
     <message>
         <source>before restoring the version of %1</source>
@@ -33213,7 +33226,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Unreadable: %1</source>
-        <translation type="unfinished">无法读取 : @ %1</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Unreadable</source>
@@ -33245,7 +33258,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Kept on this computer, in %1, as the folder beside the project could not be used (%2).</source>
-        <translation type="unfinished">保存在计算机上, 以 # %1 , 因为无法使用项目旁边的文件夹 (%2) 。</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Kept beside the project, in %1, so it moves with it. Auto-saves stay on this computer.</source>
@@ -33273,7 +33286,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A newer version of Montage saved the version of %1: what this one does not know of it is not compared.</source>
-        <translation type="unfinished">更新版本的 Montage 保存了 # %1 : 这个人不知道的东西没有被比较 。</translation>
+        <translation type="unfinished">%1 的版本由较新版本的 Montage 保存：此版本不认识的内容不参与比较。</translation>
     </message>
 </context>
 <context>
@@ -33412,7 +33425,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Cut without coding again where the format allows; other formats are transcoded to ProRes 422 HQ</source>
-        <translation type="unfinished">切除不添加编码; 其他格式被转码到 ProRes 422 H {}</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Seconds</source>
@@ -33488,7 +33501,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A pattern of {sequence}, {shot}, {clip}, {reel}, {tape}, {scene}, {take} and, for image sequences, {frame}</source>
-        <translation type="unfinished">以“序列”、“射”、“翻转”、“变形”、“变形”、“变形”、“变形”、“变形”、“变形”和“图像序列”为图案的图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案图案</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Names:</source>
@@ -33587,7 +33600,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>This plan was dismissed for good (Edit › Preferences can clear what was dismissed)</source>
-        <translation type="unfinished">这项计划被完全否决(Edit {}_BAR_ {BAR_ {BAR_ }}可以澄清被否决的)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>an agent</source>
@@ -33976,7 +33989,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Exact Y′CbCr</source>
-        <translation type="unfinished">精确的 Y {CbCr</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Make the sequence&apos;s render into the encode&apos;s Y′CbCr by the exact formula, as an export with Exact Y′CbCr conversion does, instead of by the export&apos;s scaler, so an encode made that way is measured against what it was made from</source>
@@ -33987,7 +34000,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     <name>montage::RecoveryManager</name>
     <message>
         <source>There are no unsaved changes to recover.</source>
-        <translation type="unfinished">没有可恢复的未保存修改。</translation>
+        <translation type="unfinished">没有可恢复的未保存更改。</translation>
     </message>
     <message>
         <source>Saved</source>
@@ -34011,11 +34024,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Could not write %1: %2</source>
-        <translation type="unfinished">无法写入 # %1: # %2</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The project is open read-only</source>
-        <translation type="unfinished">工程只打开只读</translation>
+        <translation type="unfinished">项目以只读方式打开</translation>
     </message>
     <message>
         <source>Restore Version of %1</source>
@@ -34239,7 +34252,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>action is list, status, start or stop</source>
-        <translation type="unfinished">action 应为 list、status、start 或 stop</translation>
+        <translation type="unfinished">action 为 list、status、start 或 stop</translation>
     </message>
     <message>
         <source>NMOS: %1</source>
@@ -34259,7 +34272,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>st2110.%1 is an IPv4 address and port, such as 239.100.0.1:5004</source>
-        <translation type="unfinished">st2110.%1 应为 IPv4 地址与端口，例如 239.100.0.1:5004</translation>
+        <translation type="unfinished">st2110.%1 为 IPv4 地址和端口，例如 239.100.0.1:5004</translation>
     </message>
     <message>
         <source>st2110.jpeg_xs_bpp is 0.5 to 24 bits a pixel, or 0 for uncompressed video</source>
@@ -34550,7 +34563,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Packets a slice at a time (RFC 9134&apos;s slice mode)</source>
-        <translation type="unfinished">按切片打包发送（RFC 9134 切片模式）</translation>
+        <translation type="unfinished">按切片打包发送（RFC 9134 的切片模式）</translation>
     </message>
     <message>
         <source>Each slice of 16 lines in packets of its own, so a receiver can decode as the slices come and a lost packet damages only its slice</source>
@@ -34578,7 +34591,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>AES3 subframes with channel status, for equipment that takes AES3 over IP, in place of ST 2110-30&apos;s PCM</source>
-        <translation type="unfinished">使用带声道状态的 AES3 子帧替代 ST 2110-30 PCM，供支持 AES3 over IP 的设备使用</translation>
+        <translation type="unfinished">使用带声道状态的 AES3 子帧替代 ST 2110-30 的 PCM，供接收 AES3 over IP 的设备使用</translation>
     </message>
     <message>
         <source>Narrow pacing (ST 2110-21 narrow sender)</source>
@@ -34613,7 +34626,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     <name>montage::RemoteGradeController</name>
     <message>
         <source>Save this project first (or start a new one): following replaces it with the colourist&apos;s</source>
-        <translation type="unfinished">请先保存当前项目或新建项目，跟随会用调色师项目替换当前项目</translation>
+        <translation type="unfinished">请先保存当前项目（或新建一个）：跟随时，它会被调色师的项目替换</translation>
     </message>
     <message>
         <source>The stream for missing media: %1</source>
@@ -34709,15 +34722,15 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>action is status, host, join, note, take_theirs or stop</source>
-        <translation type="unfinished">行动是状态、主机、组合、记录、采取或停止</translation>
+        <translation type="unfinished">action 为 status、host、join、note、take_theirs 或 stop</translation>
     </message>
     <message>
         <source>The colourist&apos;s Montage is newer than this one, so what you see may differ from what they see%1</source>
-        <translation type="unfinished">彩色家的Montage比这个更新,所以你看到的可能和他们看到的不一样%1</translation>
+        <translation type="unfinished">调色师的 Montage 版本比本机新，因此你看到的可能与对方看到的不同%1</translation>
     </message>
     <message>
         <source>; a newer version of Montage saved this project, and what this one does not know of it is not sent</source>
-        <translation type="unfinished">; 更新版本的 Montage 保存了此工程, 而这个未知的未发送</translation>
+        <translation type="unfinished">；此项目由较新版本的 Montage 保存，此版本不认识的内容不会发送</translation>
     </message>
 </context>
 <context>
@@ -34951,7 +34964,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>expiry goes with a TURN relay&apos;s secret</source>
-        <translation type="unfinished">有效期需配合 TURN 中继密钥</translation>
+        <translation type="unfinished">expiry 需与 TURN 中继的密钥一起使用</translation>
     </message>
     <message>
         <source>%1: %2</source>
@@ -34987,7 +35000,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>action is status, start, stop or bring_back</source>
-        <translation type="unfinished">动作是状态、 开始、 停止或返回@ label</translation>
+        <translation type="unfinished">action 为 status、start、stop 或 bring_back</translation>
     </message>
     <message numerus="yes">
         <source>%n viewer(s) subscribed over Media over QUIC: %1, %2 Mb/s</source>
@@ -35188,7 +35201,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>STUN and TURN servers that help viewers on other networks reach this computer, separated by spaces: stun:host:3478, turn:user:password@host:3478. None is used unless named here.</source>
-        <translation type="unfinished">帮助其他网络观看端连接本机的 STUN / TURN 服务器，以空格分隔：stun:host:3478、turn:user:password@host:3478。未指定时不使用。</translation>
+        <translation type="unfinished">帮助其他网络中的观看者连接本机的 STUN 和 TURN 服务器，以空格分隔：stun:host:3478、turn:user:password@host:3478。未在此处指定则不使用。</translation>
     </message>
     <message>
         <source>ICE servers:</source>
@@ -35272,7 +35285,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>An HDR sequence (PQ or HLG) goes as 10-bit HDR to browsers that say they decode it, and tone mapped to Rec. 709 as the viewer shows it to the rest</source>
-        <translation type="unfinished">PQ / HLG 序列向支持的浏览器发送 10 位 HDR，其他浏览器接收与监视器一致的 Rec.709 色调映射画面</translation>
+        <translation type="unfinished">HDR 序列（PQ 或 HLG）以 10 位 HDR 发送给声明可解码的浏览器，其余浏览器则收到色调映射到 Rec. 709 的画面，与监视器显示一致</translation>
     </message>
     <message>
         <source>VP9, where the browser plays it</source>
@@ -35288,7 +35301,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source> From another network they need TCP and UDP port %1 forwarded here, or a TURN relay or ICE server named above.</source>
-        <translation type="unfinished"> 从外部网络访问需要将 TCP / UDP 端口 %1 转发到此电脑，或配置上述 TURN 中继 / ICE 服务器。</translation>
+        <translation type="unfinished"> 从其他网络访问时，需要将 TCP 和 UDP 端口 %1 转发到此处，或在上方指定 TURN 中继或 ICE 服务器。</translation>
     </message>
     <message>
         <source>In place of a login</source>
@@ -35330,7 +35343,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A TURN relay you run (turn:host:3478, turn:host:3478?transport=tcp over TCP, or turns:host:5349 over TLS; an IPv6 address goes in square brackets), for viewers whose networks let nothing through directly. Reviewers&apos; pages are given it, with its user name and password, once they give the passphrase.</source>
-        <translation type="unfinished">自建 TURN 中继，供无法直连的观看端使用。支持 turn:host:3478、TCP 的 ?transport=tcp，或 TLS 的 turns:host:5349；IPv6 地址用方括号。观看者输入口令后获得中继用户名及密码。</translation>
+        <translation type="unfinished">由你自行运行的 TURN 中继（turn:host:3478；使用 TCP 时为 turn:host:3478?transport=tcp；使用 TLS 时为 turns:host:5349；IPv6 地址放在方括号中），供网络无法直连的观看者使用。审片者输入口令后，其页面会获得该中继及其用户名和密码。</translation>
     </message>
     <message>
         <source>Checked against this computer&apos;s trusted certificates</source>
@@ -35338,7 +35351,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>For a relay reached over TLS (turns:) with a certificate of its own making: the certificate&apos;s SHA-256 fingerprint. Montage then takes that certificate and no other, whoever signed it.</source>
-        <translation type="unfinished">TLS 中继（turns:）使用自签名证书时，填写其 SHA-256 指纹。Montage 只接受此证书，不论其签发者。</translation>
+        <translation type="unfinished">用于通过 TLS（turns:）连接且使用自签名证书的中继：填写该证书的 SHA-256 指纹。之后 Montage 只接受此证书，不论由谁签发。</translation>
     </message>
     <message>
         <source>Relay certificate:</source>
@@ -35370,7 +35383,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Following</source>
-        <translation type="unfinished">ưμ㼯A</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
         <source> for %n s</source>
@@ -35392,7 +35405,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Holding %1</source>
-        <translation type="unfinished">持有 # %1</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 × %2</source>
@@ -35412,7 +35425,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>srt://0.0.0.0:9000 listens on every network address of this computer; srt://server:port?streamid=… calls a relay; udp://host:port sends unencrypted on a local network; moqt://0.0.0.0:4443/montage/review serves the stream over Media over QUIC to any number of viewers</source>
-        <translation type="unfinished">访问该电脑的每个网络地址; 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问: 访问</translation>
+        <translation type="unfinished">srt://0.0.0.0:9000 在这台计算机的所有网络地址上监听；srt://server:port?streamid=… 呼叫中继；udp://host:port 在本地网络上不加密发送；moqt://0.0.0.0:4443/montage/review 通过 Media over QUIC 向任意数量的查看端提供流</translation>
     </message>
 </context>
 <context>
@@ -35424,6 +35437,10 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     <message>
         <source>Rendering</source>
         <translation type="unfinished">渲染</translation>
+    </message>
+    <message>
+        <source>The sound of %1 is left out from %2 on: its pauses are longer than can be kept</source>
+        <translation type="unfinished">%1 的声音从 %2 起被略去：其中的停顿过长，无法保留</translation>
     </message>
 </context>
 <context>
@@ -35474,7 +35491,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Send the job to the render farm, for its render nodes, and take it off this queue</source>
-        <translation type="unfinished">将任务发送至渲染农场节点，并从本地队列移除</translation>
+        <translation type="unfinished">将任务发送到渲染农场，由其渲染节点处理，并从此队列中移除</translation>
     </message>
     <message>
         <source>Farm Folder…</source>
@@ -35483,12 +35500,12 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     <message>
         <source>A folder every computer reaches (a network share); start a render node on each with
 montage-cli node &lt;folder&gt;</source>
-        <translation type="unfinished">所有电脑均可访问的网络共享文件夹，在各电脑运行：
+        <translation type="unfinished">每台计算机都能访问的文件夹（网络共享）；在每台计算机上用以下命令启动渲染节点：
 montage-cli node &lt;folder&gt;</translation>
     </message>
     <message>
         <source>Farm Job</source>
-        <translation type="unfinished">农场任务</translation>
+        <translation type="unfinished">渲染农场任务</translation>
     </message>
     <message>
         <source>Node</source>
@@ -35512,11 +35529,11 @@ montage-cli node &lt;folder&gt;</translation>
     </message>
     <message>
         <source>Farm: %1</source>
-        <translation type="unfinished">农场：%1</translation>
+        <translation type="unfinished">渲染农场：%1</translation>
     </message>
     <message>
         <source>Not sent to the render farm: %1</source>
-        <translation type="unfinished">未发送至渲染农场：%1</translation>
+        <translation type="unfinished">未发送到渲染农场：%1</translation>
     </message>
     <message>
         <source>%1, sent by %2</source>
@@ -35588,9 +35605,9 @@ montage-cli node &lt;folder&gt;</translation>
         <source>Split a job sent to the farm into segments (at cuts near equal lengths) that several nodes
 render at once, then one joins: ProRes, DNxHR and FFV1 frame for frame, H.264, H.265 and AV1
 with rate control per segment, and image sequences. The sound is rendered once, by the node that joins.</source>
-        <translation type="unfinished">将农场任务按附近剪辑点分为近似等长区段，由多个节点并行渲染再合并。
-支持逐帧 ProRes、DNxHR、FFV1，以及分段码率控制的 H.264、H.265、AV1 和图像序列。
-音频仅由最终合并节点渲染一次。</translation>
+        <translation type="unfinished">将发送到渲染农场的任务分段（在剪切点处，各段长度相近），由多个节点
+同时渲染，再由一个节点合并：ProRes、DNxHR 和 FFV1 逐帧一致，H.264、H.265 和 AV1
+按段控制码率，也支持图像序列。声音由负责合并的节点渲染一次。</translation>
     </message>
     <message>
         <source>Cancel Job</source>
@@ -35689,23 +35706,24 @@ MCP 后台调用并行数</translation>
     <message>
         <source>A farm server&apos;s job database on the local network, started on one computer with
 montage-cli farm-server --database FILE, which prints its address with its key</source>
-        <translation type="unfinished">农场服务器的本地网络工作数据库, 开始使用一台计算机, 使用 Montage- cli 农场服务器 -- database FILE , 以其密钥打印其地址</translation>
+        <translation type="unfinished">本地网络上渲染农场服务器的任务数据库，在一台计算机上用以下命令启动：
+montage-cli farm-server --database FILE，该命令会输出带密钥的地址</translation>
     </message>
     <message>
         <source>Render Farm Server</source>
-        <translation type="unfinished">种子农场服务器</translation>
+        <translation type="unfinished">渲染农场服务器</translation>
     </message>
     <message>
         <source>The farm server&apos;s address (montage-farm://KEY@host:port):</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">渲染农场服务器的地址（montage-farm://KEY@host:port）：</translation>
     </message>
     <message>
         <source>A farm server&apos;s address starts with montage-farm://</source>
-        <translation type="unfinished">农场服务器的地址从蒙太基农场开始</translation>
+        <translation type="unfinished">渲染农场服务器的地址以 montage-farm:// 开头</translation>
     </message>
     <message>
         <source>Farm server: %1</source>
-        <translation type="unfinished">农场服务器 : @ %1</translation>
+        <translation type="unfinished">渲染农场服务器：%1</translation>
     </message>
     <message>
         <source>Waiting: %1</source>
@@ -35713,7 +35731,7 @@ montage-cli farm-server --database FILE, which prints its address with its key</
     </message>
     <message>
         <source>The farm server&apos;s key could not be kept for next time: %1</source>
-        <translation type="unfinished">农场服务器的密钥无法保存 : %1</translation>
+        <translation type="unfinished">无法保留渲染农场服务器的密钥供下次使用：%1</translation>
     </message>
 </context>
 <context>
@@ -35901,7 +35919,7 @@ montage-cli farm-server --database FILE, which prints its address with its key</
     </message>
     <message>
         <source>Markers to is host:port</source>
-        <translation type="unfinished">标记目标格式为 host:port</translation>
+        <translation type="unfinished">标记的发送地址格式为 host:port</translation>
     </message>
 </context>
 <context>
@@ -35940,7 +35958,7 @@ montage-cli farm-server --database FILE, which prints its address with its key</
     </message>
     <message>
         <source>Music bed</source>
-        <translation type="unfinished">音乐床</translation>
+        <translation type="unfinished">背景音乐</translation>
     </message>
     <message>
         <source>Sample cut</source>
@@ -36447,7 +36465,7 @@ wheel of the colours pressed. Escape gives a drag up.</source>
     <name>montage::ScriptConsole</name>
     <message>
         <source>No Python 3.8 or later was found (set MONTAGE_PYTHON to one), so Python scripts cannot run.</source>
-        <translation type="unfinished">未找到 Python 3.8 或更高版本，无法运行 Python 脚本，请设置 MONTAGE_PYTHON 指定。</translation>
+        <translation type="unfinished">未找到 Python 3.8 或更高版本（可在 MONTAGE_PYTHON 中指定），因此无法运行 Python 脚本。</translation>
     </message>
     <message>
         <source>This build of Montage has no Lua, so Lua scripts cannot run.</source>
@@ -37286,7 +37304,7 @@ exports tell decoders to (with the downmix a decoder should prefer)</source>
     </message>
     <message>
         <source>Stated in AC-3 and E-AC-3 exports: the peak level the mix was monitored at, and the room it was mixed in</source>
-        <translation type="unfinished">写入 AC-3 / E-AC-3：混音监听峰值电平及混音空间类型</translation>
+        <translation type="unfinished">写入 AC-3 和 E-AC-3 导出文件：监听混音时的峰值电平，以及混音所在的房间</translation>
     </message>
     <message>
         <source>Production:</source>
@@ -37515,11 +37533,11 @@ of a frame (180° is open for half of it)</source>
     </message>
     <message>
         <source>The video could not be saved</source>
-        <translation type="unfinished">无法保存此视频</translation>
+        <translation type="unfinished">无法保存视频</translation>
     </message>
     <message>
         <source>The video could not be saved: %1</source>
-        <translation type="unfinished">无法保存此视频 : @ %1</translation>
+        <translation type="unfinished">无法保存视频：%1</translation>
     </message>
     <message>
         <source>Saved %1</source>
@@ -37731,7 +37749,7 @@ of a frame (180° is open for half of it)</source>
     </message>
     <message>
         <source>Get more ideas: download %1 of models</source>
-        <translation type="unfinished">获取更多想法: 下载 # %1 模型</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -38675,15 +38693,15 @@ Sounds Like: what it sounds like (&quot;a heavy wooden door creaking&quot;), by 
     </message>
     <message>
         <source>Vocals, drums, bass and other (4 stems)</source>
-        <translation type="unfinished">人声、鼓、贝斯与其他（4 分轨）</translation>
+        <translation type="unfinished">人声、鼓、贝斯和其他（4 分轨）</translation>
     </message>
     <message>
         <source>Vocals, piano, drums, bass and other (5 stems)</source>
-        <translation type="unfinished">人声、钢琴、鼓、贝斯与其他（5 分轨）</translation>
+        <translation type="unfinished">人声、钢琴、鼓、贝斯和其他（5 分轨）</translation>
     </message>
     <message>
         <source>Vocals and accompaniment (2 stems)</source>
-        <translation type="unfinished">人声与伴奏（2 分轨）</translation>
+        <translation type="unfinished">人声和伴奏（2 分轨）</translation>
     </message>
     <message>
         <source>Dialogue, music and effects (a film&apos;s mix)</source>
@@ -38699,7 +38717,7 @@ Sounds Like: what it sounds like (&quot;a heavy wooden door creaking&quot;), by 
     </message>
     <message>
         <source>Each stem goes on its own track, linked with the clip. Spleeter (Deezer Research) runs on this computer; the model is downloaded the first time (73 to 183 MB).</source>
-        <translation type="unfinished">各分轨独立成轨并与原片段链接。Spleeter（Deezer Research）在本机运行，首次下载 73–183 MB 模型。</translation>
+        <translation type="unfinished">每个分轨放在各自的轨道上，并与片段链接。Spleeter（Deezer Research）在这台计算机上运行；首次使用时下载模型（73 至 183 MB）。</translation>
     </message>
     <message>
         <source>Separate</source>
@@ -39132,7 +39150,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>Exported as an object of its own, at this position, instead of in the bed</source>
-        <translation type="unfinished">在该位置作为独立音频对象导出，不并入声道床</translation>
+        <translation type="unfinished">在该位置作为独立对象导出，不并入声道床</translation>
     </message>
     <message>
         <source>Animate Position</source>
@@ -39156,7 +39174,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>Feeds the LFE alone, at the level above, and no other speaker (a bed&apos;s LFE channel)</source>
-        <translation type="unfinished">仅向 LFE 声道发送，使用上方电平，不发送至其他扬声器</translation>
+        <translation type="unfinished">仅向 LFE 声道发送，使用上方电平，不发送至其他扬声器（声道床的 LFE 声道）</translation>
     </message>
 </context>
 <context>
@@ -39179,7 +39197,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>Panel map %1 not used: %2</source>
-        <translation type="unfinished">面板图 # %1 未使用: # %2</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Play / Stop</source>
@@ -39286,7 +39304,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>%1 was saved by a newer version of Montage: update Montage to use it</source>
-        <translation type="unfinished">%1 被更新版本的 Montage 保存: 更新 Montage 使用它</translation>
+        <translation type="unfinished">%1 由较新版本的 Montage 保存：请更新 Montage 后使用</translation>
     </message>
 </context>
 <context>
@@ -39309,7 +39327,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>Your templates are kept in %1 (Edit › Preferences › Libraries).</source>
-        <translation type="unfinished">您的模板被保存在 %1 编辑 {{{{{} {{{{{} {{{{} {{{} {} {} {} {}。</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Create</source>
@@ -39333,11 +39351,11 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>Delete the template “%1”?</source>
-        <translation type="unfinished">删除“%1” 模板吗 ?</translation>
+        <translation type="unfinished">要删除模板“%1”吗？</translation>
     </message>
     <message>
         <source>A newer version of Montage saved this template: update Montage to use it.</source>
-        <translation type="unfinished">更新版本的 Montage 保存了这个模板: 更新 Montage 来使用它 。</translation>
+        <translation type="unfinished">此模板由较新版本的 Montage 保存：请更新 Montage 后使用。</translation>
     </message>
 </context>
 <context>
@@ -39448,7 +39466,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>Tethered capture ended: %1</source>
-        <translation type="unfinished">系带抓取结束 : @ %1</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Stop</source>
@@ -39462,7 +39480,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>No tethered session is running (see &quot;start&quot;)</source>
-        <translation type="unfinished">没有系带会话正在运行( 参见“ 启动 ” )</translation>
+        <translation type="unfinished">没有正在进行的联机拍摄（请查看 start）</translation>
     </message>
     <message>
         <source>Shot asked for</source>
@@ -39482,7 +39500,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>The program run for tethered capture is chosen in File › Tethered Capture, not over the agent link</source>
-        <translation type="unfinished">用于系带抓取的程序在 {{} 系带抓取中选择, 而不是在代理链接上选择</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Looking for cameras…</source>
@@ -40562,7 +40580,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>“%1” is not in any transcript</source>
-        <translation type="unfinished">全部转录文本中均无“%1”</translation>
+        <translation type="unfinished">“%1”不在任何文稿中</translation>
     </message>
     <message>
         <source>Vocabulary…</source>
@@ -40846,7 +40864,7 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>Translate Transcript…</source>
-        <translation type="unfinished">翻译条纹…</translation>
+        <translation type="unfinished">翻译文稿…</translation>
     </message>
     <message>
         <source>There is no translation from %1</source>
@@ -40854,11 +40872,11 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>Translate Transcript</source>
-        <translation type="unfinished">翻译条纹</translation>
+        <translation type="unfinished">翻译文稿</translation>
     </message>
     <message>
         <source>Translate what is said (%1) into:</source>
-        <translation type="unfinished">翻译所说的话(请)%1将:</translation>
+        <translation type="unfinished">将所说内容（%1）翻译为：</translation>
     </message>
     <message>
         <source>Translation runs on this computer with Opus-MT (University of Helsinki, CC-BY-4.0), one model per language pair.</source>
@@ -41673,7 +41691,7 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>“%1” no longer has a shortcut.</source>
-        <translation type="unfinished">“%1”不再分配快捷键。</translation>
+        <translation type="unfinished">“%1”不再有快捷键。</translation>
     </message>
     <message>
         <source>Also Used</source>
@@ -41685,7 +41703,7 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>Take It Over</source>
-        <translation type="unfinished">把它拿过来</translation>
+        <translation type="unfinished">改为此处使用</translation>
     </message>
     <message>
         <source>Give the key to this command, taking it from the command that has it</source>
@@ -41701,7 +41719,7 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>%1 is already the shortcut for “%2”: choose another key, or Take It Over.</source>
-        <translation type="unfinished">%1 已经是“ ” 的快捷键。%2”:选择另一个钥匙,或把它取过来。</translation>
+        <translation type="unfinished">%1 已是“%2”的快捷键：请选择其他按键，或点击“改为此处使用”。</translation>
     </message>
     <message>
         <source>%1 is kept for %2: choose another key.</source>

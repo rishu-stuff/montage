@@ -8150,7 +8150,7 @@
     </message>
     <message>
         <source>PulseAudio sound</source>
-        <translation type="unfinished">صوت نبض الأودي</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>AVFoundation camera or capture card</source>
@@ -8158,7 +8158,7 @@
     </message>
     <message>
         <source>DirectShow camera or capture card</source>
-        <translation type="unfinished">عرض مباشر للكاميرا أو بطاقة التقاط</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Test pattern (FFmpeg filter)</source>
@@ -8182,7 +8182,7 @@
     </message>
     <message>
         <source>The template was not saved: %1</source>
-        <translation type="unfinished">لم يتم حفظ النموذج: %1</translation>
+        <translation type="unfinished">لم يُحفظ القالب: %1</translation>
     </message>
     <message numerus="yes">
         <source>Saved &quot;%1&quot; with %n field(s)</source>
@@ -8272,12 +8272,12 @@
     <message numerus="yes">
         <source>%1 corrected on %n clip(s), not saved: %2</source>
         <translation type="unfinished">
-            <numerusform>%1 صحح على %n chips، لم يتم حفظها: %2</numerusform>
-            <numerusform>%1 صحح على %n chips، لم يتم حفظها: %2</numerusform>
-            <numerusform>%1 صحح على %n chips، لم يتم حفظها: %2</numerusform>
-            <numerusform>%1 صحح على %n chips، لم يتم حفظها: %2</numerusform>
-            <numerusform>%1 صحح على %n chips، لم يتم حفظها: %2</numerusform>
-            <numerusform>%1 صحح على %n chips، لم يتم حفظها: %2</numerusform>
+            <numerusform>صُحّح %1 على %n مقطع، ولم يُحفظ: %2</numerusform>
+            <numerusform>صُحّح %1 على %n مقطع، ولم يُحفظ: %2</numerusform>
+            <numerusform>صُحّح %1 على %n مقطع، ولم يُحفظ: %2</numerusform>
+            <numerusform>صُحّح %1 على %n مقاطع، ولم يُحفظ: %2</numerusform>
+            <numerusform>صُحّح %1 على %n مقطعًا، ولم يُحفظ: %2</numerusform>
+            <numerusform>صُحّح %1 على %n مقطعًا، ولم يُحفظ: %2</numerusform>
         </translation>
     </message>
     <message>
@@ -8387,15 +8387,15 @@ Download it now?</source>
     </message>
     <message>
         <source>Lip Sync finds faces with YuNet and SFace (MIT and Apache-2.0), which run on this computer.</source>
-        <translation type="unfinished">&quot;ليب تينك&quot; تجد وجوهاً مع &quot;يونيت&quot; و &quot;سفيس&quot; (MIT و Apachi-2.0) التي تعمل على هذا الحاسوب.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Lip Sync fits a mesh of 478 points to each face with MediaPipe&apos;s Face Mesh V2 (Apache-2.0), which runs on this computer.</source>
-        <translation type="unfinished">شفة المزامنة تلائم شبكة من 478 نقطة لكل وجه مع MediaPeep&apos;s mesh V2 (Apache-2.0)، الذي يعمل على هذا الحاسوب.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Lip Sync redraws the speaker&apos;s mouth to say another track&apos;s sound (a dub) with MuseTalk 1.5 (MIT), whisper-tiny (Apache-2.0) and sd-vae-ft-mse (MIT), which run on this computer. Signed exports&apos; Content Credentials name it as AI-generated. It takes about 4 s a frame on four cores, so the monitors show it once the frames are rendered (Sequence › Render In to Out); exports always include it.</source>
-        <translation type="unfinished">ليب تتزامن يعيد رسم فم المتكلم ليقول صوت مسار آخر (a dub) مع Muse Tak 1,5 (MIT) ، همس - تيني (Apache-2.0) و sd-fae-ft-mse (MIT)، التي تعمل على هذا الحاسوب. تصدر وثائق الإعتمادات المضمونية كما يتم توليدها. تأخذ حوالي 4 s على أربعة نواة ، لذا تظهرها الشاشات بمجرد أن يتم إصدار الأطر (Sytate o Render In to Oout)؛ الصادرات دائماً ما تشمل ذلك.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Lens Correction</source>
@@ -8427,7 +8427,7 @@ Download it now?</source>
     </message>
     <message>
         <source>Motion Deblur uses NAFNet (MIT, trained on the GoPro dataset, CC BY 4.0), an image model that runs on this computer. It takes seconds a frame, so the monitors show it once the frames are rendered (Sequence › Render In to Out); exports always include it.</source>
-        <translation type="unfinished">الحركة ديبور تستخدم NAFNet (MIT، مدرب على مجموعة بيانات GOPro، CC / 4.0)، نموذج صور يعمل على هذا الحاسوب. يستغرق هذا الإطار ثوان، لذا تظهره الشاشات بمجرد إصدار الإطارات (التسلسل o Render In to Oout)؛ الصادرات تشمله دائما.</translation>
+        <translation type="unfinished">الحركة ديبور تستخدم NAFNet (MIT، مدرب على مجموعة بيانات GoPro، CC / 4.0)، نموذج صور يعمل على هذا الحاسوب. يستغرق هذا الإطار ثوان، لذا تظهره الشاشات بمجرد إصدار الإطارات (التسلسل o Render In to Oout)؛ الصادرات تشمله دائما.</translation>
     </message>
     <message>
         <source>Depth</source>
@@ -8459,7 +8459,7 @@ Download it now?</source>
     </message>
     <message>
         <source>Object Removal fills what you mask with LaMa (Apache-2.0), an inpainting model that runs on this computer.</source>
-        <translation type="unfinished">كائن إزالة يملأ ما تخفيه مع لاما (Apache-2.0)، نموذج غير ملوّن يعمل على هذا الحاسوب.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Redact Faces</source>
@@ -8495,7 +8495,7 @@ Download it now?</source>
     </message>
     <message>
         <source>%1 fits a mesh of 478 points (the irises with it) to each face with MediaPipe&apos;s Face Mesh V2 (Apache-2.0), which runs on this computer.</source>
-        <translation type="unfinished">يلائم %1 شبكة من 478 نقطة (ترتفع معها) لكل وجه مع واجهة ميديا بيب V2 (أباتش - 2.0)، الذي يعمل على هذا الحاسوب.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Lip Sync redraws the mouth of the person shown to say what another track says. Do you have their consent?</source>
@@ -8551,7 +8551,7 @@ Download it now?</source>
     </message>
     <message>
         <source>Enhance Speech uses DeepFilterNet3 (MIT or Apache-2.0), a speech model that runs on this computer.</source>
-        <translation type="unfinished">تعزيز الكلام يستخدم DepFilterNet3 (MIT أو Apachi-2.0)، نموذج الكلام الذي يعمل على هذا الحاسوب.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Finding where the speech stops…</source>
@@ -8636,7 +8636,7 @@ Download it now?</source>
     </message>
     <message>
         <source>Finding people uses YuNet (MIT licence) to find faces and SFace (Apache 2.0) to tell them apart. Both run on this computer; no picture leaves it.</source>
-        <translation type="unfinished">البحث عن الناس يستخدم يونيت (رخصة MIT) للعثور على الوجوه و SFace (Apache 2.0) لفصلهم. كلاهما يعمل على هذا الحاسوب؛ لا تتركه أي صورة.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Looking for faces…</source>
@@ -8656,7 +8656,7 @@ Download it now?</source>
     </message>
     <message>
         <source>Searching and tagging footage by what it shows uses CLIP (OpenAI, MIT licence), which runs on this computer.</source>
-        <translation type="unfinished">البحث و وضع العلامات على اللقطات باستخدام ما يظهره CLIP (أوبناي، رخصة MIT)، الذي يعمل على هذا الحاسوب.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Indexing videos…</source>
@@ -8692,7 +8692,7 @@ Download it now?</source>
     </message>
     <message>
         <source>Speaking…</source>
-        <translation type="unfinished">.... بالحديث…</translation>
+        <translation type="unfinished">جارٍ توليد الكلام…</translation>
     </message>
     <message>
         <source>Add to Dictionary</source>
@@ -8720,33 +8720,33 @@ Download it now?</source>
     </message>
     <message>
         <source>Separating stems uses Spleeter (Deezer Research, MIT), which runs on this computer.</source>
-        <translation type="unfinished">يستخدم سليتر (Deezer Research, MIT) الذي يعمل على هذا الحاسوب.</translation>
+        <translation type="unfinished">يستخدم فصل المسارات الصوتية Spleeter (Deezer Research، MIT) الذي يعمل على هذا الكمبيوتر.</translation>
     </message>
     <message>
         <source>Separate Stems</source>
-        <translation type="unfinished">افصل الجذوع</translation>
+        <translation type="unfinished">فصل المسارات الصوتية</translation>
     </message>
     <message>
         <source>Separating stems…</source>
-        <translation type="unfinished">...الفصام…</translation>
+        <translation type="unfinished">جارٍ فصل المسارات الصوتية…</translation>
     </message>
     <message>
         <source>The stems could not be read: %1</source>
-        <translation type="unfinished">لم يمكن قراءة الجذوع: %1</translation>
+        <translation type="unfinished">تعذّرت قراءة المسارات الصوتية المفصولة (ستيم): %1</translation>
     </message>
     <message>
         <source>The stems could not be placed</source>
-        <translation type="unfinished">لم يمكن وضع الجذوع</translation>
+        <translation type="unfinished">تعذّر وضع المسارات الصوتية المفصولة (ستيم)</translation>
     </message>
     <message numerus="yes">
         <source>Separated %n clip(s) into %1 stems each</source>
         <translation type="unfinished">
-            <numerusform>منفصل %n مقطع إلى %1 يُسلّخ كل منها</numerusform>
-            <numerusform>منفصل %n مقطع إلى %1 يُسلّخ كل منها</numerusform>
-            <numerusform>منفصل %n مقطع إلى %1 يُسلّخ كل منها</numerusform>
-            <numerusform>منفصل %n مقطع إلى %1 يُسلّخ كل منها</numerusform>
-            <numerusform>منفصل %n مقطع إلى %1 يُسلّخ كل منها</numerusform>
-            <numerusform>منفصل %n مقطع إلى %1 يُسلّخ كل منها</numerusform>
+            <numerusform>فُصل %n مقطع إلى %1 ستيم</numerusform>
+            <numerusform>فُصل %n مقطع إلى %1 ستيم</numerusform>
+            <numerusform>فُصل %n مقطع إلى %1 ستيم</numerusform>
+            <numerusform>فُصلت %n مقاطع إلى %1 ستيم لكل منها</numerusform>
+            <numerusform>فُصل %n مقطعًا إلى %1 ستيم لكل منها</numerusform>
+            <numerusform>فُصل %n مقطعًا إلى %1 ستيم لكل منها</numerusform>
         </translation>
     </message>
     <message>
@@ -8812,7 +8812,7 @@ Download it now?</source>
     </message>
     <message>
         <source>SubRip captions (*.srt)</source>
-        <translation type="unfinished">مقتطفات فرعية (*.srt)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>WebVTT captions (*.vtt)</source>
@@ -8888,7 +8888,7 @@ Download it now?</source>
     </message>
     <message>
         <source>The reference clip has no H.264, HEVC, ProRes, AAC or PCM track to rebuild from</source>
-        <translation type="unfinished">لا يوجد في المقطع المرجعي H.264، HEVC، ProRes، ACC أو مسار PCM لإعادة البناء من</translation>
+        <translation type="unfinished">لا يحتوي المقطع المرجعي على مسار H.264 أو HEVC أو ProRes أو AAC أو PCM لإعادة البناء منه</translation>
     </message>
     <message>
         <source>Montage cannot rebuild %1 media yet (H.264, HEVC, ProRes, AAC and PCM)</source>
@@ -8908,7 +8908,7 @@ Download it now?</source>
     </message>
     <message>
         <source>The AAC decoder cannot be opened</source>
-        <translation type="unfinished">لا يمكن فتح شفرة AAC</translation>
+        <translation type="unfinished">تعذّر فتح مفكك ترميز AAC</translation>
     </message>
     <message>
         <source>The reference clip&apos;s pictures cannot be read</source>
@@ -9031,7 +9031,7 @@ Download it now?</source>
     </message>
     <message>
         <source>Separation is into 2, 3, 4 or 5 stems or two speakers</source>
-        <translation type="unfinished">الفصل بين 2 أو 3 أو 4 أو 5 سيل أو متكلمان</translation>
+        <translation type="unfinished">يكون الفصل إلى 2 أو 3 أو 4 أو 5 ستيم أو إلى متحدثَين</translation>
     </message>
     <message>
         <source>Separating dialogue, music and effects uses Bandit v2 (Watcharasupat, Wu and Orife; the model is licensed CC BY-SA 4.0), which runs on this computer.</source>
@@ -9039,7 +9039,7 @@ Download it now?</source>
     </message>
     <message>
         <source>Separating speakers uses Conv-TasNet (Luo and Mesgarani) as trained by Joris Cosentino on LibriSpeech&apos;s voices (the model is licensed CC BY-SA 4.0), which runs on this computer.</source>
-        <translation type="unfinished">يستخدم المتحدثون المنفصلون كونف-تاسنيت (لو وميسغاراني) كما دربهم جوريس كوسينتينو على أصوات ليبري سبيك (النموذج مرخص به من قبل سي سي سي 4.0) والذي يعمل على هذا الحاسوب.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
         <source>Separated %n clip(s) into two speakers each</source>
@@ -9594,15 +9594,15 @@ Download it now?</source>
     </message>
     <message>
         <source>OpenAI-compatible (OpenAI, Ollama, LM Studio, llama.cpp)</source>
-        <translation type="unfinished">OpenAI - متوافق (OpenAI, Olama, LM Studio, Lama.cpp)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>OPENAI_API_KEY, or none for a local server</source>
-        <translation type="unfinished">Openai_API_KEE، أو لا يوجد لخادم محلي</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>ANTHROPIC_API_KEY</source>
-        <translation type="unfinished">أنثروبوك_API_Key</translation>
+        <translation type="unfinished">ANTHROPIC_API_KEY</translation>
     </message>
     <message>
         <source>Service:</source>
@@ -9727,7 +9727,7 @@ Download it now?</source>
     </message>
     <message>
         <source>Add an Anthropic API key in the Assistant&apos;s settings, or set ANTHROPIC_API_KEY</source>
-        <translation type="unfinished">أضف مفتاح API الأنثروبي في إعدادات المساعد، أو ضبط Anthropic_API_KY</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The model&apos;s service answered %1: %2</source>
@@ -10041,7 +10041,7 @@ Download it now?</source>
     </message>
     <message>
         <source>Write some descriptions first</source>
-        <translation type="unfinished">اكتب بعض الأوصاف أولاً</translation>
+        <translation type="unfinished">اكتب بعض الأوصاف أولًا</translation>
     </message>
     <message>
         <source>Clear Voiced Descriptions</source>
@@ -10806,7 +10806,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Replaces the captions in &quot;%1&quot;.</source>
-        <translation type="unfinished">يستعاض عن الشروح في &quot;%1&quot;.</translation>
+        <translation type="unfinished">يستبدل التسميات التوضيحية في «%1».</translation>
     </message>
     <message>
         <source>Sounds are recognised by CLAP (LAION, Apache-2.0), which runs on this computer. Without it the captions describe no sounds.</source>
@@ -10883,7 +10883,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Subtitles that are pictures (Blu-ray, DVB, DVD) are read with PP-OCR (PaddlePaddle, Apache-2.0), which runs on this computer.</source>
-        <translation type="unfinished">ترجمة: Blu-ray, DVB, DVD.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Reading the subtitles…</source>
@@ -10933,7 +10933,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Scenarist SCC, CEA-608 (*.scc)</source>
-        <translation type="unfinished">سي سي سي سي، سي ايه -608 (*.scc)</translation>
+        <translation type="unfinished">Scenarist SCC، CEA-608 (*.scc)</translation>
     </message>
     <message>
         <source>MCC captions, CEA-608 and CTA-708 (*.mcc)</source>
@@ -10949,7 +10949,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Advanced SubStation Alpha (*.ass *.ssa)</source>
-        <translation type="unfinished">المرحلة المتقدمة ألفا (*.ass *.ssa)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Blu-ray subtitle pictures, PGS (*.sup)</source>
@@ -10989,7 +10989,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Look:</source>
-        <translation type="unfinished">انظر:</translation>
+        <translation type="unfinished">المظهر:</translation>
     </message>
     <message>
         <source>% of height</source>
@@ -11001,7 +11001,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>% of text</source>
-        <translation type="unfinished">%% من النص</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>% down</source>
@@ -11332,7 +11332,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Translate Transcript</source>
-        <translation type="unfinished">ترجم النص</translation>
+        <translation type="unfinished">ترجمة النص المفرّغ</translation>
     </message>
 </context>
 <context>
@@ -11379,7 +11379,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>FFmpeg&apos;s input options, e.g. video_size=1920x1080 framerate=25</source>
-        <translation type="unfinished">خيارات مدخلات FFmpig، مثل الفيديو_ الحجم=1920x1080</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Options:</source>
@@ -11387,15 +11387,15 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>srt://0.0.0.0:9000?mode=listener</source>
-        <translation type="unfinished">رت: 0.0.0.0:9000?mody=listener</translation>
+        <translation type="unfinished">srt://0.0.0.0:9000?mode=listener</translation>
     </message>
     <message>
         <source>video=Camera name</source>
-        <translation type="unfinished">فيديو = اسم الكاميرا</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>omt://host:6400, or HOST (Name)</source>
-        <translation type="unfinished">أو HOST (الاسم)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Record as:</source>
@@ -11403,7 +11403,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>QuickTime (edit while it records)</source>
-        <translation type="unfinished">الوقت السريع (يُحرّرُ بينما يُسجّلُ)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>MXF (imported once it stops)</source>
@@ -11475,7 +11475,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Options are name=value, apart by spaces</source>
-        <translation type="unfinished">الخيارات هي الاسم = القيمة، على حدة بواسطة الفراغات</translation>
+        <translation type="unfinished">تُكتب الخيارات بصيغة name=value، تفصل بينها مسافات</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -11538,7 +11538,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>interface=address interface2=address (ST 2022-7&apos;s second path)</source>
-        <translation type="unfinished">واجهة: واجهة العنوان 2: عنوان (المسار الثاني للقسم 2022-7)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Montage capture</source>
@@ -11585,7 +11585,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>This build does not open &quot;%1&quot; (see &quot;kinds&quot;)</source>
-        <translation type="unfinished">هذا البناء لا يفتح &quot;%1&quot; (انظر &quot;الأنواع&quot;)</translation>
+        <translation type="unfinished">هذه النسخة لا تفتح «%1» (انظر «kinds»)</translation>
     </message>
     <message>
         <source>Recording to %1</source>
@@ -11621,7 +11621,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Live package while recording</source>
-        <translation type="unfinished">الحزمة الحية أثناء التسجيل</translation>
+        <translation type="unfinished">حزمة مباشرة أثناء التسجيل</translation>
     </message>
     <message>
         <source>The package&apos;s folder (what it held is replaced)</source>
@@ -11669,11 +11669,11 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>AC-3 (to 5.1)</source>
-        <translation type="unfinished">AC-3 (إلى 5-1)</translation>
+        <translation type="unfinished">AC-3 (حتى 5.1)</translation>
     </message>
     <message>
         <source>E-AC-3 (to 7.1)</source>
-        <translation type="unfinished">E-AC-3 (إلى 7-1)</translation>
+        <translation type="unfinished">E-AC-3 (حتى 7.1)</translation>
     </message>
     <message>
         <source>None</source>
@@ -11757,7 +11757,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>No live package is being made</source>
-        <translation type="unfinished">لا يوجد طرد حي</translation>
+        <translation type="unfinished">لا يجري إنشاء أي حزمة مباشرة</translation>
     </message>
     <message>
         <source>Chapter %1</source>
@@ -11769,7 +11769,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Live package: %1</source>
-        <translation type="unfinished">الحزمة الحية: %1</translation>
+        <translation type="unfinished">الحزمة المباشرة: %1</translation>
     </message>
     <message>
         <source>A live package needs a folder</source>
@@ -11777,11 +11777,11 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>The live package&apos;s captions are auto, always or none</source>
-        <translation type="unfinished">تعابير الحزمة الحية هي تلقائية، دائماً أو لا</translation>
+        <translation type="unfinished">قيمة التسميات التوضيحية للحزمة المباشرة هي auto أو always أو none</translation>
     </message>
     <message>
         <source>The live package&apos;s window is 3 to 100, its segments cmaf or ts, its sound aac, libopus, ac3, eac3 or none</source>
-        <translation type="unfinished">نافذة الحزمة الحية هي 3 إلى 100، قطعها من القفص أو ts، صوتها ac، libopus، ac3، eac3 أو لا</translation>
+        <translation type="unfinished">نافذة الحزمة المباشرة من 3 إلى 100، وأجزاؤها cmaf أو ts، وصوتها aac أو libopus أو ac3 أو eac3 أو none</translation>
     </message>
     <message>
         <source>Low latency needs CMAF segments (its parts are CMAF chunks)</source>
@@ -11810,23 +11810,23 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     <message numerus="yes">
         <source>Live: %n segment(s)</source>
         <translation type="unfinished">
-            <numerusform>الحي: %n شرائح</numerusform>
-            <numerusform>الحي: %n شرائح</numerusform>
-            <numerusform>الحي: %n شرائح</numerusform>
-            <numerusform>الحي: %n شرائح</numerusform>
-            <numerusform>الحي: %n شرائح</numerusform>
-            <numerusform>الحي: %n شرائح</numerusform>
+            <numerusform>مباشر، عدد الأجزاء: %n</numerusform>
+            <numerusform>مباشر، عدد الأجزاء: %n</numerusform>
+            <numerusform>مباشر، عدد الأجزاء: %n</numerusform>
+            <numerusform>مباشر، عدد الأجزاء: %n</numerusform>
+            <numerusform>مباشر، عدد الأجزاء: %n</numerusform>
+            <numerusform>مباشر، عدد الأجزاء: %n</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>Live package ended: %n segment(s)</source>
         <translation type="unfinished">
-            <numerusform>الحزمة الحية انتهت: %n Parts</numerusform>
-            <numerusform>الحزمة الحية انتهت: %n Parts</numerusform>
-            <numerusform>الحزمة الحية انتهت: %n Parts</numerusform>
-            <numerusform>الحزمة الحية انتهت: %n Parts</numerusform>
-            <numerusform>الحزمة الحية انتهت: %n Parts</numerusform>
-            <numerusform>الحزمة الحية انتهت: %n Parts</numerusform>
+            <numerusform>انتهت الحزمة المباشرة، عدد الأجزاء: %n</numerusform>
+            <numerusform>انتهت الحزمة المباشرة، عدد الأجزاء: %n</numerusform>
+            <numerusform>انتهت الحزمة المباشرة، عدد الأجزاء: %n</numerusform>
+            <numerusform>انتهت الحزمة المباشرة، عدد الأجزاء: %n</numerusform>
+            <numerusform>انتهت الحزمة المباشرة، عدد الأجزاء: %n</numerusform>
+            <numerusform>انتهت الحزمة المباشرة، عدد الأجزاء: %n</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -11876,7 +11876,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>This build does not record &quot;%1&quot; (see &quot;kinds&quot;)</source>
-        <translation type="unfinished">هذا البناء لا يسجل &quot;%1&quot; (انظر &quot;الأنواع&quot;)</translation>
+        <translation type="unfinished">هذه النسخة لا تسجّل «%1» (انظر «kinds»)</translation>
     </message>
     <message>
         <source>jpeg_xs_bpp is 0.5 to 24 bits a pixel</source>
@@ -11891,7 +11891,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Outline the ColorChecker&apos;s 24 patches in %1 (Find Chart, or drag the corners: the yellow one by Dark Skin; or press 1 to 4 and the arrow keys). Each patch shows as shot, as matched and as the chart has it.</source>
-        <translation type="unfinished">ارسم رقعة اللون Cheker 24 في %1 (اعثر على الرسم البياني، أو اسحب الزوايا: الأصفر بواسطة الجلد المظلم، أو اضغط 1 إلى 4 ومفاتيح السهم). كل رقعة تظهر كطلقة، كما هو متطابق وكما هو الحال في الرسم البياني.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Find Chart</source>
@@ -12717,7 +12717,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>“%1” is not a timecode.</source>
-        <translation type="unfinished">&quot;%1&quot; ليست رمزاً زمنياً.</translation>
+        <translation type="unfinished">«%1» ليس تايم كود.</translation>
     </message>
     <message>
         <source>Comparing the shots with the reference…</source>
@@ -12823,7 +12823,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Mark each cue not yet marked as vocal or instrumental, from how much of it the vocal stem holds</source>
-        <translation type="unfinished">علّم كل إشارة لم تُعلّم بعد كصوت أو أداة، من كمّها الجذع الصوتي</translation>
+        <translation type="unfinished">تعليم كل مقطوعة لم تُعلَّم بعد على أنها غنائية أو آلية، بحسب مقدار ما يحتويه ستيم الغناء منها</translation>
     </message>
     <message>
         <source>Export…</source>
@@ -12910,7 +12910,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Suggest Vocal needs the music stem model (Separate Stems downloads it)</source>
-        <translation type="unfinished">اقترح Vocal يحتاج نموذج جذع الموسيقى (Sepatate Stems تنزيلاته)</translation>
+        <translation type="unfinished">يحتاج اقتراح الغناء إلى نموذج ستيم الموسيقى (ينزّله أمر فصل المسارات الصوتية)</translation>
     </message>
     <message>
         <source>Every cue is marked vocal or instrumental</source>
@@ -13138,7 +13138,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>program_start is not a timecode</source>
-        <translation type="unfinished">البرنامج_ ابدأ ليس رمزاً زمنياً</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Montage answers as a deck on %1</source>
@@ -13150,7 +13150,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>No deck connected: &quot;connect&quot; first</source>
-        <translation type="unfinished">لا يوجد سطح متصل: &quot;تواصل&quot; أولاً</translation>
+        <translation type="unfinished">لا يوجد جهاز شريط متصل: نفّذ «connect» أولًا</translation>
     </message>
     <message>
         <source>Unknown command</source>
@@ -13175,17 +13175,17 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     <message numerus="yes">
         <source>Capturing %n clip(s): &quot;status&quot; follows it</source>
         <translation type="unfinished">
-            <numerusform>التقاط %n مقطع: &quot;الوضع&quot; يتبعه</numerusform>
-            <numerusform>التقاط %n مقطع: &quot;الوضع&quot; يتبعه</numerusform>
-            <numerusform>التقاط %n مقطع: &quot;الوضع&quot; يتبعه</numerusform>
-            <numerusform>التقاط %n مقطع: &quot;الوضع&quot; يتبعه</numerusform>
-            <numerusform>التقاط %n مقطع: &quot;الوضع&quot; يتبعه</numerusform>
-            <numerusform>التقاط %n مقطع: &quot;الوضع&quot; يتبعه</numerusform>
+            <numerusform>جارٍ التقاط المقاطع، وعددها %n: يتابع «status» التقدم</numerusform>
+            <numerusform>جارٍ التقاط المقاطع، وعددها %n: يتابع «status» التقدم</numerusform>
+            <numerusform>جارٍ التقاط المقاطع، وعددها %n: يتابع «status» التقدم</numerusform>
+            <numerusform>جارٍ التقاط المقاطع، وعددها %n: يتابع «status» التقدم</numerusform>
+            <numerusform>جارٍ التقاط المقاطع، وعددها %n: يتابع «status» التقدم</numerusform>
+            <numerusform>جارٍ التقاط المقاطع، وعددها %n: يتابع «status» التقدم</numerusform>
         </translation>
     </message>
     <message>
         <source>in and out must be timecodes on the tape, In before Out</source>
-        <translation type="unfinished">يجب أن تكون رموز الوقت في الشريط، في قبل الخروج</translation>
+        <translation type="unfinished">يجب أن يكون in و out تايم كود على الشريط، وأن تسبق نقطة الدخول نقطة الخروج</translation>
     </message>
     <message>
         <source>No sequence open</source>
@@ -13193,11 +13193,11 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>program_in is not a timecode</source>
-        <translation type="unfinished">البرنامج _ في ليس رمزاً زمنياً</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Editing to tape from %1 to %2: &quot;status&quot; follows it</source>
-        <translation type="unfinished">تحرير إلى شريط من %1 إلى %2: &quot;الوضع&quot; يتبع ذلك</translation>
+        <translation type="unfinished">جارٍ التسجيل على الشريط من %1 إلى %2: يتابع «status» التقدم</translation>
     </message>
     <message>
         <source>Unknown action</source>
@@ -13528,11 +13528,11 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>“%1” is gone</source>
-        <translation type="unfinished">&quot;%1&quot; قد ذهب</translation>
+        <translation type="unfinished">«%1» لم يعد موجودًا</translation>
     </message>
     <message>
         <source>“%1” was moved</source>
-        <translation type="unfinished">&quot;%1&quot; تم نقلها</translation>
+        <translation type="unfinished">نُقل «%1»</translation>
     </message>
     <message>
         <source>no project is open</source>
@@ -13575,7 +13575,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     <name>montage::EditorState</name>
     <message>
         <source>This project is open read-only (File › Edit Project to make changes)</source>
-        <translation type="unfinished">هذا المشروع مفتوح للقراءة فقط (ملف o تحرير مشروع لإجراء تغييرات)</translation>
+        <translation type="unfinished">هذا المشروع مفتوح للقراءة فقط (ملف › تحرير المشروع لإجراء تغييرات)</translation>
     </message>
     <message>
         <source>Read-only: %1 is editing this project</source>
@@ -13737,7 +13737,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>The project is open read-only: use Edit Project, or Save As to keep a copy of your own</source>
-        <translation type="unfinished">المشروع مفتوح للقراءة فقط: استخدم مشروع التحرير، أو احفظ Ass لحفظ نسخة من المشروع الخاص بك</translation>
+        <translation type="unfinished">المشروع مفتوح للقراءة فقط: استخدم «تحرير المشروع»، أو «حفظ باسم» للاحتفاظ بنسخة خاصة بك</translation>
     </message>
     <message>
         <source>%1 is editing this project: Save As to keep a copy of your own</source>
@@ -13757,7 +13757,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Your changes here are not saved: Save As to keep them, or discard them to edit the saved project</source>
-        <translation type="unfinished">التغييرات هنا ليست محفوظة: احفظ كحفظها أو تجاهلها لتحرير المشروع المحفوظ</translation>
+        <translation type="unfinished">تغييراتك هنا غير محفوظة: استخدم «حفظ باسم» للاحتفاظ بها، أو تجاهلها لتحرير المشروع المحفوظ</translation>
     </message>
     <message>
         <source>The project&apos;s folder cannot be written to</source>
@@ -13773,7 +13773,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>%1 took over this project: it is read-only now (Save As keeps your changes)</source>
-        <translation type="unfinished">أخذ %1 على هذا المشروع: هو القراءة فقط الآن (احفظ كحفظ التغييرات)</translation>
+        <translation type="unfinished">تولّى %1 هذا المشروع: أصبح الآن للقراءة فقط (يحتفظ «حفظ باسم» بتغييراتك)</translation>
     </message>
     <message>
         <source>%1 was saved by %2: showing the latest</source>
@@ -13785,7 +13785,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>%1 is free to edit: File › Edit Project</source>
-        <translation type="unfinished">%1 حرّ للتحرير: ملفّ o حرّر مشروع</translation>
+        <translation type="unfinished">يمكن الآن تحرير %1: ملف › تحرير المشروع</translation>
     </message>
     <message>
         <source>New VFX versions: %1</source>
@@ -13816,7 +13816,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Opened read-only: a newer version of Montage saved this project, and saving it here would lose what this version does not know (%1). Save As keeps a copy without it.</source>
-        <translation type="unfinished">تم فتح قراءة فقط: نسخة أحدث من Montage حفظ هذا المشروع، و حفظه هنا سيخسر ما لا تعرفه هذه النسخة (%1). احفظ كنسخة بدونها.</translation>
+        <translation type="unfinished">فُتح للقراءة فقط: حفظ هذا المشروعَ إصدارٌ أحدث من Montage، وحفظه هنا سيُفقده ما لا يعرفه هذا الإصدار (%1). يحتفظ «حفظ باسم» بنسخة من دونه.</translation>
     </message>
     <message>
         <source>Sequence settings changed to match %1, its colour space to %2</source>
@@ -13824,7 +13824,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>A newer version of Montage saved %1. What this version does not know of it is left out%2</source>
-        <translation type="unfinished">نسخة أحدث من Montage حفظت %1. ما لا تعرفه هذه النسخة منه لم يُستَبعَد عن %2</translation>
+        <translation type="unfinished">حفظ إصدار أحدث من Montage الملف %1. ما لا يعرفه منه هذا الإصدار متروك%2</translation>
     </message>
     <message numerus="yes">
         <source>%1 and %n more</source>
@@ -13844,6 +13844,10 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     <message>
         <source>Heard as this project had them, their sound end to end and not at the times their files give: %1. Interpret Footage changes it.</source>
         <translation type="unfinished">سمعت أن هذا المشروع يحتوي على هذه الصور، ينتهي صوتها إلى النهاية وليس في الأوقات التي تعطيها ملفاتها: %1. ترجم القرّة تغيرها.</translation>
+    </message>
+    <message>
+        <source>%1 is still being saved</source>
+        <translation type="unfinished">لا يزال %1 قيد الحفظ</translation>
     </message>
 </context>
 <context>
@@ -14134,7 +14138,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>±%1 dB</source>
-        <translation type="unfinished">□ %1 dB</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Spectrum</source>
@@ -14637,7 +14641,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>MXF as broadcasters&apos; ingest checks it: RDD 9 for MPEG-2 HD 4:2:2, or AMWA AS-11 with its programme metadata and parts (from markers named Part 1, Part 2... with a duration)</source>
-        <translation type="unfinished">MXF كما تتفحصها الإذاعات: RDD9 لـ MPEG-2 HD: 2:2 أو AMWA AS-11 مع بياناتها الوصفية وأجزاء برنامجها (من العلامات المسمّاة الجزء الأول، الجزء الثاني</translation>
+        <translation type="unfinished">MXF كما تفحصه أنظمة إدخال البث: RDD 9 لـ MPEG-2 HD 4:2:2، أو AMWA AS-11 مع بيانات البرنامج الوصفية وأجزائه (من علامات ذات مدة اسمها Part 1 وPart 2...)</translation>
     </message>
     <message>
         <source>AS-11 Metadata...</source>
@@ -14649,7 +14653,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>CEA-708 captions</source>
-        <translation type="unfinished">COE-708</translation>
+        <translation type="unfinished">تسميات CEA-708</translation>
     </message>
     <message>
         <source>The caption track as caption distribution packets (CEA-708 with the 608 bytes) in the file&apos;s ancillary data track (ST 436), as North American broadcasters take them</source>
@@ -14661,7 +14665,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>The caption track as OP-47 teletext subtitles in the ancillary data track, as UK, European and Australian broadcasters take them</source>
-        <translation type="unfinished">عنوان عنوان الترجمة: OP-47 الترجمة النصية في مسار البيانات الفرعية، كما تأخذها المذيعون الأوروبيون والأستراليون والمملكة المتحدة</translation>
+        <translation type="unfinished">مسار التسميات كترجمة تيليتكست OP-47 في مسار البيانات المساعدة، كما تطلبها هيئات البث في المملكة المتحدة وأوروبا وأستراليا</translation>
     </message>
     <message>
         <source>Ancillary data:</source>
@@ -14762,7 +14766,7 @@ HDR output is 10-bit and tagged; PQ carries HDR10 metadata.</source>
     </message>
     <message>
         <source>Packed exports say how their eyes are packed (MP4 st3d, Matroska StereoMode; MOV keeps none), so 3D players, headsets and YouTube show them in depth</source>
-        <translation type="unfinished">الصادرات المعبأة تقول كيف تُعبأ عيونها (MP4st3d, Metroska Stereomode; MOV لا تحتفظ بأي شيء)، لذا اللاعبين ثلاثي الأبعاد، سماعات الرأس ويوتيوب تظهرهم بعمق</translation>
+        <translation type="unfinished">تذكر الملفات المصدَّرة بعينين معًا طريقة ترتيبهما (‏MP4 st3d وMatroska StereoMode؛ ولا يحفظ MOV شيئًا)، فتعرضها مشغلات 3D والنظارات وYouTube مجسّمة</translation>
     </message>
     <message>
         <source>Stereo 3D:</source>
@@ -14842,7 +14846,7 @@ HDR output is 10-bit and tagged; PQ carries HDR10 metadata.</source>
     </message>
     <message>
         <source>Writes name.loudness.pdf and name.loudness.csv beside the file: integrated and dialogue loudness, loudness range, true peak, Leq(M), the readings every 100 ms and every stretch over a limit</source>
-        <translation type="unfinished">يكتب الاسم. loodness.pdf و الاسم. loodness.csv بجانب الملف: تكامل وحوار بصوت عالٍ، مدى الصوت، الذروة الحقيقية، Leq(M)، القراءات كل 100 متر وكل امتداد على حد أقصى</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Loudness report:</source>
@@ -14882,11 +14886,12 @@ HDR output is 10-bit and tagged; PQ carries HDR10 metadata.</source>
     <message>
         <source>Stems for delivery: each track&apos;s, bus&apos;s or role&apos;s part of the mix, exactly as it plays in it,
 written beside the export as &quot;&lt;name&gt; - &lt;track&gt;.wav&quot;. Together they add up to the mix.</source>
-        <translation type="unfinished">ستيمز للتوصيل: كل مسار أو حافلة أو دور جزء من المزيج، بالضبط كما يلعب فيه، مكتوب بجانب التصدير &quot;&lt;name&gt; - &lt;track&gt;معاً يجمعون بين المزيج.</translation>
+        <translation type="unfinished">ستيم للتسليم: نصيب كل مسار أو ناقل أو دور من المزيج، تمامًا كما يُسمع فيه،
+يُكتب بجانب التصدير باسم «&lt;name&gt; - &lt;track&gt;.wav». ومجموعها يساوي المزيج.</translation>
     </message>
     <message>
         <source>Stems:</source>
-        <translation type="unfinished">ستيمز:</translation>
+        <translation type="unfinished">ستيم:</translation>
     </message>
     <message>
         <source>Top left</source>
@@ -15056,7 +15061,7 @@ The certificate must be issued by a certificate authority (not signed by itself)
     </message>
     <message>
         <source>One property a line, as Name=value, by the names AS-11 and the DPP give them. What is left out comes from the sequence: its name as the titles, the languages, captions, loudness standard, the line-up and clock from markers named Line-up and Clock, and the parts from markers with a duration named Part 1, Part 2... The DPP also needs ProductionNumber, Synopsis, Originator, ContactEmail and ContactTelephoneNumber.</source>
-        <translation type="unfinished">واحد سطر الاسم و DEP الاسم و dPP يعطيهما الاسم AS-11 و DP الذي لم يتبقى من المتوالية: اسمه كعنوان، اللغات، الترجمات، معيار الصخب، الترتيب والساعة من العلامات التي تسمى الخط والساعة، والأجزاء من العلامات مع اسم الجزء الأول، الجزء الثاني.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Uses the caption track &quot;%1&quot;</source>
@@ -15072,7 +15077,7 @@ The certificate must be issued by a certificate authority (not signed by itself)
     </message>
     <message>
         <source>RDD 9 (MPEG-2 HD 4:2:2)</source>
-        <translation type="unfinished">RDD 9 (MPEG-2 HD 4: 2: 2)</translation>
+        <translation type="unfinished">RDD 9 (MPEG-2 HD 4:2:2)</translation>
     </message>
     <message>
         <source>AS-11 X8 (NABA, MPEG-2 HD)</source>
@@ -15080,7 +15085,7 @@ The certificate must be issued by a certificate authority (not signed by itself)
     </message>
     <message>
         <source>AS-11 UK DPP HD (1080i25)</source>
-        <translation type="unfinished">AS-11 شعبة المدعي العام في المملكة المتحدة (1080i25)</translation>
+        <translation type="unfinished">AS-11 UK DPP HD (1080i25)</translation>
     </message>
     <message>
         <source>AS-11 X2 (AVC-Intra HD)</source>
@@ -15144,7 +15149,7 @@ The certificate must be issued by a certificate authority (not signed by itself)
     </message>
     <message>
         <source> (tone mapped)</source>
-        <translation type="unfinished"> (طحن مرسم)</translation>
+        <translation type="unfinished"> (محوّل الدرجات)</translation>
     </message>
     <message>
         <source>MOV keeps no 3D or 360° metadata: choose MP4 or MKV for players and YouTube to recognise it</source>
@@ -15225,11 +15230,11 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>  ·  About %1 remaining</source>
-        <translation type="unfinished">  ● حوالي %1 المتبقية</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>  ·  %1 fps</source>
-        <translation type="unfinished">  ^ %1 fps</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Exported %1</source>
@@ -15343,7 +15348,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source> (in MP4 by AV2&apos;s draft binding, which may still change: name the file .ivf or .obu for a settled form, without sound)</source>
-        <translation type="unfinished"> (في MP4 بواسطة مشروع AV2 الملزم، والذي قد يتغير مع ذلك: سمي الملف ivf أو obu لشكل مستقر، بدون صوت)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Exported %1, but it does not keep its buffer model (%2). A strict ingest check may refuse it; Quality Check&apos;s Buffer model lists the frames.</source>
@@ -15543,7 +15548,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Parts of the picture given more of the bits than the rest, each frame&apos;s passed to the encoder: H.264, HEVC and VP9 (VP9 then codes in its real-time mode)</source>
-        <translation type="unfinished">أجزاء من الصورة تعطي أكثر من بقية الأجزاء، كل إطار يمر إلى ترميز: H.264، HEVC و VP9 (VP9 ثم رموز في نمطها الحقيقي)</translation>
+        <translation type="unfinished">أجزاء من الصورة تُمنح بتات أكثر من غيرها، وتُمرَّر لكل إطار إلى المرمّز: H.264 وHEVC وVP9 (ويعمل VP9 عندئذ في نمطه الآني)</translation>
     </message>
     <message>
         <source>Faces</source>
@@ -15575,7 +15580,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Exact Y′CbCr conversion (slower)</source>
-        <translation type="unfinished">تحويل Y×CbCr بالضبط (أقل)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Every Y′CbCr code worked out from the matrix and range formulas in double precision and rounded,
@@ -15584,7 +15589,7 @@ rather than by the scaler&apos;s faster fixed-point arithmetic (planar Y′CbCr 
     </message>
     <message>
         <source>A signed record in the file of who made it, with what, and each AI model that generated or changed it, with the credentials its sources carried; checked at contentcredentials.org/verify.</source>
-        <translation type="unfinished">سجل موقع في ملف من صنعه، مع ماذا، وكل نموذج من نماذج الذكاء الذاتي التي أنتجته أو غيرته، مع وثائق التفويض التي حملتها مصادره؛ وفحص في وثائق المحتوى.org/تحقق.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1 interlaced, 2:3:3:2 pulldown</source>
@@ -15664,11 +15669,11 @@ rather than by the scaler&apos;s faster fixed-point arithmetic (planar Y′CbCr 
     </message>
     <message>
         <source>For the web, a phone or a television: H.264 in good quality, tone mapped to Rec.709</source>
-        <translation type="unfinished">هاتف أو تلفاز: H.264 في جودة جيدة، لهجة مرسومة على Rec.709</translation>
+        <translation type="unfinished">للويب أو الهاتف أو التلفاز: H.264 بجودة جيدة، محوّل الدرجات إلى Rec.709</translation>
     </message>
     <message>
         <source>For the web, a phone or a television: H.264 in good quality</source>
-        <translation type="unfinished">هاتف أو تلفاز: H.264 في جودة جيدة</translation>
+        <translation type="unfinished">للويب أو الهاتف أو التلفاز: H.264 بجودة جيدة</translation>
     </message>
     <message>
         <source>Share it, smaller (H.265, about half the size)</source>
@@ -15744,7 +15749,7 @@ rather than by the scaler&apos;s faster fixed-point arithmetic (planar Y′CbCr 
     </message>
     <message>
         <source>, and its stems</source>
-        <translation type="unfinished">, « وجنودها »</translation>
+        <translation type="unfinished">، ومعه الستيم الخاصة به</translation>
     </message>
     <message>
         <source>There is no room for it there: %1 is free.</source>
@@ -16391,7 +16396,7 @@ HDR kept as OpenEXR</source>
     </message>
     <message>
         <source>Luma and Colour Differences (Y′CbCr)</source>
-        <translation type="unfinished">لوما و لون الاختلافات (Y×Cbcr)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Compound</source>
@@ -16724,11 +16729,11 @@ Projects it was inserted into play its pictures from there, so they would need r
     </message>
     <message>
         <source>A newer version of Montage saved this template: update Montage to use it.</source>
-        <translation type="unfinished">نسخة أحدث من Montage حفظ هذا النموذج: تحديث Montage لاستخدامها.</translation>
+        <translation type="unfinished">حفظ هذا القالبَ إصدارٌ أحدث من Montage: حدّث Montage لاستخدامه.</translation>
     </message>
     <message>
         <source>%1  (a newer version of Montage&apos;s)</source>
-        <translation type="unfinished">%1 (نسخة أحدث من Montage)</translation>
+        <translation type="unfinished">%1  (من إصدار أحدث من Montage)</translation>
     </message>
 </context>
 <context>
@@ -17848,7 +17853,7 @@ Put its Position on what it should follow first; Anchor then offsets it from tha
     </message>
     <message>
         <source>Solve</source>
-        <translation type="unfinished">حل</translation>
+        <translation type="unfinished">احتساب</translation>
     </message>
     <message>
         <source>Solve the camera that filmed this clip</source>
@@ -17868,7 +17873,7 @@ Put its Position on what it should follow first; Anchor then offsets it from tha
     </message>
     <message>
         <source>Write the camera as a Nuke .chan file and its points as a .ply beside it</source>
-        <translation type="unfinished">اكتب الكاميرا كملف نوكي. تشان و نقاطه كـ pyle بجانبه</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Text:</source>
@@ -18323,7 +18328,7 @@ Drag the corners onto it in the Program monitor first; the clip beneath this one
     </message>
     <message>
         <source>A Lua formula for the value at each frame, such as &lt;code&gt;value + wiggle(2, 10)&lt;/code&gt;. It can use &lt;code&gt;value&lt;/code&gt; (the keyed value), &lt;code&gt;time&lt;/code&gt;, &lt;code&gt;frame&lt;/code&gt;, &lt;code&gt;wiggle(per second, amount)&lt;/code&gt;, &lt;code&gt;random(lo, hi)&lt;/code&gt;, &lt;code&gt;loopOut(&quot;cycle&quot;)&lt;/code&gt;, &lt;code&gt;param(&quot;clip&quot;, &quot;setting&quot;)&lt;/code&gt;, &lt;code&gt;audio(track)&lt;/code&gt;, &lt;code&gt;linear&lt;/code&gt;, &lt;code&gt;ease&lt;/code&gt; and Lua&apos;s maths (&lt;code&gt;sin&lt;/code&gt;, &lt;code&gt;abs&lt;/code&gt;, …).</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">صيغة Lua للقيمة في كل إطار، مثل &lt;code&gt;value + wiggle(2, 10)&lt;/code&gt;. يمكنها استخدام &lt;code&gt;value&lt;/code&gt; (القيمة من الإطارات المفتاحية) و&lt;code&gt;time&lt;/code&gt; و&lt;code&gt;frame&lt;/code&gt; و&lt;code&gt;wiggle(per second, amount)&lt;/code&gt; و&lt;code&gt;random(lo, hi)&lt;/code&gt; و&lt;code&gt;loopOut(&quot;cycle&quot;)&lt;/code&gt; و&lt;code&gt;param(&quot;clip&quot;, &quot;setting&quot;)&lt;/code&gt; و&lt;code&gt;audio(track)&lt;/code&gt; و&lt;code&gt;linear&lt;/code&gt; و&lt;code&gt;ease&lt;/code&gt; ودوال Lua الرياضية (&lt;code&gt;sin&lt;/code&gt;، &lt;code&gt;abs&lt;/code&gt;، …).</translation>
     </message>
     <message>
         <source>Bake to Keyframes</source>
@@ -18563,7 +18568,7 @@ Drag the corners onto it in the Program monitor first; the clip beneath this one
     </message>
     <message>
         <source>Control points as x,y pairs in 0..1, e.g. &quot;0,0 0.25,0.2 0.75,0.8 1,1&quot;</source>
-        <translation type="unfinished">نقاط التحكم كـ x، y أزواج في 0.1، مثل &quot;0,0,0,25،0,2,0,0,75,0,8,1,1&quot;</translation>
+        <translation type="unfinished">نقاط التحكم أزواج x,y ضمن 0..1، مثل &quot;0,0 0.25,0.2 0.75,0.8 1,1&quot;</translation>
     </message>
     <message>
         <source>Presets</source>
@@ -18571,11 +18576,11 @@ Drag the corners onto it in the Program monitor first; the clip beneath this one
     </message>
     <message>
         <source>Choose a graphic: its .ograf.json</source>
-        <translation type="unfinished">اختر رسماً: ograf.json</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>%1. To draw it, install Chrome, Chromium or Edge (or set MONTAGE_CHROMIUM)</source>
-        <translation type="unfinished">%1. لرسمها ، تثبيت الكروم ، الكروم أو الحافة (أو ضبط Montaage_chromium)</translation>
+        <translation type="unfinished">%1. لرسمها، ثبّت Chrome أو Chromium أو Edge (أو عيّن MONTAGE_CHROMIUM)</translation>
     </message>
     <message>
         <source>%1 cannot be drawn: %2</source>
@@ -18936,7 +18941,7 @@ Drag the corners onto it in the Program monitor first; the clip beneath this one
     </message>
     <message>
         <source>Draw a path with the pen as a Bézier mask on one of this layer&apos;s effects first</source>
-        <translation type="unfinished">رسم a المسار مع a قناع على a من طبقة أولا</translation>
+        <translation type="unfinished">ارسم أولًا مسارًا بالقلم كقناع بيزييه على أحد تأثيرات هذه الطبقة</translation>
     </message>
     <message>
         <source>Writing ST maps...</source>
@@ -19094,12 +19099,13 @@ Drag the corners onto it in the Program monitor first; the clip beneath this one
     </message>
     <message>
         <source>Track the surface the patch is on backwards from the playhead</source>
-        <translation type="unfinished">تتبع السطح الرقعة على الخلف من رأس اللعب</translation>
+        <translation type="unfinished">تتبّع السطح الذي توجد عليه الرقعة إلى الخلف ابتداءً من المؤشر</translation>
     </message>
     <message>
         <source>Track the surface the patch is on from the playhead on, so the patch keeps to it in perspective.
 Draw the mask on this frame first; the surface round it is tracked, and its corners can then be dragged in the Program monitor and tracked again.</source>
-        <translation type="unfinished">تتبع السطح الذي تعمل عليه الرقعة من الرأس المسرحي، لذا تبقى الرقعة في المنظور. رسم القناع على هذا الإطار أولاً؛ الدور السطحي يتم تعقبه، ويمكن بعد ذلك سحب زواياه في شاشة البرنامج وتعقبها مرة أخرى.</translation>
+        <translation type="unfinished">تتبّع السطح الذي توجد عليه الرقعة ابتداءً من المؤشر، لتبقى الرقعة عليه بالمنظور الصحيح.
+ارسم القناع على هذا الإطار أولًا؛ يُتتبَّع السطح المحيط به، ثم يمكن سحب زواياه في شاشة البرنامج وتتبّعه من جديد.</translation>
     </message>
     <message>
         <source>Dash Pattern</source>
@@ -19163,7 +19169,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>Analyze a clip with camera motion data first (GoPro, Sony, DJI, Insta360, Canon or Blackmagic RAW files, a CAMM track, or a .gcsv log beside the clip)</source>
-        <translation type="unfinished">تحليل مقطع مع آلة تصوير حركة البيانات أولاً (GOPro, Sony, DJI, Inst430, Canon أو Blackmagic RAW ملفات، مسار CEM، أو سجل.gcv بجانب المقطع)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Linear</source>
@@ -20165,7 +20171,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>&lt;h3&gt;Montage %1&lt;/h3&gt;&lt;p&gt;Montage is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.&lt;/p&gt;&lt;p&gt;Montage is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License (the next tab) for more details.&lt;/p&gt;&lt;p&gt;Its source code is at &lt;a href=&quot;https://github.com/simon-lowes/montage&quot;&gt;github.com/simon-lowes/montage&lt;/a&gt;, and the source for each release, including every library its packages bundle, is attached to the release.&lt;/p&gt;&lt;p&gt;This copy runs with FFmpeg %2 (%3) and Qt %4 (LGPL-3.0).&lt;/p&gt;&lt;p&gt;This product includes Gain Map technology under license by Adobe.&lt;/p&gt;</source>
-        <translation type="unfinished">&lt;h3&gt;Montage %1&lt;/h3&gt;&lt;p&gt;Montage هو برنامج مجاني: يمكنك إعادة توزيعه و/أو تعديله بموجب شروط رخصة GNU العامة كما نشرتها مؤسسة البرمجيات الحرة، إما النسخة 3 من الترخيص، أو أي نسخة لاحقة (حسب اختيارك).&lt;/p&gt;&lt;p&gt;يُوزَّع Montage على أمل أن يكون مفيدا ، ولكن دون أي ضمانات ؛ دون حتى الضمان الضمني للارتقاء أو الصراحة لغرض خاص . انظر رخصة جنو العامة (التبويب التالي) لمزيد من التفاصيل .&lt;/p&gt;&lt;p&gt;رمز المصدر هو &lt;a href=&quot;https://github.com/simon-lowes/montage&quot;&gt;غيثوب.com/simon-lowes/montage&lt;/a&gt;, ومصدر كل إصدار، بما في ذلك كل مكتبة حزمها، مرفق بالإصدار.&lt;/p&gt;&lt;p&gt;هذه النسخة تعمل مع FFmpeg %2 (%3) و Qt %4 (LGPL-3.0).&lt;/p&gt;&lt;p&gt;هذا المنتج يتضمن تقنية خريطة المكاسب تحت رخصة من أدوبي.&lt;/p&gt;</translation>
+        <translation type="unfinished">&lt;h3&gt;Montage %1&lt;/h3&gt;&lt;p&gt;Montage برنامج حر: يمكنك إعادة توزيعه و/أو تعديله وفق شروط رخصة GNU العمومية العامة (GNU General Public License) كما نشرتها مؤسسة البرمجيات الحرة (Free Software Foundation)، إما الإصدار 3 من الرخصة أو (حسب اختيارك) أي إصدار لاحق.&lt;/p&gt;&lt;p&gt;يُوزَّع Montage على أمل أن يكون مفيدًا، لكن دون أي ضمان؛ حتى دون الضمان الضمني لقابلية التسويق أو الملاءمة لغرض معيّن. راجع رخصة GNU العمومية العامة (علامة التبويب التالية) لمزيد من التفاصيل.&lt;/p&gt;&lt;p&gt;شفرته المصدرية في &lt;a href=&quot;https://github.com/simon-lowes/montage&quot;&gt;github.com/simon-lowes/montage&lt;/a&gt;، ومصدر كل إصدار، بما فيه كل مكتبة تضمّها حزمه، مرفق بالإصدار.&lt;/p&gt;&lt;p&gt;تعمل هذه النسخة مع FFmpeg %2 (%3) وQt %4 (LGPL-3.0).&lt;/p&gt;&lt;p&gt;يتضمن هذا المنتج تقنية Gain Map بترخيص من Adobe.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Montage</source>
@@ -21394,7 +21400,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>Select the audio clips to separate into stems</source>
-        <translation type="unfinished">انتقِ صوت إلى انفصال إلى</translation>
+        <translation type="unfinished">حدد مقاطع الصوت المراد فصلها إلى ستيم</translation>
     </message>
     <message>
         <source>S&amp;pectral Repair…</source>
@@ -22370,7 +22376,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>Draw each audio clip&apos;s waveform to the full height from its own loudest point (quiet sound becomes readable; the clip&apos;s level no longer scales it)</source>
-        <translation type="unfinished">رسم كل مشبك صوتي الموجي إلى الارتفاع الكامل من أعلى نقطة خاصة به (يصبح الصوت الخافت قابلا للقراءة؛ مستوى المشبك لم يعد يضفي عليه مقياسا)</translation>
+        <translation type="unfinished">ارسم شكل موجة كل مقطع صوتي بالارتفاع الكامل انطلاقًا من أعلى نقطة فيه (يصبح الصوت الخافت مقروءًا؛ ولا يعود مستوى المقطع يغيّر حجمه)</translation>
     </message>
     <message>
         <source>Show &amp;Duplicate Frame Markers</source>
@@ -22794,7 +22800,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>MONTAGE_INFERENCE=%1 is set: models run as it says</source>
-        <translation type="unfinished">Montaage_INFERNEC= %1 تم تعيين: نماذج تعمل كما تقول</translation>
+        <translation type="unfinished">‏MONTAGE_INFERENCE=%1 معيّن: تعمل النماذج كما يحدد</translation>
     </message>
     <message>
         <source>Devices…</source>
@@ -22806,7 +22812,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>MONTAGE_INFERENCE=%1 is set: models run as it says, whatever is chosen here.</source>
-        <translation type="unfinished">Montaage_INFERENE= %1 تم تعيين: النماذج تعمل كما تقول، أياً كان المختار هنا.</translation>
+        <translation type="unfinished">‏MONTAGE_INFERENCE=%1 معيّن: تعمل النماذج كما يحدد، أيًا كان الاختيار هنا.</translation>
     </message>
     <message numerus="yes">
         <source>%n model(s) went to the processor because the device would not take or run them: %1</source>
@@ -23004,7 +23010,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>Your changes to this project are not saved, and %1 is editing it now. Save them as a copy?</source>
-        <translation type="unfinished">تغييراتك لهذا المشروع ليست محفوظة، و %1 تقوم بتحريره الآن. احفظها كنسخة؟</translation>
+        <translation type="unfinished">تغييراتك على هذا المشروع غير محفوظة، و%1 يحرّره الآن. هل تريد حفظها كنسخة؟</translation>
     </message>
     <message>
         <source>someone else</source>
@@ -23012,7 +23018,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>The project has unsaved changes. Save them?</source>
-        <translation type="unfinished">المشروع لديه تغييرات غير محصنة؟</translation>
+        <translation type="unfinished">في المشروع تغييرات غير محفوظة. هل تريد حفظها؟</translation>
     </message>
     <message>
         <source>Open Project</source>
@@ -23034,11 +23040,13 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
         <source>%1 is editing “%2” (since %3).
 
 Open it read-only? You can watch, play and export it; it follows their saves, and once they close it File › Edit Project lets you edit it.</source>
-        <translation type="unfinished">%1 يقوم بتحرير &quot;%2&quot; (منذ %3). افتحه للقراءة فقط؟ يمكنك مشاهدة، تشغيل وتصديره؛ إنه يتبع ما يُوفرونه، وبمجرد إغلاقه ملف المشروع quot; يسمح لك بتحريره.</translation>
+        <translation type="unfinished">%1 يحرّر «%2» (منذ %3).
+
+هل تريد فتحه للقراءة فقط؟ يمكنك مشاهدته وتشغيله وتصديره؛ وهو يتابع ما يُحفظ فيه، وبعد إغلاقه هناك يتيح لك ملف › تحرير المشروع تحريره.</translation>
     </message>
     <message>
         <source>Open Read-Only</source>
-        <translation type="unfinished">افتح القراءة فقط</translation>
+        <translation type="unfinished">فتح للقراءة فقط</translation>
     </message>
     <message>
         <source>Project Left Open</source>
@@ -23048,11 +23056,13 @@ Open it read-only? You can watch, play and export it; it follows their saves, an
         <source>“%2” was left open by %1, who has not been heard from since %3 (Montage closed unexpectedly, or the computer went to sleep).
 
 Take it over and edit it?</source>
-        <translation type="unfinished">&quot;%2&quot; تركت مفتوحة من قبل %1، من لم يسمع من منذ %3 (Montage مغلق بشكل غير متوقع، أو الكمبيوتر ذهب للنوم. خذها و حرّرها؟</translation>
+        <translation type="unfinished">ترك %1 المشروع «%2» مفتوحًا، ولم يرد منه شيء منذ %3 (أُغلق Montage بشكل غير متوقع، أو دخل الكمبيوتر في وضع السكون).
+
+هل تريد تولّيه وتحريره؟</translation>
     </message>
     <message>
         <source>Take Over</source>
-        <translation type="unfinished">تولى الأمر</translation>
+        <translation type="unfinished">تولّي التحرير</translation>
     </message>
     <message>
         <source>Opened %1</source>
@@ -23087,11 +23097,11 @@ Take it over and edit it?</source>
     </message>
     <message>
         <source>Edit Project</source>
-        <translation type="unfinished">تحرير مشروع</translation>
+        <translation type="unfinished">تحرير المشروع</translation>
     </message>
     <message>
         <source>Your changes here are not saved. Discard them and edit the project as it was last saved? (Save As keeps them as a copy instead.)</source>
-        <translation type="unfinished">لم يتم حفظ التغييرات. تجاهلها و حرّر المشروع كما تم حفظه آخر مرة؟ (احفظها كما تبقيها نسخة بدلاً من ذلك.)</translation>
+        <translation type="unfinished">تغييراتك هنا غير محفوظة. هل تريد تجاهلها وتحرير المشروع كما حُفظ آخر مرة؟ (أما «حفظ باسم» فيحتفظ بها كنسخة.)</translation>
     </message>
     <message>
         <source>New Project in Production</source>
@@ -23119,7 +23129,7 @@ Take it over and edit it?</source>
     </message>
     <message>
         <source>This project is read-only</source>
-        <translation type="unfinished">هذا المشروع مقروء فقط</translation>
+        <translation type="unfinished">هذا المشروع للقراءة فقط</translation>
     </message>
     <message>
         <source>Nothing was imported</source>
@@ -23738,7 +23748,7 @@ Take it over and edit it?</source>
     </message>
     <message>
         <source>A .cc file holds one correction: select one clip, or export a .ccc or .cdl</source>
-        <translation type="unfinished">A c c ملفّ a تحديد أو تصدير a cc أو cdl</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
         <source>Wrote %n CDL(s) to %1</source>
@@ -24018,7 +24028,7 @@ Take it over and edit it?</source>
     </message>
     <message>
         <source>AI agents can now edit this project (montage-cli mcp --live, or %1)</source>
-        <translation type="unfinished">AI عوامل الآن حرّر مشروع أو %1)</translation>
+        <translation type="unfinished">يمكن لوكلاء الذكاء الاصطناعي الآن تحرير هذا المشروع (montage-cli mcp --live، أو %1)</translation>
     </message>
     <message>
         <source>Agent Link</source>
@@ -24499,7 +24509,7 @@ Take it over and edit it?</source>
     </message>
     <message>
         <source>Follow its tone over time</source>
-        <translation type="unfinished">اتبع لهجة مع مرور الوقت</translation>
+        <translation type="unfinished">متابعة طابعه الصوتي مع الزمن</translation>
     </message>
     <message>
         <source>Level: its loudness</source>
@@ -24630,7 +24640,7 @@ Take it over and edit it?</source>
     </message>
     <message>
         <source>Subtitles that are pictures are read with PP-OCR (PaddlePaddle, Apache-2.0), which runs on this computer.</source>
-        <translation type="unfinished">ترجمة: PP-OCR (Padle Padle, Apachi-2.0) والتي تعمل على هذا الحاسوب.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Reading the subtitles...</source>
@@ -24723,7 +24733,7 @@ Take it over and edit it?</source>
     </message>
     <message>
         <source>Reading text in the picture uses PP-OCR (PaddlePaddle, Apache-2.0), which runs on this computer.</source>
-        <translation type="unfinished">تستخدم قراءة النص في الصورة PP-OCR (بادل بادل، أباتشي-2.0) الذي يعمل على هذا الحاسوب.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>No subtitles were read in the clip&apos;s picture</source>
@@ -24920,7 +24930,7 @@ Take it over and edit it?</source>
     </message>
     <message>
         <source>9:16 Vertical (Shorts, Reels, TikTok)</source>
-        <translation type="unfinished">09:16 عمودي (الشرائح، الرنبل، تيك تاك)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>4:5 Portrait (feeds)</source>
@@ -25199,12 +25209,12 @@ Take it over and edit it?</source>
     <message numerus="yes">
         <source>Immersive master %1 written: a %2 bed and %n object(s)</source>
         <translation type="unfinished">
-            <numerusform>كُتبت نسخة الصوت الغامر الرئيسية %1: قاعدة %2، والكائنات: %n</numerusform>
-            <numerusform>كُتبت نسخة الصوت الغامر الرئيسية %1: قاعدة %2، والكائنات: %n</numerusform>
-            <numerusform>كُتبت نسخة الصوت الغامر الرئيسية %1: قاعدة %2، والكائنات: %n</numerusform>
-            <numerusform>كُتبت نسخة الصوت الغامر الرئيسية %1: قاعدة %2، والكائنات: %n</numerusform>
-            <numerusform>كُتبت نسخة الصوت الغامر الرئيسية %1: قاعدة %2، والكائنات: %n</numerusform>
-            <numerusform>كُتبت نسخة الصوت الغامر الرئيسية %1: قاعدة %2، والكائنات: %n</numerusform>
+            <numerusform>كُتبت نسخة الصوت الغامر الرئيسية %1: القنوات الأساسية %2، والكائنات: %n</numerusform>
+            <numerusform>كُتبت نسخة الصوت الغامر الرئيسية %1: القنوات الأساسية %2، والكائنات: %n</numerusform>
+            <numerusform>كُتبت نسخة الصوت الغامر الرئيسية %1: القنوات الأساسية %2، والكائنات: %n</numerusform>
+            <numerusform>كُتبت نسخة الصوت الغامر الرئيسية %1: القنوات الأساسية %2، والكائنات: %n</numerusform>
+            <numerusform>كُتبت نسخة الصوت الغامر الرئيسية %1: القنوات الأساسية %2، والكائنات: %n</numerusform>
+            <numerusform>كُتبت نسخة الصوت الغامر الرئيسية %1: القنوات الأساسية %2، والكائنات: %n</numerusform>
         </translation>
     </message>
     <message>
@@ -25215,7 +25225,9 @@ Take it over and edit it?</source>
         <source>%1 is mixed in stereo. Set an immersive layout (Sequence Settings) and mark tracks as audio objects (right-click their panners) to make an immersive master.
 
 Export the stereo bed anyway?</source>
-        <translation type="unfinished">%1 مختلط في الستيريو. ضبط تخطيط غمري (إعدادات التسلسل) و علامات مسارات كأشياء صوتية (اضغط على أرجلها) لجعلها معلمة غمر. صدّر السرير المُستوَر على أي حال؟</translation>
+        <translation type="unfinished">مزج %1 بالستيريو. اختر تخطيطًا غامرًا (إعدادات التسلسل) وحدّد مسارات ككائنات صوتية (انقر بزر الفأرة الأيمن على أدوات التوزيع الصوتي فيها) لإنشاء نسخة رئيسية للصوت الغامر.
+
+هل تريد تصدير قنوات الستيريو الأساسية على أي حال؟</translation>
     </message>
     <message>
         <source>Export Immersive Master (ADM BWF)</source>
@@ -25478,11 +25490,11 @@ Export the stereo bed anyway?</source>
     </message>
     <message>
         <source>Immersive sound (IAB): the programme&apos;s beds and objects</source>
-        <translation type="unfinished">الصوت الخشن (IAB): أسرة البرنامج وأغراضه</translation>
+        <translation type="unfinished">الصوت الغامر (IAB): القنوات الأساسية للبرنامج وكائناته الصوتية</translation>
     </message>
     <message>
         <source>An ambisonic mix has no beds or objects</source>
-        <translation type="unfinished">المزيج الـ ambisonic ليس له سرير أو أشياء</translation>
+        <translation type="unfinished">لا يحتوي مزج الأمبيسونيك على قنوات أساسية ولا كائنات صوتية</translation>
     </message>
     <message>
         <source>An IAB sequence (SMPTE ST 2067-201) beside the main sound, in the package&apos;s language</source>
@@ -25654,11 +25666,11 @@ Export the stereo bed anyway?</source>
     </message>
     <message>
         <source>Immersive sound (IAB) beside the 5.1 or 7.1: the mix&apos;s beds and objects</source>
-        <translation type="unfinished">الصوت اللاذع (IAB) بجانب 5-1 أو 7-1: أسرة المزيج وأغراضه</translation>
+        <translation type="unfinished">الصوت الغامر (IAB) إلى جانب 5.1 أو 7.1: القنوات الأساسية للمزج وكائناته الصوتية</translation>
     </message>
     <message>
         <source>An IAB track for immersive cinemas (SMPTE ST 429-18); the 5.1 or 7.1 then carries the sync signal it plays to</source>
-        <translation type="unfinished">مسار IAB للسينما الغامضة (SMPTE ST 429-18)؛ و 5.1 أو 7.1 ثم يحمل إشارة متزامنة التي يلعبها إلى</translation>
+        <translation type="unfinished">مسار IAB لدور السينما ذات الصوت الغامر (SMPTE ST 429-18)؛ وعندئذ يحمل 5.1 أو 7.1 إشارة المزامنة التي يُشغَّل عليها</translation>
     </message>
     <message>
         <source>As the sequence (%1 fps)</source>
@@ -25777,7 +25789,7 @@ Export the stereo bed anyway?</source>
     </message>
     <message>
         <source>A surface in Mackie Control or HUI mode (Mackie MCU and HUI, Behringer X-Touch, iCON, PreSonus FaderPort, SSL UF8...): faders, pans, mutes and solos for eight audio tracks at a time, the master fader, the transport and the jog wheel, with names, levels and timecode on its displays.</source>
-        <translation type="unfinished">سطح في جهاز التحكم في ماكي أو طراز HUI (ماكي MCU و HUI، Behringer X-Tuch، ICON، Presonus Faderport، SSL UF8): المطفّحات، المقلّدات، المقلّدات، البكمات، والأغنية المنفردة لثمانية مسارات صوتية في وقت واحد، المُبَهِّل الرئيسي، وعجلة النقل والركض، مع الأسماء والمستويات والرمز الزمني على عروضها.</translation>
+        <translation type="unfinished">سطح في جهاز التحكم في ماكي أو طراز HUI (ماكي MCU و HUI، Behringer X-Tuch، ICON، PreSonus FaderPort، SSL UF8): المطفّحات، المقلّدات، المقلّدات، البكمات، والأغنية المنفردة لثمانية مسارات صوتية في وقت واحد، المُبَهِّل الرئيسي، وعجلة النقل والركض، مع الأسماء والمستويات والرمز الزمني على عروضها.</translation>
     </message>
     <message>
         <source>Mackie Control</source>
@@ -25837,7 +25849,7 @@ Export the stereo bed anyway?</source>
     </message>
     <message>
         <source>Allow agent tools (/montage/tool/...)</source>
-        <translation type="unfinished">اسمح بأدوات عوامل (//المنتقى/الأداة/...)</translation>
+        <translation type="unfinished">السماح بأدوات الوكلاء (/montage/tool/...)</translation>
     </message>
     <message>
         <source>Any program that can send to the port could then run Montage&apos;s agent tools on the open project, including ones that write files (renders, exports)</source>
@@ -25881,7 +25893,7 @@ Export the stereo bed anyway?</source>
     </message>
     <message>
         <source>Feedback: /montage/state/playing, /montage/state/timecode, /montage/state/loop, /montage/reply/&lt;tool&gt;, /montage/error</source>
-        <translation type="unfinished">التغذية المرتدة:/المنتَج/الولاية/اللعب،/المنتَج/الولاية/الرمز الزمني،/المنتَج/الولاية/الأرض/الرد/الرد/&lt;tool&gt;, ، / / / / / error</translation>
+        <translation type="unfinished">الإشعارات المرتدة: /montage/state/playing، /montage/state/timecode، /montage/state/loop، /montage/reply/&lt;tool&gt;، /montage/error</translation>
     </message>
     <message>
         <source>Menu commands:</source>
@@ -26186,7 +26198,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>Vertical 9:16 (TikTok, Reels, Shorts)</source>
-        <translation type="unfinished">رأسي 9: 16 (تيك توك، رِلَز، شورت)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Square 1:1</source>
@@ -26583,11 +26595,11 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>Export OpenTimelineIO</source>
-        <translation type="unfinished">صدّر الخط الزمني المفتوح</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>OpenTimelineIO (*.otio)</source>
-        <translation type="unfinished">OpenTimelineio (*.otio)</translation>
+        <translation type="unfinished">OpenTimelineIO (*.otio)</translation>
     </message>
     <message>
         <source>Export Final Cut Pro 7 XML</source>
@@ -26739,7 +26751,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>OGraf graphics are drawn by a web browser: install Chrome, Chromium or Edge (or set MONTAGE_CHROMIUM to one) to see this one.</source>
-        <translation type="unfinished">رسومات أوغراف ترسم بواسطة متصفح الويب: تثبيت الكروم أو الكروم أو الحافة (أو تعيين Montaage_chromium إلى واحد) لرؤية هذا.</translation>
+        <translation type="unfinished">رسومات OGraf يرسمها متصفح ويب: ثبّت Chrome أو Chromium أو Edge (أو عيّن MONTAGE_CHROMIUM على أحدها) لرؤية هذا الرسم.</translation>
     </message>
     <message>
         <source>Sequence %1</source>
@@ -26751,7 +26763,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>Recover Unsaved Work</source>
-        <translation type="unfinished">استعادة العمل غير المنقذ</translation>
+        <translation type="unfinished">استعادة العمل غير المحفوظ</translation>
     </message>
     <message>
         <source>Montage closed unexpectedly. Unsaved changes to “%1” from %2 can be recovered.</source>
@@ -26771,7 +26783,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>Recovered unsaved changes; save to keep them</source>
-        <translation type="unfinished">التغييرات المسترجعة غير المنقذه, الا لحفظها</translation>
+        <translation type="unfinished">استُعيدت التغييرات غير المحفوظة؛ احفظ للاحتفاظ بها</translation>
     </message>
     <message>
         <source>Safe Mode</source>
@@ -26830,7 +26842,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>&lt;h3&gt;Montage %1&lt;/h3&gt;&lt;p&gt;A professional non-linear video editor written in C++ with Qt and FFmpeg.&lt;/p&gt;&lt;p&gt;Multi-track editing with ripple, roll, slip and slide tools; keyframed effects and colour correction; titles, transitions, scopes, an audio mixer and export to H.264, HEVC, ProRes, DNxHR, VP9 and AV1.&lt;/p&gt;&lt;p&gt;Copyright © the Montage authors. Montage is free software under the GNU General Public License, version 3 or later, and comes with no warranty. &lt;a href=&quot;https://github.com/simon-lowes/montage&quot;&gt;Source code&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;It uses Qt %2 (LGPL-3.0) and FFmpeg %3 (%4), and the libraries listed in Help › Licences….&lt;/p&gt;&lt;p&gt;Montage is an independent project, not affiliated with or endorsed by the makers of the products and formats it works with. NDI® is a registered trademark of Vizrt NDI AB (&lt;a href=&quot;https://ndi.video&quot;&gt;ndi.video&lt;/a&gt;). VST® is a registered trademark of Steinberg Media Technologies GmbH.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&lt;h3&gt;Montage %1&lt;/h3&gt;&lt;p&gt;محرر فيديو لاخطّي احترافي مكتوب بلغة C++ باستخدام Qt وFFmpeg.&lt;/p&gt;&lt;p&gt;تحرير متعدد المسارات بأدوات ريبل ورول وسليب وسلايد؛ ومؤثرات وتصحيح ألوان بإطارات مفتاحية؛ وعناوين وانتقالات وأجهزة قياس وخلّاط صوت، وتصدير إلى H.264 وHEVC وProRes وDNxHR وVP9 وAV1.&lt;/p&gt;&lt;p&gt;حقوق النشر © لمؤلفي Montage. إن Montage برنامج حر بموجب رخصة GNU العمومية العامة (GNU General Public License)، الإصدار 3 أو أحدث، ويأتي دون أي ضمان. &lt;a href=&quot;https://github.com/simon-lowes/montage&quot;&gt;الشفرة المصدرية&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;يستخدم Qt %2 (LGPL-3.0) وFFmpeg %3 (%4)، والمكتبات المذكورة في مساعدة › التراخيص….&lt;/p&gt;&lt;p&gt;إن Montage مشروع مستقل، غير تابع لصانعي المنتجات والصيغ التي يعمل معها ولا معتمد منهم. NDI® علامة تجارية مسجلة لشركة Vizrt NDI AB (&lt;a href=&quot;https://ndi.video&quot;&gt;ndi.video&lt;/a&gt;). VST® علامة تجارية مسجلة لشركة Steinberg Media Technologies GmbH.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&amp;Elastic Audio</source>
@@ -27025,7 +27037,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>{sequence}, {shot} (010, 020... in the cut&apos;s order), {clip} and {layer} (the clip&apos;s track), as {sequence}_{shot}</source>
-        <translation type="unfinished">{التسلسل}، {الطلقة} (010، 020... في ترتيب القطع)، {التقليب} و {الطبقة} (مسار المقطع)، ك {التسلسل}_ {الطلقة}</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Shot names:</source>
@@ -27045,7 +27057,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>An MGASADMSignalSequence (SMPTE ST 2067-203): the sound with an S-ADM frame (ITU-R BS.2125) each frame</source>
-        <translation type="unfinished">تسلسل مُلحَق بـ MGASADMSIONS (SMPTE ST 2067-203): الصوت ذو إطار S-ADM (ITU-R BS.2125)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Immersive sound as ADM audio</source>
@@ -27296,7 +27308,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>H.264</source>
-        <translation type="unfinished">حاء - 264</translation>
+        <translation type="unfinished">H.264</translation>
     </message>
     <message>
         <source>HEVC</source>
@@ -27348,11 +27360,11 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>splice_insert</source>
-        <translation type="unfinished">ا_درج</translation>
+        <translation type="unfinished">splice_insert</translation>
     </message>
     <message>
         <source>time_signal with segmentation descriptors</source>
-        <translation type="unfinished">الوقت الشّارة مع</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Ad-break cues:</source>
@@ -27432,7 +27444,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>No live package is being made</source>
-        <translation type="unfinished">لا يوجد طرد حي</translation>
+        <translation type="unfinished">لا يجري إنشاء أي حزمة مباشرة</translation>
     </message>
     <message>
         <source>Ad break placed</source>
@@ -27516,7 +27528,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>An edit is insert, overwrite, append or place_on_top</source>
-        <translation type="unfinished">تعديل هو إدخال ، كتابة فوقية ، ملحق أو مكان _على أعلى</translation>
+        <translation type="unfinished">التعديل هو insert أو overwrite أو append أو place_on_top</translation>
     </message>
     <message>
         <source>Not edited in</source>
@@ -27540,7 +27552,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>The sequence rendered once and encoded as a ladder of renditions, packaged as CMAF (or MPEG-TS) for HLS and DASH: the mix and the other audio streams, each caption track, chapters, and ad-break markers as SCTE 35 cues. Live packages are made from a recording: File › Capture.</source>
-        <translation type="unfinished">السلسلة مرّة و مرّد a سلم من CMAF لـ HLS و DASH المزيج و آخر صوت مسار عنوان مسار و فصل و علامة الـ EXTE 35 اشارات هو من a تسجيل ملفّ.</translation>
+        <translation type="unfinished">يُصيَّر التسلسل مرة واحدة ويُرمَّز بعدة مستويات جودة، ويُحزَّم بصيغة CMAF (أو MPEG-TS) لـ HLS وDASH: المزج وتدفقات الصوت الأخرى، وكل مسار تسميات، والفصول، وعلامات الفواصل الإعلانية كإشارات SCTE 35. وتُنشأ الحزم المباشرة من تسجيل: ملف › التقاط.</translation>
     </message>
     <message>
         <source>Set each rung&apos;s rate per shot</source>
@@ -27556,7 +27568,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>Each shot gets the quality that reaches this VMAF for the fewest bits, the rung&apos;s rate its cap; at 0, the rung&apos;s rate spread over the shots for the most VMAF. The package gets ladder.csv, each shot&apos;s rate and score.</source>
-        <translation type="unfinished">كل طلقة تحصل على الجودة التي تصل إلى هذا الـ VMAF لـ a plits، و rang&apos;s stand; عند 0، معدل الـ rang ينتشر على اللقطات لأكثر VMAF. الحزمة تحصل على سلم. csv، كل طلقة معدل و علامة.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Needs VMAF (libvmaf %1), and for HDR an HDR VMAF model</source>
@@ -27576,7 +27588,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>Transport stream segments for HLS players and CDNs that ask for them: H.264, with AAC, AC-3 or E-AC-3</source>
-        <translation type="unfinished">أجزاء تدفق النقل للاعبي HLS وأجهزة CDN التي تطلبها: H.264، مع AAC، AC-3 أو E-AC-3</translation>
+        <translation type="unfinished">مقاطع دفق النقل لمشغلات HLS وشبكات CDN التي تطلبها: H.264 مع AAC أو AC-3 أو E-AC-3</translation>
     </message>
     <message>
         <source>Segment format:</source>
@@ -27584,11 +27596,11 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>AC-3 (to 5.1)</source>
-        <translation type="unfinished">AC-3 (إلى 5-1)</translation>
+        <translation type="unfinished">AC-3 (حتى 5.1)</translation>
     </message>
     <message>
         <source>E-AC-3 (to 7.1)</source>
-        <translation type="unfinished">E-AC-3 (إلى 7-1)</translation>
+        <translation type="unfinished">E-AC-3 (حتى 7.1)</translation>
     </message>
     <message>
         <source>AC-3 and E-AC-3 state the mix&apos;s loudness (dialnorm) and the sequence&apos;s downmix levels</source>
@@ -27596,7 +27608,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>MPEG-TS segments carry H.264, with AAC, AC-3 or E-AC-3</source>
-        <translation type="unfinished">H.264، مع AAC، AC-3 أو E-AC-3</translation>
+        <translation type="unfinished">تحمل مقاطع MPEG-TS ترميز H.264 مع AAC أو AC-3 أو E-AC-3</translation>
     </message>
     <message>
         <source>%1 %2 kb/s, VMAF %3</source>
@@ -27604,7 +27616,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>; set per shot (ladder.csv): %1</source>
-        <translation type="unfinished">; ؛ ضبط لكل طلقة (الدر.csv): %1</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Streaming package written in %1: %2 renditions, %3 segments%4</source>
@@ -27644,7 +27656,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>ST 2067-21:2026</source>
-        <translation type="unfinished">العدد 2067-21: 2026</translation>
+        <translation type="unfinished">ST 2067-21:2026</translation>
     </message>
     <message>
         <source>ST 2067-21:2021 (as packages were before the 2026 edition)</source>
@@ -27664,7 +27676,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>Event-based metadata (SMPTE ST 2067-206) on a track of its own, read back as markers when the package is imported</source>
-        <translation type="unfinished">البيانات الوصفية القائمة على الأحداث (SMPTE ST 2067-2006) في مسار خاص بها، تُقرأ مرة أخرى كعلامات عند استيراد الطرد</translation>
+        <translation type="unfinished">بيانات وصفية قائمة على الأحداث (SMPTE ST 2067-206) في مسار خاص بها، تُقرأ كعلامات عند استيراد الحزمة</translation>
     </message>
     <message>
         <source>Progressive</source>
@@ -27688,7 +27700,7 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
     </message>
     <message>
         <source>4:4:4 as Y&apos;CbCr (to 1920 x 1080, Rec.709), not RGB</source>
-        <translation type="unfinished">4: 4: 4 كـ Y&apos;CbCr (حتى 1920 x 1080، Rec.709)، وليس RGB</translation>
+        <translation type="unfinished">4:4:4 بصيغة Y&apos;CbCr (حتى 1920 x 1080، Rec.709)، لا RGB</translation>
     </message>
     <message>
         <source>Full range (QE.2: 0 to 1023, 4:4:4 RGB)</source>
@@ -27776,7 +27788,11 @@ Adaptive HDR metadata (ST 2094-50): %n scene(s) fitted to their SDR renditions, 
 %2
 
 Trust a root only once the cinema or the device&apos;s maker has confirmed its thumbprint. KDMs are made for whoever holds these certificates.</source>
-        <translation type="unfinished">شهادات %1 تأتي من جذور Montage لا تثق بعد: %2 ثِق بجذر فقط عندما تؤكد السينما أو صانع الجهاز بصمة إبهامها. صنع KDM لمن يحمل هذه الشهادات.</translation>
+        <translation type="unfinished">شهادات %1 صادرة عن جذور لا يثق بها Montage بعد:
+
+%2
+
+لا تثق بجذر إلا بعد أن تؤكد السينما أو الشركة المصنّعة للجهاز بصمته. تُنشأ مفاتيح KDM لمن يحمل هذه الشهادات.</translation>
     </message>
     <message>
         <source>Trust and Read</source>
@@ -27970,7 +27986,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>The best quality a shot may be given (H.264 and HEVC; AV1&apos;s is two more): a shot that would need more stops there, and ladder.csv says so</source>
-        <translation type="unfinished">أفضل جودة يمكن إعطاءها (H.264 و HEVC؛ AV1 هو اثنين أكثر): طلقة تحتاج إلى المزيد من التوقف هناك، و سلم.csv يقول ذلك</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Markers document as JSON</source>
@@ -28150,7 +28166,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A new project from the template “%1”</source>
-        <translation type="unfinished">مشروع جديد من النموذج &quot;%1&quot;</translation>
+        <translation type="unfinished">مشروع جديد من القالب «%1»</translation>
     </message>
     <message>
         <source>New Sequence from Template</source>
@@ -28178,11 +28194,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A template called “%1” exists. Replace it?</source>
-        <translation type="unfinished">يوجد قالب يدعى &quot;%1&quot;. استبدله؟</translation>
+        <translation type="unfinished">يوجد قالب باسم «%1». هل تريد استبداله؟</translation>
     </message>
     <message>
         <source>Saved the template “%1”</source>
-        <translation type="unfinished">احفظ قالب &quot;%1&quot;</translation>
+        <translation type="unfinished">حُفظ القالب «%1»</translation>
     </message>
     <message>
         <source>Making the sample project from Montage&apos;s own generators and music…</source>
@@ -28426,7 +28442,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>The picture in the same MP4</source>
-        <translation type="unfinished">الصورة في نفس MP4</translation>
+        <translation type="unfinished">الصورة في ملف MP4 نفسه</translation>
     </message>
     <message>
         <source>VP9</source>
@@ -28601,11 +28617,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Otherwise only this computer can send. Other computers send /montage/key with the key below first; then they can play, edit with menu commands and, if allowed, run agent tools</source>
-        <translation type="unfinished">غير ذلك هذا الكمبيوتر فقط هو إرسال أجهزة كمبيوتر أخرى إرسال/مقطورة/ مفتاح مع مفتاح أسفل أولاً، ثمّ تشغيل، تحرير مع قائمة أوامر و تشغيل الوكيل الأدوات</translation>
+        <translation type="unfinished">وإلا فلا يمكن الإرسال إلا من هذا الكمبيوتر. ترسل الكمبيوترات الأخرى أولًا /montage/key مع المفتاح أدناه؛ وبعدها يمكنها التشغيل والتحرير بأوامر القوائم، وتشغيل أدوات الوكلاء إذا سُمح بذلك</translation>
     </message>
     <message>
         <source>Senders on other computers send /montage/key with this first; nothing else they send is done until they have</source>
-        <translation type="unfinished">المرسلون على حواسيب أخرى يرسلون/مونتاج/ المفتاح مع هذا أولاً؛ لا شيء آخر يرسلون لا يتم حتى يكون لديهم</translation>
+        <translation type="unfinished">المرسلون من كمبيوترات أخرى يرسلون /montage/key مع هذا أولًا؛ ولا يُنفَّذ أي شيء آخر يرسلونه قبل ذلك</translation>
     </message>
     <message>
         <source>Only for messages from other computers</source>
@@ -28613,7 +28629,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>&lt;p&gt;Beta. Build %1.&lt;/p&gt;</source>
-        <translation type="unfinished">&lt;p&gt;بيتا. بناء %1.&lt;/p&gt;</translation>
+        <translation type="unfinished">&lt;p&gt;نسخة تجريبية. البناء %1.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Grade</source>
@@ -28645,7 +28661,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A newer version of Montage saved this project, and what goes out from here is without what this version does not know of it.</source>
-        <translation type="unfinished">نسخة أحدث من Montage أنقذت هذا المشروع، وما يخرج من هنا هو بدون ما لا تعرفه هذه النسخة.</translation>
+        <translation type="unfinished">حفظ هذا المشروعَ إصدارٌ أحدث من Montage، وما يخرج من هنا يخلو مما لا يعرفه منه هذا الإصدار.</translation>
     </message>
     <message>
         <source>Left out: %1</source>
@@ -28661,15 +28677,15 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A newer version of Montage closed unexpectedly, with unsaved changes to “%1” from %2.</source>
-        <translation type="unfinished">نسخة أحدث من Montage أغلقت بشكل غير متوقع، مع تغييرات غير محصنة إلى &quot;%1&quot; من %2.</translation>
+        <translation type="unfinished">أُغلق إصدار أحدث من Montage بشكل غير متوقع، وفيه تغييرات غير محفوظة على «%1» من %2.</translation>
     </message>
     <message>
         <source>The newer version recovers all of it. This version can only open a copy, without what it does not know; the unsaved work stays for the newer version. Discard deletes it, for the newer version too.</source>
-        <translation type="unfinished">النسخة الأحدث تسترجع كلّها. هذه النسخة يمكن أن تفتح نسخة فقط، دون ما لا تعرفه؛ العمل غير الموفر يبقى للنسخة الأحدث. يحذفها، للنسخة الأحدث أيضا.</translation>
+        <translation type="unfinished">يستعيد الإصدار الأحدث كل شيء. لا يستطيع هذا الإصدار سوى فتح نسخة تخلو مما لا يعرفه؛ ويبقى العمل غير المحفوظ للإصدار الأحدث. أما «تجاهل» فيحذفه، للإصدار الأحدث أيضًا.</translation>
     </message>
     <message>
         <source>Open a Copy</source>
-        <translation type="unfinished">افتح نسخة</translation>
+        <translation type="unfinished">فتح نسخة</translation>
     </message>
     <message>
         <source>Not now</source>
@@ -28682,6 +28698,14 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     <message>
         <source>this computer has no graphics card Montage can use, and the stand-in for one is slower than the CPU; turn it on here to use it all the same</source>
         <translation type="unfinished">لا توجد في هذا الكمبيوتر بطاقة رسومات يستطيع Montage استخدامها، والبديل البرمجي عنها أبطأ من المعالج المركزي؛ شغّله من هنا لاستخدامه رغم ذلك</translation>
+    </message>
+    <message>
+        <source>Its drive may have stopped answering. This closes by itself once it is saved. Or stop waiting, and use Save As to keep a copy on another drive. Unsaved changes are kept on this computer meanwhile.</source>
+        <translation type="unfinished">ربما توقف القرص عن الاستجابة. تُغلق هذه النافذة تلقائيًا بمجرد اكتمال الحفظ. أو أوقف الانتظار واستخدم «حفظ باسم» للاحتفاظ بنسخة على قرص آخر. في هذه الأثناء تُحفظ التغييرات غير المحفوظة على هذا الكمبيوتر.</translation>
+    </message>
+    <message>
+        <source>Stop Waiting</source>
+        <translation type="unfinished">إيقاف الانتظار</translation>
     </message>
 </context>
 <context>
@@ -29207,7 +29231,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Synchronise by:</source>
-        <translation type="unfinished">ا_نسخ من خلال:</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Keep the camera&apos;s sound (muted)</source>
@@ -29247,11 +29271,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Assemble %1 at Playhead</source>
-        <translation type="unfinished">اجمع %1 في Playhead</translation>
+        <translation type="unfinished">تجميع %1 عند المؤشر</translation>
     </message>
     <message>
         <source>Assemble %1 at Playhead (Insert)</source>
-        <translation type="unfinished">اجمع %1 في Playhead (ادرج)</translation>
+        <translation type="unfinished">تجميع %1 عند المؤشر (إدراج)</translation>
     </message>
     <message>
         <source>Thumbnail Size</source>
@@ -29564,7 +29588,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>H.264 (fast seeking)</source>
-        <translation type="unfinished">حاء-264 (البحث السريع)</translation>
+        <translation type="unfinished">H.264 (تنقّل سريع)</translation>
     </message>
     <message>
         <source>ProRes 422 Proxy (keeps HDR)</source>
@@ -29679,7 +29703,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Reading the slate uses PP-OCR (PaddlePaddle, Apache-2.0), which runs on this computer.</source>
-        <translation type="unfinished">تستخدم قراءة الصفحة PP-OCR (Padle Padle, Apachi-2.0) التي تعمل على هذا الحاسوب.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Reading slates…</source>
@@ -29768,7 +29792,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>AmbiX (ACN, SN3D)</source>
-        <translation type="unfinished">أمبي أكس (ACN, SN3D)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>FuMa (Furse-Malham, to third order)</source>
@@ -30064,7 +30088,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>MIDI map not saved: %1</source>
-        <translation type="unfinished">خريطة MIDI غير مُوفّرة: %1</translation>
+        <translation type="unfinished">لم يُحفظ تخطيط MIDI: %1</translation>
     </message>
     <message>
         <source>MIDI Learn</source>
@@ -30599,7 +30623,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Write the snapshot over In to Out, or from the playhead to each lane&apos;s next point</source>
-        <translation type="unfinished">اكتب الصورة من الداخل إلى الخارج، أو من رأس اللعب إلى كل نقطة في الممر التالي</translation>
+        <translation type="unfinished">اكتب اللقطة المحفوظة من نقطة الدخول إلى نقطة الخروج، أو من المؤشر إلى النقطة التالية في كل مسار أتمتة</translation>
     </message>
     <message>
         <source>Copy Automation</source>
@@ -30678,7 +30702,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Object model (EdgeTAM)</source>
-        <translation type="unfinished">كائن نموذج</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Object Mask: picks out an object with a click and follows it through the shot.</source>
@@ -30714,7 +30738,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Find People, Face Refinement, Blemish Remover, Redact Faces, Nearest Face, Face Shape, Look at Lens and Lip Sync: finds faces, tells them apart and fits a mesh of 478 points to each.</source>
-        <translation type="unfinished">اعثر على الناس، وابحث عن الوجه، وابحث عن المزيل البليميش، واوجه ريدكت، واقترب الوجه، وواجه الشكل، انظر إلى الينات و الشفاه المتزامنة: اعثر على الوجوه، واخبرهم عن بعضها البعض، واخبرهم عن بعضها البعض، واضبط شبكة من 478 نقطة لكل منها.</translation>
+        <translation type="unfinished">البحث عن أشخاص، وتحسين الوجه، وإزالة الشوائب، وطمس الوجوه، وأقرب وجه، وشكل الوجه، والنظر إلى العدسة، ومزامنة الشفاه: يعثر على الوجوه ويميّز بينها ويطابق شبكة من 478 نقطة مع كل منها.</translation>
     </message>
     <message>
         <source>Depth model (Depth Anything V2 Small)</source>
@@ -30750,7 +30774,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Object removal model (LaMa)</source>
-        <translation type="unfinished">نموذج إزالة الكائن (لاما)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Object Removal: fills what you mask.</source>
@@ -30782,7 +30806,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Lip sync model (MuseTalk 1.5)</source>
-        <translation type="unfinished">نموذج مزامنة الشفاه (Muse chatl 1. 5)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Lip Sync: redraws a speaker&apos;s mouth to say another track&apos;s sound.</source>
@@ -30806,11 +30830,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>%1-stem separation model (Spleeter)</source>
-        <translation type="unfinished">نموذج الفصل %1 (Splitter)</translation>
+        <translation type="unfinished">نموذج الفصل إلى %1 ستيم (Spleeter)</translation>
     </message>
     <message>
         <source>Separate Stems: music split into %1 parts.</source>
-        <translation type="unfinished">افصل الستينات: الموسيقى تنقسم إلى أجزاء %1.</translation>
+        <translation type="unfinished">فصل المسارات الصوتية: تقسيم الموسيقى إلى %1 أجزاء.</translation>
     </message>
     <message>
         <source>Two-speaker separation model (Conv-TasNet)</source>
@@ -30818,7 +30842,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Separate Stems: two voices speaking at once, each on its own.</source>
-        <translation type="unfinished">&quot;ستيمز&quot; منفصل: صوتان يتحدثان في آن واحد، كل واحد بمفرده.</translation>
+        <translation type="unfinished">فصل المسارات الصوتية: صوتان يتحدثان في آن واحد، كل منهما على حدة.</translation>
     </message>
     <message>
         <source>Dialogue, music and effects model (Bandit v2, %1)</source>
@@ -30826,7 +30850,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Separate Stems: a mix split into its dialogue, music and effects.</source>
-        <translation type="unfinished">&quot;ستيمز&quot; منفصلة: مزيج منقوص في حواره وموسيقىه وتأثيراته.</translation>
+        <translation type="unfinished">فصل المسارات الصوتية: تقسيم المزيج إلى حوار وموسيقى ومؤثرات.</translation>
     </message>
     <message>
         <source>Speech bandwidth model (AP-BWE, %1 to %2 kHz)</source>
@@ -30894,7 +30918,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Translate Captions and Transcript (Opus-MT).</source>
-        <translation type="unfinished">ترجمة الترجمات و الترجمة (Opus-MT).</translation>
+        <translation type="unfinished">ترجمة التسميات التوضيحية والنص المفرّغ (Opus-MT).</translation>
     </message>
     <message>
         <source>not stated</source>
@@ -31243,7 +31267,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>The viewers and full-screen output on this display (their Rec. 709 pictures)</source>
-        <translation type="unfinished">المشاهدون و مخرجات الشاشة الكاملة على هذا العرض (Ris. 709 صور)</translation>
+        <translation type="unfinished">الشاشات والإخراج بملء الشاشة على هذه الشاشة (صورها بمعيار Rec. 709)</translation>
     </message>
     <message>
         <source>%1, HDR viewer</source>
@@ -31287,7 +31311,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Montage shows patches on the chosen screen and reads each through your measuring program (one that reads the probe once when run with -e -O and prints “Result is XYZ”), then makes a calibration LUT for Rec. 709, D65 and BT.1886 and sets it as the screen&apos;s.</source>
-        <translation type="unfinished">يظهر Montage رقع على الشاشة المختارة ويقرأ كل من خلال برنامج القياس الخاص بك (واحد يقرأ المسبار مرة واحدة عندما تشغيل مع - E-O وطبعات &quot;النتيجة هي XYZ&quot;)، ثم يجعل المعايرة LUT لRes. 709, D65 وBT.1886 ويجعله شاشة.</translation>
+        <translation type="unfinished">يعرض Montage رقعًا لونية على الشاشة المختارة ويقرأ كلًّا منها عبر برنامج القياس لديك (برنامج يقرأ المجس مرة واحدة عند تشغيله مع -e -O ويطبع “Result is XYZ”)، ثم ينشئ LUT معايرة لـ Rec. 709 وD65 وBT.1886 ويعيّنه للشاشة.</translation>
     </message>
     <message>
         <source>The measuring program, installed separately</source>
@@ -32100,7 +32124,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>devices needs a host (see &quot;get&quot;)</source>
-        <translation type="unfinished">الأجهزة تحتاج إلى مضيف (انظر &quot;احصل&quot;)</translation>
+        <translation type="unfinished">يحتاج devices إلى host (انظر «get»)</translation>
     </message>
     <message numerus="yes">
         <source>%n device(s)</source>
@@ -32468,7 +32492,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Options are name=value, apart by spaces</source>
-        <translation type="unfinished">الخيارات هي الاسم = القيمة، على حدة بواسطة الفراغات</translation>
+        <translation type="unfinished">تُكتب الخيارات بصيغة name=value، تفصل بينها مسافات</translation>
     </message>
     <message>
         <source>Not recorded: choose a folder to record into</source>
@@ -32546,7 +32570,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>srt://0.0.0.0:9000?mode=listener, omt://host:6400, SDP files apart by ;</source>
-        <translation type="unfinished">RT/0.0.0.0:9000?mody=listener, omt://host:6400, SDP ملفات منفصلة بحلول ؛</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Address or device:</source>
@@ -32554,7 +32578,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>name=value apart by spaces</source>
-        <translation type="unfinished">الاسم = القيمة على حدة حسب الفراغات</translation>
+        <translation type="unfinished">name=value، تفصل بينها مسافات</translation>
     </message>
     <message>
         <source>Options:</source>
@@ -32755,15 +32779,15 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>use /montage/undo</source>
-        <translation type="unfinished">استخدام/منتقى/غير موجود</translation>
+        <translation type="unfinished">استخدم /montage/undo</translation>
     </message>
     <message>
         <source>a tool&apos;s argument is a JSON object, like {&quot;text&quot;: &quot;Hi&quot;}</source>
-        <translation type="unfinished">حجة الأداة هي كائن JSON، مثل {&quot;نص&quot;: &quot;مرحباً}</translation>
+        <translation type="unfinished">وسيط الأداة كائن JSON، مثل {&quot;text&quot;: &quot;Hi&quot;}</translation>
     </message>
     <message>
         <source>over OSC, tools work on the open project: leave out &quot;project&quot;</source>
-        <translation type="unfinished">فوق OSC، أدوات تعمل على المشروع المفتوح: لا &quot;مشروع&quot;</translation>
+        <translation type="unfinished">عبر OSC تعمل الأدوات على المشروع المفتوح: لا تذكر «project»</translation>
     </message>
     <message>
         <source>OSC: %1</source>
@@ -32775,19 +32799,19 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>/montage/shuttle takes -1, 0 or 1</source>
-        <translation type="unfinished">/المناجم/القرعة تأخذ -1، 0 أو 1</translation>
+        <translation type="unfinished">يأخذ ‎/montage/shuttle القيمة -1 أو 0 أو 1</translation>
     </message>
     <message>
         <source>/montage/step takes a number of frames</source>
-        <translation type="unfinished">يأخذ المقطوع/الخطوة عدداً من الأطر</translation>
+        <translation type="unfinished">يأخذ ‎/montage/step عددًا من الإطارات</translation>
     </message>
     <message>
         <source>/montage/goto takes a timecode or seconds</source>
-        <translation type="unfinished">الـ / / / / / / / / / يأخذ رمز زمني أو ثوان</translation>
+        <translation type="unfinished">يأخذ ‎/montage/goto تايم كود أو ثواني</translation>
     </message>
     <message>
         <source>/montage/goto: &quot;%1&quot; is not a timecode</source>
-        <translation type="unfinished">الـمُنتقى/ goto: &quot;%1&quot; ليس رمز زمن</translation>
+        <translation type="unfinished">‎/montage/goto: «%1» ليس تايم كود</translation>
     </message>
     <message>
         <source>Add Marker</source>
@@ -32803,7 +32827,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>/montage/tool/&lt;name&gt; names one tool</source>
-        <translation type="unfinished">المقطوع/المنتصب/المنتصب/المنتصب/المنتصب/المنتصب/المنتصب/المنتصب&lt;name&gt; اسم الأداة</translation>
+        <translation type="unfinished">يسمّي ‎/montage/tool/&lt;name&gt; أداة واحدة</translation>
     </message>
     <message>
         <source>No audio track at %1</source>
@@ -32843,7 +32867,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Send /montage/key with this computer&apos;s OSC key first</source>
-        <translation type="unfinished">أرسل/مفتاح/مفتاح مع مفتاح OSC لهذا الكمبيوتر أولاً</translation>
+        <translation type="unfinished">أرسل أولًا /montage/key مع مفتاح OSC لهذا الكمبيوتر</translation>
     </message>
     <message>
         <source>That is not this computer&apos;s OSC key</source>
@@ -32851,7 +32875,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Send /montage/key with this computer&apos;s OSC key again (nothing came from this address for four days)</source>
-        <translation type="unfinished">أرسل/مفتاح/مفتاح مع مفتاح OSC لهذا الكمبيوتر مرة أخرى (لم يأتي شيء من هذا العنوان لمدة أربعة أيام)</translation>
+        <translation type="unfinished">أرسل /montage/key مع مفتاح OSC لهذا الكمبيوتر مرة أخرى (لم يصل شيء من هذا العنوان منذ أربعة أيام)</translation>
     </message>
 </context>
 <context>
@@ -32968,7 +32992,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>The project is read-only: nothing can be written to it.</source>
-        <translation type="unfinished">المشروع مقروء فقط: لا شيء يمكن كتابته عليه.</translation>
+        <translation type="unfinished">المشروع للقراءة فقط: لا يمكن كتابة شيء فيه.</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -33044,7 +33068,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Look for faces in the videos and stills not looked through yet, and group them into people</source>
-        <translation type="unfinished">ابحث عن وجوه في الفيديوهات و لا تزال لم تبحث من خلال بعد، و جمعتهم في الناس</translation>
+        <translation type="unfinished">البحث عن الوجوه في مقاطع الفيديو والصور التي لم تُفحص بعد، وتجميعها حسب الأشخاص</translation>
     </message>
     <message>
         <source>Name…</source>
@@ -33249,12 +33273,12 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     <message numerus="yes">
         <source>%n other plug-in(s) also failed (montage_plugins lists them).</source>
         <translation type="unfinished">
-            <numerusform>%n ملحقات أخرى فشلت أيضاً (مونتاج_ سدادات قائمة لهم).</numerusform>
-            <numerusform>%n ملحقات أخرى فشلت أيضاً (مونتاج_ سدادات قائمة لهم).</numerusform>
-            <numerusform>%n ملحقات أخرى فشلت أيضاً (مونتاج_ سدادات قائمة لهم).</numerusform>
-            <numerusform>%n ملحقات أخرى فشلت أيضاً (مونتاج_ سدادات قائمة لهم).</numerusform>
-            <numerusform>%n ملحقات أخرى فشلت أيضاً (مونتاج_ سدادات قائمة لهم).</numerusform>
-            <numerusform>%n ملحقات أخرى فشلت أيضاً (مونتاج_ سدادات قائمة لهم).</numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
 </context>
@@ -34012,11 +34036,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Exact Y′CbCr conversion</source>
-        <translation type="unfinished">تحويل Y×CbCr بالضبط</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Video is converted from Y′CbCr by the matrix and range formulas in double precision at every size and quality (slower), rather than by the faster approximation used for draft and small pictures.</source>
-        <translation type="unfinished">يتم تحويل الفيديو من Yhcbcr بواسطة المصفوفة وصيغ النطاق بدقة مزدوجة في كل حجم ونوعية (أقل)، بدلا من من من خلال التقريب الأسرع المستخدمة للسود والصور الصغيرة.</translation>
+        <translation type="unfinished">يتم تحويل الفيديو من YhCbCr بواسطة المصفوفة وصيغ النطاق بدقة مزدوجة في كل حجم ونوعية (أقل)، بدلا من من من خلال التقريب الأسرع المستخدمة للسود والصور الصغيرة.</translation>
     </message>
     <message>
         <source>Graphics devices</source>
@@ -34230,7 +34254,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     <name>montage::ProductionPanel</name>
     <message>
         <source>No production open (File › Production › Open Production)</source>
-        <translation type="unfinished">لا يوجد إنتاج مفتوح (ملف ● إنتاج ● الإنتاج المفتوح)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Project</source>
@@ -34250,7 +34274,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Open Read-Only</source>
-        <translation type="unfinished">افتح القراءة فقط</translation>
+        <translation type="unfinished">فتح للقراءة فقط</translation>
     </message>
     <message>
         <source>Import Sequences…</source>
@@ -34278,7 +34302,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Free (left open by %1)</source>
-        <translation type="unfinished">حرّ (يُمْكِنُ مِن قِبل %1)</translation>
+        <translation type="unfinished">متاح (تركه %1 مفتوحًا)</translation>
     </message>
     <message>
         <source>Free</source>
@@ -34286,7 +34310,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source> — open here read-only</source>
-        <translation type="unfinished"> - افتح هنا للقراءة فقط</translation>
+        <translation type="unfinished"> — مفتوح هنا للقراءة فقط</translation>
     </message>
 </context>
 <context>
@@ -34405,7 +34429,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>with unsaved changes</source>
-        <translation type="unfinished">مع تغييرات غير محصنة</translation>
+        <translation type="unfinished">مع تغييرات غير محفوظة</translation>
     </message>
     <message>
         <source>before restoring the version of %1</source>
@@ -34473,7 +34497,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A newer version of Montage saved the version of %1: what this one does not know of it is not compared.</source>
-        <translation type="unfinished">نسخة أحدث من Montage حفظت النسخة من %1: ما لا يعرفه هذا لا يقارن.</translation>
+        <translation type="unfinished">حفظ إصدار أحدث من Montage نسخة %1: ما لا يعرفه منها هذا الإصدار لا يُقارن.</translation>
     </message>
 </context>
 <context>
@@ -34544,7 +34568,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>H.264 (.mp4)</source>
-        <translation type="unfinished">حاء-264 (م م4)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Transcode to:</source>
@@ -34644,7 +34668,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>H.265 (.mp4)</source>
-        <translation type="unfinished">H.265 (mp4)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>FFV1, lossless (.mkv)</source>
@@ -34688,7 +34712,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A pattern of {sequence}, {shot}, {clip}, {reel}, {tape}, {scene}, {take} and, for image sequences, {frame}</source>
-        <translation type="unfinished">نمط من {التسلسل}، {الطلقة}، {الزلزال}، {الشريط}، {المسرح}، {التصوير}، و، و، لتسلسل الصور، {الإطار}</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Names:</source>
@@ -35050,7 +35074,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Set the encode against the sequence&apos;s own render, aligned and compared frame by frame: PSNR, SSIM, MS-SSIM and the colour difference ΔICtCp (ITU-R BT.2124)%1</source>
-        <translation type="unfinished">ضبط ترميز مقارنة متوالية set إطار أداء إطار PSNR ، SSIM ، MSSIM و لون الفرق ITU-R BT.2124 %1</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>, and VMAF</source>
@@ -35070,15 +35094,15 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Mezzanine: PSNR 45 dB, ΔICtCp 1</source>
-        <translation type="unfinished">PSNR 45 dB, ICTCp 1</translation>
+        <translation type="unfinished">PSNR 45 dB, ICtCp 1</translation>
     </message>
     <message>
         <source>Broadcast: PSNR 38 dB, ΔICtCp 2</source>
-        <translation type="unfinished">البث: PSNR 38 dB, ICTCp 2</translation>
+        <translation type="unfinished">البث: PSNR 38 dB, ICtCp 2</translation>
     </message>
     <message>
         <source>Streaming: PSNR 33 dB, ΔICtCp 3, VMAF 80</source>
-        <translation type="unfinished">التشويش: PSNR 33 dB, ICTCp 3, VMAF 80</translation>
+        <translation type="unfinished">التشويش: PSNR 33 dB, ICtCp 3, VMAF 80</translation>
     </message>
     <message>
         <source>PSNR ≥ </source>
@@ -35090,7 +35114,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>ΔICtCp ≤ </source>
-        <translation type="unfinished">□ CICTCp □ </translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>VMAF ≥ </source>
@@ -35122,7 +35146,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Encode (%1): PSNR %2 dB, worst %3 dB; SSIM %4; MS-SSIM %5; ΔICtCp %6</source>
-        <translation type="unfinished">الشفرة (%1): PSNR %2 dB، أسوأ %3 dB; SSIM %4; MS-SSIM%5; ICTCp %6</translation>
+        <translation type="unfinished">الشفرة (%1): PSNR %2 dB، أسوأ %3 dB; SSIM %4; MS-SSIM%5; ICtCp %6</translation>
     </message>
     <message>
         <source>; VMAF %1</source>
@@ -35201,7 +35225,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Exact Y′CbCr</source>
-        <translation type="unfinished">Y×Cbcr بالضبط</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Make the sequence&apos;s render into the encode&apos;s Y′CbCr by the exact formula, as an export with Exact Y′CbCr conversion does, instead of by the export&apos;s scaler, so an encode made that way is measured against what it was made from</source>
@@ -35212,7 +35236,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     <name>montage::RecoveryManager</name>
     <message>
         <source>There are no unsaved changes to recover.</source>
-        <translation type="unfinished">لا توجد تغييرات غير محصنة للشفاء.</translation>
+        <translation type="unfinished">لا توجد تغييرات غير محفوظة لاستعادتها.</translation>
     </message>
     <message>
         <source>Saved</source>
@@ -35480,11 +35504,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>audio_channels is 0, 2, 8 or 16</source>
-        <translation type="unfinished">القنوات الصوتية هي 0 أو 2 أو 8 أو 16</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>action is list, status, start or stop</source>
-        <translation type="unfinished">الإجراء هو قائمة أو حالة أو بداية أو توقف</translation>
+        <translation type="unfinished">قيمة action هي list أو status أو start أو stop</translation>
     </message>
     <message>
         <source>NMOS: %1</source>
@@ -35504,11 +35528,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>st2110.%1 is an IPv4 address and port, such as 239.100.0.1:5004</source>
-        <translation type="unfinished">st2110. %1 هو عنوان وميناء IPv4، مثل 239.100.0.1:5004</translation>
+        <translation type="unfinished">قيمة st2110.%1 عنوان IPv4 ومنفذ، مثل 239.100.0.1:5004</translation>
     </message>
     <message>
         <source>st2110.jpeg_xs_bpp is 0.5 to 24 bits a pixel, or 0 for uncompressed video</source>
-        <translation type="unfinished">st2110. jepig_xs_bpp هو 0.5 إلى 24 بت من البكسل، أو 0 للفيديو غير المضغوط</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>This build of Montage has no JPEG XS (SVT-JPEG-XS)</source>
@@ -35623,7 +35647,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>NDI® is a registered trademark of Vizrt NDI AB (&lt;a href=&quot;https://ndi.video&quot;&gt;ndi.video&lt;/a&gt;).</source>
-        <translation type="unfinished">NDI( هي علامة تجارية مسجلة لشركة Vizrt NDI AB (&lt;a href=&quot;https://ndi.video&quot;&gt;فيديو Ndi&lt;/a&gt;).</translation>
+        <translation type="unfinished">NDI® علامة تجارية مسجلة لشركة Vizrt NDI AB (&lt;a href=&quot;https://ndi.video&quot;&gt;ndi.video&lt;/a&gt;).</translation>
     </message>
     <message>
         <source>Start</source>
@@ -35687,7 +35711,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>The PTP clock the SDP files name (ts-refclk): &quot;ptp=IEEE1588-2008:traceable&quot;, or the grandmaster&apos;s &quot;ptp=IEEE1588-2008:&lt;id&gt;:&lt;domain&gt;&quot;. Montage reads PTP time from the system clock, which linuxptp (ptp4l and phc2sys) or the operating system keeps in step.</source>
-        <translation type="unfinished">PTP ساعة SDP ملفات الاسم (ts-refclk): &quot;ptp=IEEE1588-2008: يمكن تعقبه&quot;، أو &quot;ptp=IEEE1588-2008&quot;:&lt;id&gt;:&lt;domain&gt;&quot; Montage: وقت PTP من ساعة النظام، الذي يظل ممتداً على خطوه.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>PTP reference:</source>
@@ -35795,7 +35819,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Packets a slice at a time (RFC 9134&apos;s slice mode)</source>
-        <translation type="unfinished">حزم شريحة في وقت واحد (وضع شريحة FRC 9134)</translation>
+        <translation type="unfinished">حزم لكل شريحة على حدة (نمط الشرائح في RFC 9134)</translation>
     </message>
     <message>
         <source>Each slice of 16 lines in packets of its own, so a receiver can decode as the slices come and a lost packet damages only its slice</source>
@@ -35823,7 +35847,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>AES3 subframes with channel status, for equipment that takes AES3 over IP, in place of ST 2110-30&apos;s PCM</source>
-        <translation type="unfinished">أ إ إ 3 أطر فرعية ذات حالة قناة، للمعدات التي تأخذ المستوى أ إ 3 على بروتوكول الإنترنت، بدلا من النظام ST 2110-30</translation>
+        <translation type="unfinished">إطارات AES3 الفرعية مع حالة القناة، للأجهزة التي تستقبل AES3 عبر IP، بدلًا من PCM في ST 2110-30</translation>
     </message>
     <message>
         <source>Narrow pacing (ST 2110-21 narrow sender)</source>
@@ -35858,7 +35882,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     <name>montage::RemoteGradeController</name>
     <message>
         <source>Save this project first (or start a new one): following replaces it with the colourist&apos;s</source>
-        <translation type="unfinished">احفظ هذا المشروع أولاً (أو ابدأ مشروعاً جديداً): التالي يستبدله بعامل الألوان</translation>
+        <translation type="unfinished">احفظ هذا المشروع أولًا (أو ابدأ مشروعًا جديدًا): عند المتابعة يحل محله مشروع مصحّح الألوان</translation>
     </message>
     <message>
         <source>The stream for missing media: %1</source>
@@ -35994,15 +36018,15 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>action is status, host, join, note, take_theirs or stop</source>
-        <translation type="unfinished">العمل هو حالة، مضيف، انضم، لاحظ، أخذ -</translation>
+        <translation type="unfinished">قيمة action هي status أو host أو join أو note أو take_theirs أو stop</translation>
     </message>
     <message>
         <source>The colourist&apos;s Montage is newer than this one, so what you see may differ from what they see%1</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">إصدار Montage لدى مصحّح الألوان أحدث من هذا، لذا قد يختلف ما تراه عما يراه%1</translation>
     </message>
     <message>
         <source>; a newer version of Montage saved this project, and what this one does not know of it is not sent</source>
-        <translation type="unfinished">; نسخة أحدث من Montage أنقذت هذا المشروع، وما لا يعرفه هذا الشخص لم يرسل</translation>
+        <translation type="unfinished">؛ حفظ هذا المشروعَ إصدارٌ أحدث من Montage، وما لا يعرفه منه هذا الإصدار لا يُرسل</translation>
     </message>
 </context>
 <context>
@@ -36017,7 +36041,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>srt://0.0.0.0:port takes a client on any of this computer&apos;s addresses; notes come back on the next port</source>
-        <translation type="unfinished">الرطب 0.0.0.0: يأخذ الميناء عميلاً على أي من عناوين هذا الحاسوب؛ الملاحظات تعود إلى المنفذ التالي</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Listen on:</source>
@@ -36266,7 +36290,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>expiry goes with a TURN relay&apos;s secret</source>
-        <translation type="unfinished">نهاية الصلاحية مع سرّ تيرن</translation>
+        <translation type="unfinished">expiry يُستخدم مع سر مرحّل TURN</translation>
     </message>
     <message>
         <source>%1: %2</source>
@@ -36312,7 +36336,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>action is status, start, stop or bring_back</source>
-        <translation type="unfinished">الإجراء هو حالة ، بداية ، توقف أو إعادة _</translation>
+        <translation type="unfinished">قيمة action هي status أو start أو stop أو bring_back</translation>
     </message>
     <message numerus="yes">
         <source>%n viewer(s) subscribed over Media over QUIC: %1, %2 Mb/s</source>
@@ -36518,7 +36542,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>STUN and TURN servers that help viewers on other networks reach this computer, separated by spaces: stun:host:3478, turn:user:password@host:3478. None is used unless named here.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">خوادم STUN وTURN التي تساعد المشاهدين على شبكات أخرى في الوصول إلى هذا الكمبيوتر، تفصل بينها مسافات: stun:host:3478، turn:user:password@host:3478. لا يُستخدم أي منها ما لم يُذكر هنا.</translation>
     </message>
     <message>
         <source>ICE servers:</source>
@@ -36542,7 +36566,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>https://0.0.0.0:8443 serves the page on every network address of this computer; the picture goes out over UDP on the same port number</source>
-        <translation type="unfinished">خدمة الصفحة في كل عنوان شبكي لهذا الحاسوب؛ الصورة تخرج من UDP على نفس رقم المنفذ</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Reviewers open %1 in a web browser and give the passphrase %2. Notes and drawings they add come back as markers at the frame they saw.</source>
@@ -36558,7 +36582,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>TURN relay:</source>
-        <translation type="unfinished">الترّيل:</translation>
+        <translation type="unfinished">مرحّل TURN:</translation>
     </message>
     <message>
         <source>User name</source>
@@ -36602,7 +36626,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>An HDR sequence (PQ or HLG) goes as 10-bit HDR to browsers that say they decode it, and tone mapped to Rec. 709 as the viewer shows it to the rest</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">يُرسل تسلسل HDR (PQ أو HLG) كـ HDR بعمق 10 بت إلى المتصفحات التي تعلن قدرتها على فك ترميزه، وإلى غيرها محوّل الدرجات إلى Rec. 709 كما تعرضه الشاشة</translation>
     </message>
     <message>
         <source>VP9, where the browser plays it</source>
@@ -36618,7 +36642,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source> From another network they need TCP and UDP port %1 forwarded here, or a TURN relay or ICE server named above.</source>
-        <translation type="unfinished"> من شبكة أخرى يحتاجون إلى TCP وميناء UDP %1 حوّل هنا، أو جهاز تيرن أو خادم ICE مسمّى أعلاه.</translation>
+        <translation type="unfinished"> من شبكة أخرى، يلزم توجيه منفذ TCP وUDP رقم %1 إلى هنا، أو مرحّل TURN أو خادم ICE محدد أعلاه.</translation>
     </message>
     <message>
         <source>In place of a login</source>
@@ -36665,7 +36689,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A TURN relay you run (turn:host:3478, turn:host:3478?transport=tcp over TCP, or turns:host:5349 over TLS; an IPv6 address goes in square brackets), for viewers whose networks let nothing through directly. Reviewers&apos; pages are given it, with its user name and password, once they give the passphrase.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">مرحّل TURN تشغّله بنفسك (turn:host:3478، أو turn:host:3478?transport=tcp عبر TCP، أو turns:host:5349 عبر TLS؛ ويوضع عنوان IPv6 بين قوسين مربعين)، للمشاهدين الذين لا تسمح شبكاتهم بأي اتصال مباشر. تحصل عليه صفحات المراجعين، مع اسم المستخدم وكلمة المرور، بعد إدخالهم عبارة المرور.</translation>
     </message>
     <message>
         <source>Checked against this computer&apos;s trusted certificates</source>
@@ -36673,7 +36697,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>For a relay reached over TLS (turns:) with a certificate of its own making: the certificate&apos;s SHA-256 fingerprint. Montage then takes that certificate and no other, whoever signed it.</source>
-        <translation type="unfinished">لـ a Translated out TMLS (يدور:) مع شهادة من صنعها الخاص: الشهادة Sha 256 بصمات. Montage يأخذ الشهادة ولا غيرها، أيا كان من وقعها.</translation>
+        <translation type="unfinished">لمرحّل يُوصَل إليه عبر TLS (turns:) بشهادة أنشأها بنفسه: بصمة SHA-256 للشهادة. عندئذ يقبل Montage تلك الشهادة وحدها، أيًّا كان من وقّعها.</translation>
     </message>
     <message>
         <source>Relay certificate:</source>
@@ -36752,7 +36776,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>srt://0.0.0.0:9000 listens on every network address of this computer; srt://server:port?streamid=… calls a relay; udp://host:port sends unencrypted on a local network; moqt://0.0.0.0:4443/montage/review serves the stream over Media over QUIC to any number of viewers</source>
-        <translation type="unfinished">RT/0.0.0.0:9000 يستمع إلى كل عنوان شبكي لهذا الحاسوب؛ RT/Server:port?streamid=... يدعو إلى التتابع؛ dp://host:port يرسل unenccripted على شبكة محلية؛ moqt 0.0:0.0:4443/montage/review يخدم التيار على وسائط فوق QIC لأي عدد من المشاهدين</translation>
+        <translation type="unfinished">يستمع srt://0.0.0.0:9000 على كل عناوين الشبكة لهذا الكمبيوتر؛ ويتصل srt://server:port?streamid=… بمرحّل؛ ويرسل udp://host:port دون تشفير على شبكة محلية؛ ويقدّم moqt://0.0.0.0:4443/montage/review البث عبر Media over QUIC إلى أي عدد من المشاهدين</translation>
     </message>
 </context>
 <context>
@@ -36764,6 +36788,10 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     <message>
         <source>Rendering</source>
         <translation type="unfinished">اضفي</translation>
+    </message>
+    <message>
+        <source>The sound of %1 is left out from %2 on: its pauses are longer than can be kept</source>
+        <translation type="unfinished">استُبعد صوت %1 ابتداءً من %2: وقفاته أطول مما يمكن الاحتفاظ به</translation>
     </message>
 </context>
 <context>
@@ -36814,7 +36842,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Send the job to the render farm, for its render nodes, and take it off this queue</source>
-        <translation type="unfinished">ارسل العمل الى مزرعة الاقدام لانها قد صنعت العقد واخلعها من هذا الصف</translation>
+        <translation type="unfinished">إرسال المهمة إلى مزرعة الرندر لتنفذها عقد الرندر فيها، وإزالتها من هذا الطابور</translation>
     </message>
     <message>
         <source>Farm Folder…</source>
@@ -36823,11 +36851,12 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     <message>
         <source>A folder every computer reaches (a network share); start a render node on each with
 montage-cli node &lt;folder&gt;</source>
-        <translation type="unfinished">مجلد يصله كل حاسوب (مشاركة في الشبكة)؛ ابدأ عقدة تحويل على كل مع عقدة Montage-cli &lt;folder&gt;</translation>
+        <translation type="unfinished">مجلد يصل إليه كل كمبيوتر (مشاركة على الشبكة)؛ شغّل عقدة رندر على كل منها بالأمر
+montage-cli node &lt;folder&gt;</translation>
     </message>
     <message>
         <source>Farm Job</source>
-        <translation type="unfinished">وظيفة زراعية</translation>
+        <translation type="unfinished">مهمة المزرعة</translation>
     </message>
     <message>
         <source>Node</source>
@@ -36839,11 +36868,11 @@ montage-cli node &lt;folder&gt;</source>
     </message>
     <message>
         <source>Render Farm Folder</source>
-        <translation type="unfinished">مجلد مزرعة المناورة</translation>
+        <translation type="unfinished">مجلد مزرعة الرندر</translation>
     </message>
     <message>
         <source>Render Farm</source>
-        <translation type="unfinished">مزرعة الرافدين</translation>
+        <translation type="unfinished">مزرعة الرندر</translation>
     </message>
     <message>
         <source>No render farm folder</source>
@@ -36855,7 +36884,7 @@ montage-cli node &lt;folder&gt;</source>
     </message>
     <message>
         <source>Not sent to the render farm: %1</source>
-        <translation type="unfinished">لم يرسل إلى مزرعة التحويل: %1</translation>
+        <translation type="unfinished">لم يُرسل إلى مزرعة الرندر: %1</translation>
     </message>
     <message>
         <source>%1, sent by %2</source>
@@ -36932,7 +36961,9 @@ montage-cli node &lt;folder&gt;</source>
         <source>Split a job sent to the farm into segments (at cuts near equal lengths) that several nodes
 render at once, then one joins: ProRes, DNxHR and FFV1 frame for frame, H.264, H.265 and AV1
 with rate control per segment, and image sequences. The sound is rendered once, by the node that joins.</source>
-        <translation type="unfinished">قسمة وظيفة أرسلت إلى المزرعة إلى أجزاء (بقطعات قريبة من الطول) والتي تقوم عدة عقد في وقت واحد، ثم واحد ينضم: ProRes، DNxHR و FFV1 الإطار للإطار، H.264، H.265 و AV1 مع ضبط المعدل لكل جزء، و تسلسل الصورة. الصوت يصدر مرة واحدة، من العقدة التي تنضم.</translation>
+        <translation type="unfinished">تقسيم المهمة المرسلة إلى المزرعة إلى أجزاء (عند قطعات تعطي أطوالًا متقاربة) تنفذ عدة عقد رندرها
+في وقت واحد، ثم تصلها عقدة واحدة: ProRes وDNxHR وFFV1 إطارًا بإطار، وH.264 وH.265 وAV1
+مع تحكم في المعدل لكل جزء، وتسلسلات الصور. ويُنفَّذ رندر الصوت مرة واحدة في العقدة التي تصل الأجزاء.</translation>
     </message>
     <message>
         <source>Cancel Job</source>
@@ -37030,19 +37061,20 @@ background calls MCP runs at once</source>
     <message>
         <source>A farm server&apos;s job database on the local network, started on one computer with
 montage-cli farm-server --database FILE, which prints its address with its key</source>
-        <translation type="unfinished">قاعدة بيانات وظائف خادم المزرعة على الشبكة المحلية، بدأت على حاسوب واحد مع Montage-cli خادم المزارع - قاعدة بيانات FILE، الذي يطبع عنوانه مع مفتاحه</translation>
+        <translation type="unfinished">قاعدة بيانات المهام لخادم مزرعة على الشبكة المحلية، يُشغَّل على كمبيوتر واحد بالأمر
+montage-cli farm-server --database FILE، الذي يطبع عنوانه مع مفتاحه</translation>
     </message>
     <message>
         <source>Render Farm Server</source>
-        <translation type="unfinished">خادم مزرعة Render</translation>
+        <translation type="unfinished">خادم مزرعة الرندر</translation>
     </message>
     <message>
         <source>The farm server&apos;s address (montage-farm://KEY@host:port):</source>
-        <translation type="unfinished">عنوان خادم المزرعة (المنتج - المزرعة: KEY@host:port):</translation>
+        <translation type="unfinished">عنوان خادم المزرعة (montage-farm://KEY@host:port):</translation>
     </message>
     <message>
         <source>A farm server&apos;s address starts with montage-farm://</source>
-        <translation type="unfinished">عنوان خادم المزرعة يبدأ بالمونتاج-المزرعة /</translation>
+        <translation type="unfinished">يبدأ عنوان خادم المزرعة بـ montage-farm://</translation>
     </message>
     <message>
         <source>Farm server: %1</source>
@@ -37054,7 +37086,7 @@ montage-cli farm-server --database FILE, which prints its address with its key</
     </message>
     <message>
         <source>The farm server&apos;s key could not be kept for next time: %1</source>
-        <translation type="unfinished">لم يمكن الاحتفاظ بمفتاح خادم المزرعة للمرة القادمة: %1</translation>
+        <translation type="unfinished">تعذّر الاحتفاظ بمفتاح خادم المزرعة للمرة القادمة: %1</translation>
     </message>
 </context>
 <context>
@@ -37187,7 +37219,7 @@ montage-cli farm-server --database FILE, which prints its address with its key</
     </message>
     <message>
         <source>srt://editor&apos;s-address:9000</source>
-        <translation type="unfinished">عنوان /editor: 9000</translation>
+        <translation type="unfinished">srt://editor&apos;s-address:9000</translation>
     </message>
     <message>
         <source>Passphrase</source>
@@ -37247,7 +37279,7 @@ montage-cli farm-server --database FILE, which prints its address with its key</
     </message>
     <message>
         <source>Markers to is host:port</source>
-        <translation type="unfinished">علامات إلى مضيف</translation>
+        <translation type="unfinished">عنوان العلامات بصيغة host:port</translation>
     </message>
 </context>
 <context>
@@ -37286,7 +37318,7 @@ montage-cli farm-server --database FILE, which prints its address with its key</
     </message>
     <message>
         <source>Music bed</source>
-        <translation type="unfinished">سرير موسيقي</translation>
+        <translation type="unfinished">خلفية موسيقية</translation>
     </message>
     <message>
         <source>Sample cut</source>
@@ -37361,7 +37393,7 @@ montage-cli farm-server --database FILE, which prints its address with its key</
     </message>
     <message>
         <source>Level ±</source>
-        <translation type="unfinished">المستوى □</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Add Sounds…</source>
@@ -37779,7 +37811,7 @@ works on, in its working space; read when the playhead stops</source>
     </message>
     <message>
         <source>; %1 % outside Rec.709, %2 % outside P3</source>
-        <translation type="unfinished">; %1 خارج الـ EX RES.709, %2 خارج P3</translation>
+        <translation type="unfinished">; %1 % خارج Rec.709، و%2 % خارج P3</translation>
     </message>
     <message>
         <source>No signal</source>
@@ -37799,7 +37831,7 @@ works on, in its working space; read when the playhead stops</source>
     </message>
     <message>
         <source>Outside Rec.709 %1 % · P3 %2 %</source>
-        <translation type="unfinished">خارج الرقم 709 %1 ٪ P3 %2 %</translation>
+        <translation type="unfinished">خارج Rec.709 %1 % · P3 %2 %</translation>
     </message>
     <message>
         <source>Drag a trace up or down to grade it: lift in the shadows, gamma in the mid-tones, gain in the highlights
@@ -37812,7 +37844,7 @@ wheel of the colours pressed. Escape gives a drag up.</source>
     <name>montage::ScriptConsole</name>
     <message>
         <source>No Python 3.8 or later was found (set MONTAGE_PYTHON to one), so Python scripts cannot run.</source>
-        <translation type="unfinished">لم يتم العثور على بايثون 3.8 أو بعد ذلك (ضع Montaage_PYTHON إلى واحد)، لذلك لا يمكن تشغيل نصوص بايثون.</translation>
+        <translation type="unfinished">لم يُعثر على Python 3.8 أو أحدث (عيّن MONTAGE_PYTHON على إحدى النسخ)، لذا لا يمكن تشغيل سكربتات Python.</translation>
     </message>
     <message>
         <source>This build of Montage has no Lua, so Lua scripts cannot run.</source>
@@ -37900,11 +37932,11 @@ wheel of the colours pressed. Escape gives a drag up.</source>
     </message>
     <message>
         <source>call it after montage.panel, from a press of the panel&apos;s button</source>
-        <translation type="unfinished">&quot;أسميها بعد &quot;مونتاج بانيل من صحافة زر اللوحة</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>a panel opening again runs no tools: call montage.panel before any</source>
-        <translation type="unfinished">لوحة افتتاح مرة أخرى لا تستخدم أدوات: اتصل بالمونتاج. بانيل قبل أي</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>the project the script was running on was closed</source>
@@ -38416,7 +38448,7 @@ Titles and graphics come in through it, so they look as designed on every displa
     <message>
         <source>How scene light is shown on a display: Montage&apos;s filmic curve on each channel, or
 ACES 2.0 through OpenColorIO (2.5 and later)</source>
-        <translation type="unfinished">كيف يظهر ضوء المشهد على العرض: منحنى Montage السينمائي على كل قناة، أو ACES 2.0 عبر OpenColoreo (2.5 وما بعد)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Stereo</source>
@@ -38424,27 +38456,27 @@ ACES 2.0 through OpenColorIO (2.5 and later)</source>
     </message>
     <message>
         <source>5.1 surround (L R C LFE Ls Rs)</source>
-        <translation type="unfinished">5-1 محيط (LR LFE LSR)</translation>
+        <translation type="unfinished">5.1 محيطي (L R C LFE Ls Rs)</translation>
     </message>
     <message>
         <source>7.1 surround (L R C LFE Lb Rb Ls Rs)</source>
-        <translation type="unfinished">7-1 محيط (LR LFE Lb Rs)</translation>
+        <translation type="unfinished">7.1 محيطي (L R C LFE Lb Rb Ls Rs)</translation>
     </message>
     <message>
         <source>5.1.2 immersive (5.1 and two overhead)</source>
-        <translation type="unfinished">5-1-2 الغطس (5-1 و 2 من النفقات العامة)</translation>
+        <translation type="unfinished">5.1.2 غامر (5.1 وقناتان علويتان)</translation>
     </message>
     <message>
         <source>5.1.4 immersive (5.1 and four overhead)</source>
-        <translation type="unfinished">٥-١-٤ الغطس )٥-١ و ٤ تكاليف عامة(</translation>
+        <translation type="unfinished">5.1.4 غامر (5.1 وأربع قنوات علوية)</translation>
     </message>
     <message>
         <source>7.1.2 immersive (7.1 and two overhead at the sides)</source>
-        <translation type="unfinished">7-1-2 الغطس (7-1 و 2 من فوق الجانبين)</translation>
+        <translation type="unfinished">7.1.2 غامر (7.1 وقناتان علويتان على الجانبين)</translation>
     </message>
     <message>
         <source>7.1.4 immersive (7.1 and four overhead)</source>
-        <translation type="unfinished">7-1-4 الغطس (7-1 و 4 نفقات عامة)</translation>
+        <translation type="unfinished">7.1.4 غامر (7.1 وأربع قنوات علوية)</translation>
     </message>
     <message>
         <source>Ambisonics (first order AmbiX, for 360° video)</source>
@@ -38552,7 +38584,7 @@ View › Stereo 3D chooses what the viewer shows; exports are side by side unles
     </message>
     <message>
         <source>ACES 2.0 (needs OpenColorIO 2.5; filmic here)</source>
-        <translation type="unfinished">ACES 2.0 (احتياجات OpenColorio 2.5; فيلمي هنا)</translation>
+        <translation type="unfinished">ACES 2.0 (احتياجات OpenColorIO 2.5; فيلمي هنا)</translation>
     </message>
     <message>
         <source>Aspect %1</source>
@@ -38649,7 +38681,7 @@ exports tell decoders to (with the downmix a decoder should prefer)</source>
     </message>
     <message>
         <source>Stated in AC-3 and E-AC-3 exports: the peak level the mix was monitored at, and the room it was mixed in</source>
-        <translation type="unfinished">وقد ذكر في الصادرات من المزجين AC-3 و E-AC-3: مستوى الذروة الذي كان يجري رصده، و الغرفة التي كان فيها المزيج مختلطاً</translation>
+        <translation type="unfinished">يُذكر في ملفات AC-3 وE-AC-3 المصدَّرة: مستوى الذروة الذي روقب عنده المزج، والغرفة التي مُزج فيها</translation>
     </message>
     <message>
         <source>Production:</source>
@@ -38729,7 +38761,7 @@ of a frame (180° is open for half of it)</source>
     </message>
     <message>
         <source>Searching what is said by meaning uses multi-qa-MiniLM (sentence-transformers, Apache-2.0), which runs on this computer.</source>
-        <translation type="unfinished">البحث عن ما يقال عن طريق المعنى يستخدم متعدد-قص-مينيم (حكم-تحوّل، أباتشي-2.0) الذي يعمل على هذا الحاسوب.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Reading the transcripts…</source>
@@ -38892,11 +38924,11 @@ of a frame (180° is open for half of it)</source>
     </message>
     <message>
         <source>The video could not be saved</source>
-        <translation type="unfinished">لم يمكن حفظ الفيديو</translation>
+        <translation type="unfinished">تعذّر حفظ الفيديو</translation>
     </message>
     <message>
         <source>The video could not be saved: %1</source>
-        <translation type="unfinished">لم يمكن حفظ الفيديو: %1</translation>
+        <translation type="unfinished">تعذّر حفظ الفيديو: %1</translation>
     </message>
     <message>
         <source>Saved %1</source>
@@ -39349,7 +39381,7 @@ Sounds Like: what it sounds like (&quot;a heavy wooden door creaking&quot;), by 
     </message>
     <message>
         <source> · reading the folders…</source>
-        <translation type="unfinished"> ● قراءة الملفات…</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source> · listening %1 of %2</source>
@@ -39556,7 +39588,7 @@ Sounds Like: what it sounds like (&quot;a heavy wooden door creaking&quot;), by 
     </message>
     <message>
         <source>Speak:</source>
-        <translation type="unfinished">تكلم:</translation>
+        <translation type="unfinished">ما يُنطق:</translation>
     </message>
     <message>
         <source>Type or paste what the voice should say.</source>
@@ -40077,19 +40109,19 @@ Sounds Like: what it sounds like (&quot;a heavy wooden door creaking&quot;), by 
     <name>montage::StemsDialog</name>
     <message>
         <source>Separate Stems</source>
-        <translation type="unfinished">افصل الجذوع</translation>
+        <translation type="unfinished">فصل المسارات الصوتية</translation>
     </message>
     <message>
         <source>Vocals, drums, bass and other (4 stems)</source>
-        <translation type="unfinished">الأصوات والطبول والباس وغيرها (4 سيارات)</translation>
+        <translation type="unfinished">غناء وطبول وباص وأخرى (4 ستيم)</translation>
     </message>
     <message>
         <source>Vocals, piano, drums, bass and other (5 stems)</source>
-        <translation type="unfinished">الأصوات، البيانو، الطبول، الباس وغيرها (5 سيارات)</translation>
+        <translation type="unfinished">غناء وبيانو وطبول وباص وأخرى (5 ستيم)</translation>
     </message>
     <message>
         <source>Vocals and accompaniment (2 stems)</source>
-        <translation type="unfinished">الأصوات والملحقات (جذوعتان)</translation>
+        <translation type="unfinished">غناء ومصاحبة (2 ستيم)</translation>
     </message>
     <message>
         <source>Dialogue, music and effects (a film&apos;s mix)</source>
@@ -40105,7 +40137,7 @@ Sounds Like: what it sounds like (&quot;a heavy wooden door creaking&quot;), by 
     </message>
     <message>
         <source>Each stem goes on its own track, linked with the clip. Spleeter (Deezer Research) runs on this computer; the model is downloaded the first time (73 to 183 MB).</source>
-        <translation type="unfinished">كل جذع يذهب على مساره الخاص، مرتبطاً بالمقطوع. Splitter (Deazer Research) يعمل على هذا الحاسوب؛ يتم تحميل النموذج للمرة الأولى (73 إلى 183 MB).</translation>
+        <translation type="unfinished">يوضع كل ستيم على مساره الخاص مرتبطًا بالمقطع. يعمل Spleeter (Deezer Research) على هذا الكمبيوتر؛ ويُنزَّل النموذج في المرة الأولى (من 73 إلى 183 MB).</translation>
     </message>
     <message>
         <source>Separate</source>
@@ -40153,7 +40185,7 @@ Sounds Like: what it sounds like (&quot;a heavy wooden door creaking&quot;), by 
     </message>
     <message>
         <source>Each voice goes on its own track (with the Dialogue role), linked with the clip, heard as mono at 16 kHz. Conv-TasNet runs on this computer; the model is downloaded the first time (20 MB). It was trained on clean read speech: a voice that moves, music or a noisy room under the voices make it less exact.</source>
-        <translation type="unfinished">كل صوت يسير على مساره الخاص (مع دور الحوار)، مرتبط بالمقاطع، مسموع على شكل أحادي على 16 كيلوهرتز. كونف-تاسنيت يعمل على هذا الحاسوب؛ يتم تحميل النموذج لأول مرة (20 ميغابايت). تم تدريبه على الكلام النظيف: صوت يتحرك، موسيقى أو غرفة صاخبة تحت الأصوات تجعله أقل دقة.</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -40541,7 +40573,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>Exported as an object of its own, at this position, instead of in the bed</source>
-        <translation type="unfinished">صدّر كشيء خاص به، في هذا الموقع، بدلاً من السرير</translation>
+        <translation type="unfinished">يُصدَّر ككائن صوتي مستقل في هذا الموضع بدلًا من القنوات الأساسية</translation>
     </message>
     <message>
         <source>Animate Position</source>
@@ -40565,7 +40597,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>Feeds the LFE alone, at the level above, and no other speaker (a bed&apos;s LFE channel)</source>
-        <translation type="unfinished">يطعم LFE وحده، على المستوى أعلاه، ولا أحد آخر مكبر الصوت ( قناة LFE السرير)</translation>
+        <translation type="unfinished">يغذي LFE وحده بالمستوى المحدد أعلاه، دون أي مكبر صوت آخر (قناة LFE من القنوات الأساسية)</translation>
     </message>
 </context>
 <context>
@@ -40695,7 +40727,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>%1 was saved by a newer version of Montage: update Montage to use it</source>
-        <translation type="unfinished">تم حفظ %1 بواسطة نسخة أحدث من Montage: تحديث Montage لاستخدامها</translation>
+        <translation type="unfinished">حفظ %1 إصدارٌ أحدث من Montage: حدّث Montage لاستخدامه</translation>
     </message>
 </context>
 <context>
@@ -40742,11 +40774,11 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>Delete the template “%1”?</source>
-        <translation type="unfinished">تحذف القالب &quot;%1&quot;?</translation>
+        <translation type="unfinished">هل تريد حذف القالب «%1»؟</translation>
     </message>
     <message>
         <source>A newer version of Montage saved this template: update Montage to use it.</source>
-        <translation type="unfinished">نسخة أحدث من Montage حفظ هذا النموذج: تحديث Montage لاستخدامها.</translation>
+        <translation type="unfinished">حفظ هذا القالبَ إصدارٌ أحدث من Montage: حدّث Montage لاستخدامه.</translation>
     </message>
 </context>
 <context>
@@ -40886,7 +40918,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>No tethered session is running (see &quot;start&quot;)</source>
-        <translation type="unfinished">لا يوجد جلسة مربوطة قيد التشغيل (انظر &quot;البداية&quot;)</translation>
+        <translation type="unfinished">لا توجد جلسة تصوير بكاميرا موصولة قيد التشغيل (انظر «start»)</translation>
     </message>
     <message>
         <source>Shot asked for</source>
@@ -42006,7 +42038,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>“%1” is not in any transcript</source>
-        <translation type="unfinished">&quot;%1&quot; ليست في أي نسخة</translation>
+        <translation type="unfinished">«%1» غير موجود في أي نص مفرّغ</translation>
     </message>
     <message>
         <source>Vocabulary…</source>
@@ -42046,7 +42078,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>Regenerate Words</source>
-        <translation type="unfinished">أعد إحياء الكلمات</translation>
+        <translation type="unfinished">إعادة توليد الكلمات</translation>
     </message>
     <message>
         <source>The words are said again in the speaker&apos;s own voice, cloned from the clip heard there, made to fit their time and put over them. The new file notes that it is generated speech.</source>
@@ -42054,7 +42086,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>Say:</source>
-        <translation type="unfinished">قل:</translation>
+        <translation type="unfinished">النص المنطوق:</translation>
     </message>
     <message>
         <source>Language:</source>
@@ -42066,7 +42098,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>Regenerate</source>
-        <translation type="unfinished">أعد الإحياء</translation>
+        <translation type="unfinished">إعادة التوليد</translation>
     </message>
     <message>
         <source>Insert</source>
@@ -42199,7 +42231,7 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>Rename Speaker “%1”…</source>
-        <translation type="unfinished">إعادة تسمية المتحدث &quot;%1&quot;…</translation>
+        <translation type="unfinished">إعادة تسمية المتحدث «%1»…</translation>
     </message>
     <message>
         <source>Name:</source>
@@ -42348,7 +42380,7 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>Translate Transcript…</source>
-        <translation type="unfinished">ترجم النص…</translation>
+        <translation type="unfinished">ترجمة النص المفرّغ…</translation>
     </message>
     <message>
         <source>There is no translation from %1</source>
@@ -42356,11 +42388,11 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>Translate Transcript</source>
-        <translation type="unfinished">ترجم النص</translation>
+        <translation type="unfinished">ترجمة النص المفرّغ</translation>
     </message>
     <message>
         <source>Translate what is said (%1) into:</source>
-        <translation type="unfinished">ترجم ما هو مذكور (%1) إلى:</translation>
+        <translation type="unfinished">ترجمة ما يُقال (%1) إلى:</translation>
     </message>
     <message>
         <source>Translation runs on this computer with Opus-MT (University of Helsinki, CC-BY-4.0), one model per language pair.</source>
@@ -42613,7 +42645,7 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>How the vendor names a version: {shot} for the shot&apos;s name, #&apos;s for the version&apos;s number</source>
-        <translation type="unfinished">كيف يسمي البائع النسخة: {طلقة} باسم الطلقة، # لرقم النسخة</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Named:</source>
@@ -42889,7 +42921,7 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>Count down 3 seconds</source>
-        <translation type="unfinished">عد تنازلياً 3 ثواني</translation>
+        <translation type="unfinished">عد تنازلي 3 ثوانٍ</translation>
     </message>
     <message>
         <source>Punch in: record from In to Out</source>
@@ -43185,7 +43217,7 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>“%1” no longer has a shortcut.</source>
-        <translation type="unfinished">&quot;%1&quot; لم يعد لديه طريق مختصر.</translation>
+        <translation type="unfinished">لم يعد لـ «%1» اختصار.</translation>
     </message>
     <message>
         <source>Also Used</source>
@@ -43197,7 +43229,7 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>Take It Over</source>
-        <translation type="unfinished">خذها</translation>
+        <translation type="unfinished">الاستيلاء عليه</translation>
     </message>
     <message>
         <source>Give the key to this command, taking it from the command that has it</source>
@@ -43213,7 +43245,7 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>%1 is already the shortcut for “%2”: choose another key, or Take It Over.</source>
-        <translation type="unfinished">%1 هو اختصار لـ: %2: اختر مفتاح آخر، أو خذه على.</translation>
+        <translation type="unfinished">%1 هو بالفعل اختصار «%2»: اختر مفتاحًا آخر، أو «الاستيلاء عليه».</translation>
     </message>
     <message>
         <source>%1 is kept for %2: choose another key.</source>

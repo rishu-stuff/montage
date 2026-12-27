@@ -7,7 +7,7 @@ it reads well.
 
 ## The main words
 
-`main-words.csv` holds the words seen most, about 3,900 texts of the menus, panels, workspaces, tools, transport,
+`main-words.csv` holds the words seen most, about 4,200 texts of the menus, panels, workspaces, tools, transport,
 track headers, mixer, Inspector, Start window, Simple mode, common buttons, effects and transitions, in every language
 here, as film and television crews say them. They go into the `.ts` files before Opus-MT drafts the rest:
 
@@ -46,12 +46,24 @@ accelerator, the whitespace around the text, its ending punctuation, its place m
 `--fix` puts the drafts right where that can be done mechanically and takes out those it cannot (the text is then in
 English until translated). A test runs the checks on every file here.
 
-It also holds each text to two rules of Montage's own, which a draft, a correction and a row of the table have to
-keep as well. A name stays as it is in every language: Montage itself, and formats, standards and quantities such as
-HDR, IMF or LUT, which drafts had turned into "human development report" and "monetary fund". And some words are never
-said: for each language there is a short list of words a machine draft chose that insult people or are absurd here,
-each with the English it was chosen for (`neverSaid` in `src/media/InterfaceDrafts.cpp`; German "der Farbige" for the
-colourist). Add to it when you find another.
+It also holds each text to rules of Montage's own, which a draft, a correction and a row of the table have to keep as
+well:
+
+- A name stays as it is in every language: Montage itself (a second time it may be "it" or "the program", but never the
+  word for editing), and formats, standards and quantities such as HDR, IMF or LUT, which drafts had turned into "human development report" and "monetary fund". Names
+  with figures too: H.264, BT.2446, AC-3, 7.1.4 (not 7,1,4).
+- What someone types, sends or looks for on disk stays letter for letter: `/montage/undo`, `MONTAGE_INFERENCE`,
+  `montage-cli mcp --live`, web and stream addresses, `turn:host:3478`, `ladder.csv`, `.mkv`, `{frame}`, the values a
+  command takes (`action is status, start or stop`), a command named in quotes (`"connect" first`), what stands between
+  `<code>` and `</code>` and figures given as an example (`"0,0 0.25,0.2 1,1"`). `name=value`
+  has no spaces about its sign.
+- A place marker in quotes in the source is in quotes in the translation, of the language's own kind, and no sign stands
+  there that the source has not (a model writes ¶ or β for ›).
+- Some words of the trade have to be there: the stems of a mix are "Stems", "стемы" or "分轨", and the colourist is not
+  the colour (`alwaysSaid` in `src/media/InterfaceDrafts.cpp`).
+- Some words are never said: for each language there is a short list of words a machine draft chose that insult people or
+  are absurd here, each with the English it was chosen for (`neverSaid`, in the same file; German "der Farbige" for the
+  colourist). German says Sie, not du. Add to it when you find another.
 
 ## Review by a speaker
 
