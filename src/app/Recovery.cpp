@@ -13,10 +13,15 @@
 #include <QStandardPaths>
 #include <QUuid>
 #include <algorithm>
+#include <chrono>
+#include <future>
+#include <mutex>
+#include <thread>
 
 #include "EditorState.h"
 #include "ProjectWriter.h"
 #include "audio/Plugins.h"
+#include "core/PathMutex.h"
 #include "core/ProjectCompat.h"
 #include "core/ProjectIO.h"
 #include "core/WorkCount.h"
@@ -33,9 +38,7 @@ const char* kRecoveryName = "recovery.montage";
 const char* kInfoName = "session.json";
 const char* kIndexName = "versions.json";  // in a project's snapshot folder: what each version is
 // What the writer calls these writes by (ProjectWriter::add).
-const QString kRecovery = QStringLiteral("recovery"), kVersion = QStringLiteral("version");
-// How long a save of the project as it is now may take before a recovery copy of it is written all the same.
-constexpr qint64 kSaveOverdueMs = 2000;
+const QString kRecovery = QStringLiteral("recovery"), kOverdue = QStringLiteral("overdue"), kVersion = QStringLiteral("version");
 
 void writeInfo(const QString& file, const QJsonObject& info) {
     QSaveFile f(file);
@@ -43,6 +46,11 @@ void writeInfo(const QString& file, const QJsonObject& info) {
     f.write(QJsonDocument(info).toJson());
     f.commit();
 }
+
+// Held while a version is put in a folder, or its index read and written again: a save that was held up, and what was kept
+// since, are written by two threads. What only lists the versions does not wait for it: each is named in the index before it
+// is there, so the folder is looked at first and the index read then.
+std::recursive_mutex& indexMutex(const QString& dir) { return pathMutex(QDir::cleanPath(QFileInfo(dir).absoluteFilePath()).toStdString()); }
 
 // The index, by file name.
 std::map<QString, QJsonObject> readIndex(const QString& dir) {
@@ -56,18 +64,26 @@ std::map<QString, QJsonObject> readIndex(const QString& dir) {
     return out;
 }
 
-void writeIndex(const QString& dir, const std::map<QString, QJsonObject>& index) {
+// (`coming`: a version about to be put there)
+void writeIndex(const QString& dir, const std::map<QString, QJsonObject>& index, const QString& coming = QString()) {
     QJsonArray list;
     for (const auto& [file, o] : index)
-        if (QFileInfo::exists(dir + "/" + file)) list.append(o);
-    QSaveFile f(dir + "/" + kIndexName);
-    if (!f.open(QIODevice::WriteOnly)) return;
-    f.write(QJsonDocument(QJsonObject{{"versions", list}}).toJson());
-    f.commit();
+        if (file == coming || QFileInfo::exists(dir + "/" + file)) list.append(o);
+    const QByteArray text = QJsonDocument(QJsonObject{{"versions", list}}).toJson();
+    // (Windows does not let a file be replaced while it is open to be read, as another list of these versions does for a
+    // moment: tried again then, as a version without its entry would count as every project's of its name.)
+    for (int tries = 0; tries < 20; ++tries) {
+        if (tries) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        QSaveFile f(dir + "/" + kIndexName);
+        if (!f.open(QIODevice::WriteOnly)) return;
+        f.write(text);
+        if (f.commit()) return;
+    }
 }
 
 bool samePath(const QString& a, const QString& b) {
     if (a.isEmpty() || b.isEmpty()) return false;
+    if (a == b) return true;
     const QFileInfo fa(a), fb(b);
     if (fa.exists() && fb.exists()) return fa.canonicalFilePath() == fb.canonicalFilePath();
     return QDir::cleanPath(fa.absoluteFilePath()) == QDir::cleanPath(fb.absoluteFilePath());
@@ -110,7 +126,7 @@ QString projectNameFor(const EditorState* state) {
 }  // namespace
 
 RecoveryManager::RecoveryManager(EditorState* state, const QString& baseDir, QObject* parent)
-    : QObject(parent), state_(state), writer_(state->writer()), copies_(std::make_shared<ProjectWriter>()), base_(baseDir) {
+    : QObject(parent), state_(state), copies_(std::make_shared<ProjectWriter>()), base_(baseDir) {
     if (base_.isEmpty()) base_ = qEnvironmentVariable("MONTAGE_RECOVERY_DIR");
     if (base_.isEmpty()) base_ = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/recovery";
     QDir().mkpath(base_ + "/sessions");
@@ -125,6 +141,18 @@ RecoveryManager::RecoveryManager(EditorState* state, const QString& baseDir, QOb
     });
     connect(state_, &EditorState::fileStateChanged, this, [this] {
         if (lock_) live_.start();
+    });
+    // A save asked for: a recovery copy of what it is to keep, should it be held up. (Waited for on the copies' thread, so
+    // it is written while the window stands still too; the copies asked for since come after it.)
+    connect(state_, &EditorState::savingBegun, this, [this](const std::shared_ptr<const Project>& project, const std::shared_future<void>& written) {
+        if (!lock_ || !state_->isModified()) return;
+        const auto due = std::chrono::steady_clock::now() + std::chrono::milliseconds(std::max(ProjectWriter::overdueMs(), live_.interval()));
+        copies_->add(
+            kOverdue,
+            [project, written, due, dir = sessionDir_, info = sessionInfo()] {
+                if (written.wait_until(due) != std::future_status::ready) writeCopy(dir, *project, info);
+            },
+            {}, ProjectWriter::Queue::InPlace);
     });
     // Saved: kept as a version, as it was saved (one the same as the newest is not written again).
     connect(state_, &EditorState::projectSaved, this, [this](const std::shared_ptr<const Project>& saved, const QDateTime& asked) {
@@ -156,11 +184,12 @@ std::vector<RecoveryManager::Session> RecoveryManager::crashedSessions() {
             s.projectName = o.value("name").toString();
             s.lastSave = QDateTime::fromString(o.value("saved").toString(), Qt::ISODate);
             s.pluginsUsed = o.value("pluginsUsed").toBool();
+            s.newer = o.value("level").toInt() > kProjectLevel;
             if (o.value("modified").toBool() && QFileInfo::exists(dir + "/" + kRecoveryName)) s.recoveryFile = dir + "/" + kRecoveryName;
         }
         lock.unlock();
         if (s.lastSave.isNull()) s.lastSave = d.lastModified();
-        s.newer = !s.recoveryFile.isEmpty() && projectFileIsNewer(s.recoveryFile.toStdString());
+        if (!s.recoveryFile.isEmpty()) s.newer = s.newer || projectFileIsNewer(s.recoveryFile.toStdString());
         if (s.recoveryFile.isEmpty() && !s.pluginsUsed) {
             QDir(dir).removeRecursively();  // crashed with nothing to recover or report
             continue;
@@ -197,8 +226,9 @@ void RecoveryManager::beginSession() {
 void RecoveryManager::endSession() {
     live_.stop();
     if (!lock_) return;
-    writer_->finish();
+    if (state_) state_->finishSaving();
     copies_->drop(kRecovery);  // (no longer of use)
+    copies_->drop(kOverdue);
     copies_->finish();
     lock_->unlock();
     lock_.reset();
@@ -209,7 +239,7 @@ void RecoveryManager::endSession() {
 void RecoveryManager::abandonSession() {
     live_.stop();
     if (!lock_) return;
-    writer_->finish();  // (a crash after what was being written)
+    if (state_) state_->finishSaving();  // (a crash after what was being written)
     copies_->finish();
     lock_->unlock();
     lock_.reset();
@@ -217,16 +247,14 @@ void RecoveryManager::abandonSession() {
 }
 
 void RecoveryManager::saveNow() {
-    writer_->finish();  // (a save being written may make the copy unneeded)
+    state_->finishSaving();  // (a save being written may make the copy unneeded)
     saveSoon();
-    writer_->finish();
+    state_->finishSaving();
     copies_->finish();
 }
 
 void RecoveryManager::copyNow() {
-    if (!lock_) return;
-    copySoon();
-    copies_->finish();
+    if (lock_) copySoon();
 }
 
 void RecoveryManager::saveSoon() {
@@ -234,7 +262,7 @@ void RecoveryManager::saveSoon() {
     if (!lock_) return;
     // The project as it is now is being saved: no copy of it is needed once that is done. Looked at again shortly, should
     // it fail; one that is taking long may never be done, and the copy is written meanwhile.
-    if (state_->savingAsItIs() && state_->savingFor() < kSaveOverdueMs) {
+    if (state_->savingAsItIs() && state_->savingFor() < ProjectWriter::overdueMs()) {
         live_.start();
         return;
     }
@@ -261,12 +289,25 @@ void RecoveryManager::copySoon(std::shared_ptr<const Project> project) {
     }
     copies_->add(
         kRecovery,
-        [file = sessionDir_ + "/" + kRecoveryName, info = sessionInfo(), infoFile = sessionDir_ + "/" + kInfoName, copy = std::move(project)] {
-            if (copy) saveProject(*copy, file.toStdString());
-            else QFile::remove(file);
-            writeInfo(infoFile, info);
+        [dir = sessionDir_, info = sessionInfo(), copy = std::move(project)] {
+            if (copy) return writeCopy(dir, *copy, info);
+            QFile::remove(dir + "/" + kRecoveryName);
+            writeInfo(dir + "/" + kInfoName, info);
         },
         {}, ProjectWriter::Queue::InPlace);
+}
+
+void RecoveryManager::writeCopy(const QString& sessionDir, const Project& project, const QJsonObject& info) {
+    const QString file = sessionDir + "/" + kInfoName;
+    if (saveProject(project, (sessionDir + "/" + kRecoveryName).toStdString())) return writeInfo(file, info);
+    // It could not be written: the one before it, if there is one, is still what it was, and of when it was.
+    QFile f(file);
+    if (!f.open(QIODevice::ReadOnly)) return;
+    QJsonObject was = QJsonDocument::fromJson(f.readAll()).object();
+    f.close();
+    if (was.value("pluginsUsed") == info.value("pluginsUsed")) return;
+    was["pluginsUsed"] = info.value("pluginsUsed");
+    writeInfo(file, was);
 }
 
 QJsonObject RecoveryManager::sessionInfo() const {
@@ -275,6 +316,7 @@ QJsonObject RecoveryManager::sessionInfo() const {
                        {"modified", state_->isModified()},
                        {"saved", QDateTime::currentDateTimeUtc().toString(Qt::ISODate)},
                        {"pluginsUsed", plugins::instancesCreated() > 0},
+                       {"level", kProjectLevel},
                        {"pid", QCoreApplication::applicationPid()}};
 }
 
@@ -285,7 +327,7 @@ QString RecoveryManager::snapshotDir(const QString& projectName) const {
 }
 
 QStringList RecoveryManager::snapshots(const QString& projectName) const {
-    writer_->finish();
+    state_->finishSaving();
     QDir dir(snapshotDir(projectName));
     QStringList files = dir.entryList({"*.montage"}, QDir::Files, QDir::Name | QDir::Reversed);
     for (QString& f : files) f = dir.filePath(f);
@@ -306,8 +348,8 @@ QList<RecoveryManager::Version> RecoveryManager::versions() const {
 }
 
 QList<RecoveryManager::Version> RecoveryManager::versions(const QString& projectName, const QString& projectPath) const {
-    writer_->finish();
-    return list(projectPath.isEmpty() ? QString() : besideDir(projectPath), snapshotDir(projectName), {projectPath, untitledKey()});
+    if (!state_->finishSaving()) return {};
+    return list(projectPath.isEmpty() ? QString() : besideDir(projectPath), snapshotDir(projectName), ownerOf(projectPath));
 }
 
 QList<RecoveryManager::Version> RecoveryManager::list(const QString& besideDir, const QString& recoveryDir, const Owner& owner) {
@@ -315,8 +357,9 @@ QList<RecoveryManager::Version> RecoveryManager::list(const QString& besideDir, 
     // `own`: the folder beside the project, every version in it the project's own (it may have been moved here with
     // the project from another folder or computer, so the path each version names is not checked).
     auto readDir = [&](const QString& dir, bool own) {
+        const QFileInfoList files = QDir(dir).entryInfoList({"*.montage"}, QDir::Files);
         const std::map<QString, QJsonObject> index = readIndex(dir);
-        for (const QFileInfo& fi : QDir(dir).entryInfoList({"*.montage"}, QDir::Files)) {
+        for (const QFileInfo& fi : files) {
             Version v;
             v.file = fi.absoluteFilePath();
             v.kind = QStringLiteral("auto");
@@ -350,12 +393,21 @@ QString RecoveryManager::untitledKey() const {
     return untitledKey_;
 }
 
+RecoveryManager::Owner RecoveryManager::ownerOf(const QString& projectPath) const {
+    return {projectPath, state_->realPath(projectPath), untitledKey(), !state_->filesPending()};
+}
+
 bool RecoveryManager::Owner::owns(const QJsonObject* entry) const {
     // An auto-save from before the index names no project: a saved project's of that name, as it always was.
     if (!entry) return !path.isEmpty();
     // A project file's: that file's only. One kept while a project was untitled: that project's only, while it is open.
     const QString its = entry->value("project").toString();
-    if (!its.isEmpty()) return samePath(path, its);
+    if (!its.isEmpty()) {
+        if (path.isEmpty() || its == path) return !path.isEmpty();
+        // (told apart by where each was found to be; one kept before that was noted is looked up)
+        if (const QString itsReal = entry->value("real").toString(); !itsReal.isEmpty()) return itsReal == real;
+        return ask && samePath(path, its);
+    }
     const QString key = entry->value("untitled").toString();
     return !key.isEmpty() && key == untitled;
 }
@@ -372,16 +424,18 @@ QString RecoveryManager::historyDir() const {
 }
 
 QString RecoveryManager::historyFallback() const {
-    writer_->finish();  // (a version being written may find so)
+    const bool written = state_->finishSaving();  // (a version being written may find so)
     const QString path = state_->filePath();
     if (path.isEmpty()) return {};
-    if (fallbackPath_.isEmpty() || !samePath(fallbackPath_, path)) {
+    const QString real = state_->realPath(path);
+    if (fallbackPath_ != real) {
+        if (!written) return {};  // (not known yet)
         // None kept since it was opened: as its last version's entry says, whenever that was kept. (Auto-saves belong in
         // the recovery folder and say nothing of it.)
-        const QList<Version> all = versions();
-        const auto last = std::find_if(all.begin(), all.end(), [](const Version& v) { return v.kind != QLatin1String("auto") || !v.fallback.isEmpty(); });
-        fallback_ = last != all.end() ? last->fallback : QString();
-        fallbackPath_ = path;
+        const QList<Version> kept = versions();
+        const auto last = std::find_if(kept.begin(), kept.end(), [](const Version& v) { return v.kind != QLatin1String("auto") || !v.fallback.isEmpty(); });
+        fallback_ = last != kept.end() ? last->fallback : QString();
+        fallbackPath_ = real;
     }
     return fallback_;
 }
@@ -407,7 +461,7 @@ std::shared_ptr<RecoveryManager::Keep> RecoveryManager::keepOf(const QString& ki
     keep->name = name;
     keep->time = time.isValid() ? time : QDateTime::currentDateTime();
     keep->projectName = projectNameFor(state_);
-    keep->owner = {state_->filePath(), untitledKey()};
+    keep->owner = ownerOf(state_->filePath());
     if (!keep->owner.path.isEmpty()) keep->beside = besideDir(keep->owner.path);
     keep->recovery = snapshotDir(keep->projectName);
     keep->max = maxSnapshots_;
@@ -415,13 +469,13 @@ std::shared_ptr<RecoveryManager::Keep> RecoveryManager::keepOf(const QString& ki
 }
 
 void RecoveryManager::keepSoon(const std::shared_ptr<Keep>& keep, VersionKept kept) {
-    writer_->add(
+    state_->writer()->add(
         kVersion, [keep] { write(*keep); },
         [self = QPointer<RecoveryManager>(this), keep, kept = std::move(kept)] {
             if (!self) return;
             if (keep->placed) {
                 // Kept beside it (the reason forgotten), or here in its place (the reason kept, for the history to say).
-                self->fallbackPath_ = keep->owner.path;
+                self->fallbackPath_ = keep->owner.real;
                 self->fallback_ = keep->fallback;
             }
             if (kept) kept(keep->file, keep->error);
@@ -432,7 +486,10 @@ QString RecoveryManager::saveVersion(const QString& kind, const QString& name, Q
     work::add(work::Kind::ProjectCopies);
     const auto keep = keepOf(kind, name, std::make_shared<const Project>(state_->project()));
     keepSoon(keep, {});
-    writer_->finish();
+    if (!state_->finishSaving()) {  // (it is kept whenever what is before it is written)
+        if (error) *error = state_->stillSaving();
+        return {};
+    }
     if (error && !keep->error.isEmpty()) *error = keep->error;
     return keep->file;
 }
@@ -447,7 +504,7 @@ QJsonObject& RecoveryManager::entryOf(std::map<QString, QJsonObject>& index, con
     if (o.isEmpty()) {
         // (a file the index does not name, listed as the open project's: so it stays)
         o = QJsonObject{{"file", version.fileName()}, {"kind", "auto"}, {"time", versionTime(version, nullptr).toString(Qt::ISODateWithMs)},
-                        {"project", owner.path}};
+                        {"project", owner.path}, {"real", owner.real}};
         if (owner.path.isEmpty()) o["untitled"] = owner.untitled;
     }
     return o;
@@ -499,6 +556,7 @@ void RecoveryManager::write(Keep& keep) {
             keep.fallback = why;
             keptAsIs();
             // (kept in its entry too, for the history to say after Montage is started again)
+            std::lock_guard one(indexMutex(dir));
             std::map<QString, QJsonObject> index = readIndex(dir);
             entryOf(index, QFileInfo(before->file), keep.owner)["fallback"] = why;
             writeIndex(dir, index);
@@ -508,14 +566,16 @@ void RecoveryManager::write(Keep& keep) {
             why = tr("Could not make the folder %1").arg(QDir::toNativeSeparators(dir));
             continue;
         }
+        std::lock_guard one(indexMutex(dir));
         const QString stem = dir + "/" + keep.projectName + " " + keep.time.toString("yyyy-MM-dd HH-mm-ss");
         QString file = stem + ".montage";
         for (int n = 2; QFileInfo::exists(file); ++n) file = stem + QStringLiteral("-%1.montage").arg(n);
         const std::string& text = textIn(QFileInfo(dir).absoluteFilePath());
         QSaveFile f(file);
         work::add(work::Kind::BytesWritten, int64_t(text.size()));
-        if (!f.open(QIODevice::WriteOnly) || f.write(text.data(), qint64(text.size())) != qint64(text.size()) || !f.flush() || !f.commit()) {
-            why = tr("Could not write %1: %2").arg(QDir::toNativeSeparators(file), f.errorString());
+        const auto failed = [&] { why = tr("Could not write %1: %2").arg(QDir::toNativeSeparators(file), f.errorString()); };
+        if (!f.open(QIODevice::WriteOnly) || f.write(text.data(), qint64(text.size())) != qint64(text.size()) || !f.flush()) {
+            failed();
             continue;
         }
         std::map<QString, QJsonObject> index = readIndex(dir);
@@ -523,13 +583,19 @@ void RecoveryManager::write(Keep& keep) {
                           {"kind", keep.kind},
                           {"name", keep.name},
                           {"time", keep.time.toString(Qt::ISODateWithMs)},
-                          {"project", keep.owner.path}};
+                          {"project", keep.owner.path},
+                          {"real", keep.owner.real}};
         // (an untitled project's, told apart from other untitled projects' of the same name)
         if (keep.owner.path.isEmpty()) entry["untitled"] = keep.owner.untitled;
         // (one that belongs beside its project: why it is not, for the history to say after Montage is started again too)
         if (beside && dir != dirs.first()) entry["fallback"] = why;
         index[QFileInfo(file).fileName()] = entry;
-        writeIndex(dir, index);
+        writeIndex(dir, index, QFileInfo(file).fileName());
+        if (!f.commit()) {
+            failed();
+            writeIndex(dir, index);  // (without it)
+            continue;
+        }
         prune(dir, beside && dir == dirs.first(), keep.owner, keep.max);
         if (beside) {
             keep.placed = true;
@@ -569,12 +635,13 @@ void RecoveryManager::prune(const QString& dir, bool own, const Owner& owner, in
 }
 
 bool RecoveryManager::renameVersion(const QString& file, const QString& name) {
-    writer_->finish();  // (the index is one of the files it writes)
-    return rename(file, name, {state_->filePath(), untitledKey()});
+    if (!state_->finishSaving()) return false;  // (the index is one of the files it writes)
+    return rename(file, name, ownerOf(state_->filePath()));
 }
 
 bool RecoveryManager::rename(const QString& file, const QString& name, const Owner& owner) {
     const QFileInfo fi(file);
+    std::lock_guard one(indexMutex(fi.absolutePath()));
     std::map<QString, QJsonObject> index = readIndex(fi.absolutePath());
     QJsonObject& o = entryOf(index, fi, owner);
     if (!name.trimmed().isEmpty()) {
@@ -588,6 +655,10 @@ bool RecoveryManager::rename(const QString& file, const QString& name, const Own
 bool RecoveryManager::restoreVersion(const QString& file, QString* error) {
     if (state_->readOnly()) {
         if (error) *error = tr("The project is open read-only");
+        return false;
+    }
+    if (!state_->finishSaving()) {
+        if (error) *error = state_->stillSaving();
         return false;
     }
     Project restored;

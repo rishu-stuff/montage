@@ -270,6 +270,7 @@ edit::Result applyMusicFit(Project& p, Sequence& s, Id clipId, const MusicFit& f
         const MusicSegment& seg = fit.segments[k];
         Clip piece = original;
         piece.id = p.newId();
+        edit::freshClipIds(p, piece);
         piece.linkGroup = 0;
         piece.start = at;
         piece.sourceIn = std::max(0.0, seg.in * fps + carry);

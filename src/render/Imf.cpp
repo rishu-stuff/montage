@@ -36,6 +36,7 @@ extern "C" {
 #include "ColorSpace.h"
 #include "Compositor.h"
 #include "DcpMxf.h"
+#include "Exporter.h"
 #include "Iab.h"
 #include "ImageSubtitles.h"
 #include "ImfEvents.h"
@@ -54,6 +55,7 @@ extern "C" {
 #include "core/Surround.h"
 #include "core/TimelineCompare.h"
 #include "media/Exr.h"
+#include "media/MediaPool.h"
 #include "media/SuperScale.h"
 
 namespace montage {
@@ -1440,6 +1442,9 @@ bool exportImf(const Project& p, const Sequence& s, const ImfSettings& settings,
     const bool fieldsApart = fields && !settings.segmentedFields;
     const Sequence fieldSeq = fieldsApart ? fieldRateSequence(s) : Sequence{};
     const Project fieldProject = fieldsApart ? fieldRateProject(p) : Project{};
+    // (a master with a frame repeated, or silent, where a file could not be read is none to deliver: the export stops there)
+    readFootageAgain();
+    const UnreadFootage unread;
     // The picture of composition frame k (or, with `second`, of its second field): fitted inside the frame on black
     // (black after the programme).
     auto pictureAt = [&](int64_t k, bool second = false) {
@@ -1784,6 +1789,7 @@ bool exportImf(const Project& p, const Sequence& s, const ImfSettings& settings,
                 continue;
             }
             checks.emplace_back(k, startCheck(k, same[size_t(k)]));
+            if (footageUnread(unread, error)) return false;
             collect(inHand);
         }
         collect(0);
@@ -1890,6 +1896,7 @@ bool exportImf(const Project& p, const Sequence& s, const ImfSettings& settings,
         auto step = [&] { return double(written - from) / double(to - from); };
         for (int64_t j = from; j < to; ++j) {
             std::vector<uint16_t> rgb = pictureAt(j);
+            if (footageUnread(unread, error)) return false;
             while (pool.pending() >= inHand && written < j)
                 if (!writeReady(true)) return fail(err.empty() ? pool.error() : err);
             pool.push(j, std::move(rgb));
@@ -2043,6 +2050,7 @@ bool exportImf(const Project& p, const Sequence& s, const ImfSettings& settings,
             const int n = int(std::min<int64_t>(chunk, total - done));
             if (seqChannels > 2) mixer.mixLayout(p, mixSeq, firstSample + done, n, mix.data());
             else mixer.mix(p, mixSeq, firstSample + done, n, mix.data());
+            if (footageUnread(unread, error)) return false;
             const size_t base = pending.size();
             pending.resize(base + size_t(n) * size_t(channels));
             for (int i = 0; i < n; ++i)
@@ -2097,6 +2105,7 @@ bool exportImf(const Project& p, const Sequence& s, const ImfSettings& settings,
         std::vector<uint8_t> frame;
         for (int64_t k = 0; k < frames; ++k) {
             if (!program.next(frame, &err) || !writer.write(frame.data(), frame.size(), &err)) return fail(err.empty() ? "Cannot write the immersive sound" : err);
+            if (footageUnread(unread, error)) return false;
             if (progress && k % 24 == 0 && !progress(0.1)) return fail("Stopped");
         }
         if (!writer.close(&err)) return fail(err);
@@ -2166,6 +2175,7 @@ bool exportImf(const Project& p, const Sequence& s, const ImfSettings& settings,
             objects.assign(size_t(count) * size_t(std::max(1, objectN)), 0.0f);
             for (int o = 0; o < objectN; ++o) objectPtrs[size_t(o)] = objects.data() + size_t(o) * size_t(count);
             if (const int64_t live = std::clamp<int64_t>(heard - at, 0, count); live > 0) mix.mix(firstSample + at, int(live), bed.data(), objectPtrs.data());
+            if (footageUnread(unread, error)) return false;
             pcm.resize(size_t(count) * size_t(n));
             auto toPcm = [](float v) { return int32_t(std::lround(std::clamp(double(v), -1.0, 8388607.0 / 8388608.0) * 8388608.0)); };
             for (int64_t i = 0; i < count; ++i) {
@@ -2457,6 +2467,7 @@ bool exportImf(const Project& p, const Sequence& s, const ImfSettings& settings,
         for (int64_t j = 0; j < count; ++j) {
             const int64_t k = toCode[size_t(j)];
             const std::vector<float> rgba = acesAt(k);
+            if (footageUnread(unread, error)) return false;
             if (!writeAcesContainer(W, H, rgba.data(), false, exr, &err) || !writer.write(exr.data(), exr.size(), &err)) return fail(err);
             if (std::binary_search(targets.begin(), targets.end(), k)) {
                 Image img(W, H, Image::Uninitialized{});
@@ -2531,6 +2542,7 @@ bool exportImf(const Project& p, const Sequence& s, const ImfSettings& settings,
                 rgb2 = pictureAt(toCode[size_t(j)], true);
                 for (uint16_t& v : rgb2) v = widened(v, bits);
             }
+            if (footageUnread(unread, error)) return false;
             if (!(fieldsApart ? encoder.encodeFields(rgb.data(), nullptr, rgb2.data(), nullptr, frame, &err) : encoder.encode(rgb.data(), frame, &err)) ||
                 !writer.write(frame.data(), frame.size(), &err))
                 return fail(err);
@@ -2588,6 +2600,7 @@ bool exportImf(const Project& p, const Sequence& s, const ImfSettings& settings,
         }
         for (int64_t j = coded ? count : 0; j < count; ++j) {
             std::vector<uint16_t> rgb = pictureAt(toCode[size_t(j)]);
+            if (footageUnread(unread, error)) return false;
             while (pool.pending() >= inHand && written < j)
                 if (!writeReady(true)) return fail(err.empty() ? pool.error() : err);
             pool.push(j, std::move(rgb));
@@ -2924,6 +2937,7 @@ bool exportImf(const Project& p, const Sequence& s, const ImfSettings& settings,
     });
     if (!amOk) return fail("Cannot write the asset map");
     finished = true;
+    warnLeftOut(unread);
     if (result) {
         result->folder = folder.toStdString();
         result->cpl = QDir(folder).filePath(cplFile).toStdString();

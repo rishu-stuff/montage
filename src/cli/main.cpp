@@ -39,6 +39,7 @@
 #include "core/ProjectMerge.h"
 #include "core/Provenance.h"
 #include "core/Transcript.h"
+#include "core/WideRegisters.h"
 #include "media/LtcTimecode.h"
 #include "media/SpeechSearch.h"
 #include "media/TextReader.h"
@@ -65,6 +66,7 @@
 #include "media/Segmenter.h"
 #include "media/BandwidthExtension.h"
 #include "media/SpeechEnhance.h"
+#include "media/MediaPool.h"
 #include "media/MotionDeblur.h"
 #include "media/SuperScale.h"
 #include "media/Translator.h"
@@ -650,6 +652,7 @@ int cmdRender(const std::vector<std::string>& args) {
     std::signal(SIGINT, [](int) { gCancel = true; });
     std::string err;
     HrdReport hrd;
+    const UnreadFootage watch;
     bool ok = exportSequence(
         p, *s, st,
         [](double f, FrameTime) {
@@ -679,6 +682,7 @@ int cmdRender(const std::vector<std::string>& args) {
         std::fprintf(stderr, "\n");
         for (const StemFile& f : files) std::printf("Wrote %s\n", f.path.c_str());
     }
+    for (const std::string& left : soundLeftOut(watch)) std::fprintf(stderr, "warning: %s\n", left.c_str());
     return 0;
 }
 
@@ -3004,6 +3008,7 @@ int main(int argc, char** argv) {
     QGuiApplication::setApplicationName("Montage");
     QGuiApplication::setOrganizationName("Montage");
     QGuiApplication app(argc, argv);  // fonts for title rendering
+    clearWideRegisters();  // (for the threads started from here)
     // (Qt takes the C library's locale from the environment; numbers in files must not follow it, as in the app.)
     std::setlocale(LC_NUMERIC, "C");
     initInference();  // (the provider libraries and Tools › AI Models Run On, as the app has them)

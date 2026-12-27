@@ -1,6 +1,7 @@
 #include "PaintFx.h"
 
 #include "render/Compositor.h"
+#include "render/Deconvolve.h"
 #include "render/Processing.h"
 
 #include <algorithm>
@@ -74,26 +75,9 @@ void gaussian(std::vector<float>& v, int w, int h, int n, double sigma) {
     }
     if (plan.kernel.empty()) return;
     const int r = int(plan.kernel.size()) - 1;
-    auto k = [&](int i) { return plan.kernel[size_t(std::abs(i))]; };
-    std::vector<float> tmp(v.size());
-    parallelRows(h, [&](int y0, int y1) {
-        for (int y = y0; y < y1; ++y)
-            for (int x = 0; x < w; ++x)
-                for (int c = 0; c < n; ++c) {
-                    float acc = 0;
-                    for (int i = -r; i <= r; ++i) acc += k(i) * v[(size_t(y) * size_t(w) + size_t(std::clamp(x + i, 0, w - 1))) * size_t(n) + size_t(c)];
-                    tmp[(size_t(y) * size_t(w) + size_t(x)) * size_t(n) + size_t(c)] = acc;
-                }
-    });
-    parallelRows(h, [&](int y0, int y1) {
-        for (int y = y0; y < y1; ++y)
-            for (int x = 0; x < w; ++x)
-                for (int c = 0; c < n; ++c) {
-                    float acc = 0;
-                    for (int i = -r; i <= r; ++i) acc += k(i) * tmp[(size_t(std::clamp(y + i, 0, h - 1)) * size_t(w) + size_t(x)) * size_t(n) + size_t(c)];
-                    v[(size_t(y) * size_t(w) + size_t(x)) * size_t(n) + size_t(c)] = acc;
-                }
-    });
+    std::vector<float> kernel, tmp;
+    for (int i = -r; i <= r; ++i) kernel.push_back(plan.kernel[size_t(std::abs(i))]);
+    kernelBlur(v, tmp, w, h, n, kernel);
 }
 
 // Index `i` within [lo, hi) as `edge` says (-1: transparent).

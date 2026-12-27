@@ -70,6 +70,7 @@ struct Spec {
         Noise,                   // (large files)
     } picture = Grid;
     std::set<int> black;         // frames that came out black
+    bool evenDecode = false;     // the frames are decoded at a steady pace, whatever the one they are shown at
     double soundClock = 1;       // the sound's times over the picture's clock: a recorder whose clock is off
     int dataTracks = 0;          // telemetry beside the picture and sound...
     double dataTo = 0;           // ... going on for as long as this, when it outlasts the picture
@@ -182,7 +183,9 @@ inline bool make(const Spec& s, std::string* error) {
     w.video = avcodec_alloc_context3(vc);
     AVCodecContext* v = w.video;
     v->width = s.width, v->height = s.height, v->pix_fmt = s.format;
-    v->time_base = {1, kTicks};
+    // (MPEG-2 says its times by its frame rate alone)
+    const bool counted = s.encoder == "mpeg2video";
+    v->time_base = counted ? av_inv_q(s.rate) : AVRational{1, kTicks};
     v->framerate = s.rate;
     v->gop_size = s.gop, v->max_b_frames = s.bFrames;
     v->color_primaries = s.primaries, v->color_trc = s.transfer, v->colorspace = s.matrix;
@@ -245,15 +248,27 @@ inline bool make(const Spec& s, std::string* error) {
     av_dict_free(&options);
     if (rc < 0) return fail(said("header", rc));
     w.packet = av_packet_alloc();
+    // (evenDecode: how far apart, and how far ahead of the first picture so that none is shown before it is decoded)
+    const double pace = s.times.size() > 1 ? double(s.times.back() - s.times.front()) / double(s.times.size() - 1) : 0;
+    double ahead = 0, longest = 0;
+    for (size_t i = 0; i < s.times.size(); ++i) {
+        ahead = std::max(ahead, std::fabs(double(s.times[i] - s.times.front()) - double(i) * pace));
+        if (i) longest = std::max(longest, double(s.times[i] - s.times[i - 1]));
+    }
+    ahead += 3 * longest;
+    int64_t decoded = 0;
     auto drain = [&](AVCodecContext* c, AVStream* st) {
         for (;;) {
             const int r = avcodec_receive_packet(c, w.packet);
             if (r == AVERROR(EAGAIN) || r == AVERROR_EOF) return true;
             if (r < 0) return false;
             // (each frame as long as it is shown: the muxers otherwise take the encoder's steady rate for the last)
-            if (c == w.video) {
+            if (c == w.video && counted) {
+                w.packet->duration = 1;
+            } else if (c == w.video) {
                 const auto at = std::lower_bound(s.times.begin(), s.times.end(), w.packet->pts);
                 w.packet->duration = at == s.times.end() || at + 1 == s.times.end() ? s.last : *(at + 1) - *at;
+                if (s.evenDecode) w.packet->dts = s.times.front() + int64_t(std::floor(double(decoded++) * pace - ahead));
             } else if (std::any_of(s.soundGaps.begin(), s.soundGaps.end(), [&](const std::pair<double, double>& g) {
                            const double t = double(w.packet->pts) / s.soundRate;
                            return t >= g.first && t < g.second;
@@ -343,7 +358,7 @@ inline bool make(const Spec& s, std::string* error) {
         if (!tellUpTo(now)) return fail("telemetry");
         if (av_frame_make_writable(w.frame) < 0) return fail("frame");
         detail::draw(w.frame, s, int(i) + s.firstNumber, s.flashes.count(int(i)) > 0);
-        w.frame->pts = s.times[i];
+        w.frame->pts = av_rescale_q(s.times[i], {1, kTicks}, v->time_base);
         if ((rc = avcodec_send_frame(v, w.frame)) < 0 || !drain(v, vs)) return fail(said("video", rc));
     }
     if (!soundUpTo(soundEnd)) return fail("sound");

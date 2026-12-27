@@ -347,12 +347,17 @@ Result newTrackVersion(Project& p, Sequence& s, TrackRef track, const std::strin
         for (const Clip& c : t->clips) {
             Clip d = c;
             d.id = p.newId();
+            freshClipIds(p, d);
             ids[c.id] = d.id;
             clips.push_back(std::move(d));
         }
+        for (Clip& d : clips)  // (a compositing node that follows a clip of this track: the copy, which is shown with it)
+            for (CompositeNode& n : d.composite.nodes)
+                if (const auto to = ids.find(n.follow); to != ids.end()) n.follow = to->second;
         for (const Transition& tr : t->transitions) {
             Transition d = tr;
             d.id = p.newId();
+            if (d.params.id) d.params.id = p.newId();
             d.clipA = tr.clipA ? ids[tr.clipA] : 0;
             d.clipB = tr.clipB ? ids[tr.clipB] : 0;
             transitions.push_back(std::move(d));

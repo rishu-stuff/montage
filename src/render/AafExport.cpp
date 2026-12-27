@@ -443,14 +443,17 @@ AudioBufferPtr warpedSource(const Project& p, const Clip& c, int rate) {
     const MediaItem* m = c.mediaId ? p.findMedia(c.mediaId) : nullptr;
     if (!m) return nullptr;
     const std::string key = audioKey(m->path, c.channels);
+    const UnreadFootage unread;  // (the other sounds an effect listens to as well)
     AudioBufferPtr sound = MediaPool::instance().audio(key, rate);
-    if (!sound || sound->cutShort) return nullptr;
+    if (!sound || sound->unread()) return nullptr;
+    if (sound->goesOnAt) UnreadFootage::noteLeftOut(m->path, double(sound->goesOnAt) / rate);
     std::vector<const Effect*> fx;
     for (const Effect& e : c.effects)
         if (e.enabled && isSourceAudioEffect(e.type) && dialogueAlignmentApplies(e, c) && bandwidthExtensionApplies(e, c)) fx.push_back(&e);
     std::deque<Effect> resolved;
     resolveElasticMembers(p, fx, resolved);
     AudioBufferPtr played = fx.empty() ? sound : cleanedAudio(key, sound, fx, true);
+    if (!unread.file().empty()) return nullptr;
     return played ? played : sound;
 }
 
@@ -459,6 +462,8 @@ AudioBufferPtr warpedSource(const Project& p, const Clip& c, int rate) {
 bool exportAaf(const Project& p, const Sequence& seq, const std::string& path, AafExportResult* result,
                const ExportProgress& progress, const std::atomic<bool>* cancel, std::string* error, const AafExportOptions& options) {
     AafExportResult res;
+    readFootageAgain();
+    const UnreadFootage watch;  // (for what is left out of the sound)
     const double fps = seq.fpsValue();
     const Rational seqRate = seq.fps.valid() ? seq.fps : Rational{30, 1};
     const QFileInfo out(QString::fromStdString(path));
@@ -745,6 +750,7 @@ bool exportAaf(const Project& p, const Sequence& seq, const std::string& path, A
             MediaItem probe;
             if (picked.empty() && temp.empty() && probeMedia(from, probe) && probe.channels == 1) picked = {0};
             buf = decodeAudio(from, kRate, error, nullptr, picked);
+            if (buf && buf->goesOnAt) UnreadFootage::noteLeftOut(from, double(buf->goesOnAt) / kRate);
         }
         if (!temp.empty()) QFile::remove(QString::fromStdString(temp));
         if (!buf) return false;
@@ -1388,6 +1394,7 @@ bool exportAaf(const Project& p, const Sequence& seq, const std::string& path, A
     if (tracks.empty()) QDir().rmdir(mediaDir);  // no sound files: no folder for them
     cleanup.keep = true;
     if (progress) progress(1.0, 0);
+    for (const std::string& w : soundLeftOut(watch)) res.warnings.push_back(w);
     if (result) *result = res;
     return true;
 }

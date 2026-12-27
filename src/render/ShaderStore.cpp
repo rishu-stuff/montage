@@ -12,6 +12,7 @@ namespace {
 
 constexpr qsizetype kSum = 32;                  // (a SHA-256 of what follows it comes first)
 constexpr qint64 kMost = qint64(256) << 20;     // (no such file is near this: another's, or damaged)
+constexpr int kKept = 3;                        // files of a backend's: another Montage's beside this one's stay
 
 QByteArray sumOf(const QByteArray& bytes) { return QCryptographicHash::hash(bytes, QCryptographicHash::Sha256); }
 
@@ -43,8 +44,9 @@ bool write(const QString& file, const QByteArray& built) {
     if (!f.commit()) return false;
     const QString kind = info.fileName().section(QLatin1Char('-'), 0, 0) + QStringLiteral("-*.bin");
     QDir dir(info.path());
-    for (const QString& other : dir.entryList({kind}, QDir::Files))
-        if (other != info.fileName()) dir.remove(other);
+    int others = 0;
+    for (const QString& other : dir.entryList({kind}, QDir::Files, QDir::Time))  // (the latest first)
+        if (other != info.fileName() && ++others >= kKept) dir.remove(other);
     return true;
 }
 

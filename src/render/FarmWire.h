@@ -11,7 +11,9 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMessageAuthenticationCode>
+#include <QRandomGenerator>
 #include <QtEndian>
+#include <atomic>
 
 namespace montage::farmwire {
 
@@ -61,6 +63,14 @@ inline bool takeFrame(QByteArray& buffer, QJsonObject* header, QByteArray* paylo
     *payload = buffer.mid(8 + hl, pl);
     buffer.remove(0, 8 + hl + pl);
     return true;
+}
+
+// A client's id, one for each connection it keeps: a random number for the program, "-", and a count. Ids are random so
+// nobody else knows one, and start alike so a farm server knows a program it has let in before by another connection.
+inline QByteArray newClientId() {
+    static const QByteArray program = QByteArray::number(QRandomGenerator::system()->generate64(), 16);
+    static std::atomic<int> made{0};
+    return program + '-' + QByteArray::number(++made);
 }
 
 inline QByteArray proof(const QByteArray& key, const QByteArray& nonce, const QByteArray& client) {

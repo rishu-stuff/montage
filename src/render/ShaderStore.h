@@ -12,7 +12,8 @@ namespace montage::shaderstore {
 QString fileFor(const QString& folder, const QString& backend, const QByteArray& shaders);
 // What is kept there: empty when there is nothing, or when it is not whole as it was written.
 QByteArray read(const QString& file);
-// Kept there from now on (whole or not at all), the backend's files for other shaders let go. False if it cannot be.
+// Kept there from now on (whole or not at all). Of the backend's files for other shaders the two written last stay, for
+// another version of Montage that uses the same folder; the rest are let go. False if it cannot be.
 bool write(const QString& file, const QByteArray& built);
 
 }  // namespace montage::shaderstore

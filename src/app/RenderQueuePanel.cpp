@@ -30,8 +30,16 @@
 #include "WorkThreads.h"
 #include "core/Preferences.h"
 #include "render/BackgroundJobs.h"
+#include "render/FarmServer.h"
 #include "render/FarmService.h"
 #include "render/FarmStore.h"
+
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 namespace montage {
 
@@ -39,6 +47,18 @@ namespace {
 constexpr const char* kKeyFile = "render-farm-server.key";
 // Settings kept in the Windows registry: QSettings::fileName gives the key's name, not a file's.
 bool isRegistry(const QString& settings) { return settings.startsWith(QLatin1String("\\HKEY_")); }
+// The drives in this computer. (Never one of the network's: anyone who may write there could leave a key of their own, and
+// one that does not answer holds the window up.)
+QStringList ownDrives() {
+    QStringList own;
+    for (const QFileInfo& d : QDir::drives()) {
+#ifdef Q_OS_WIN
+        if (GetDriveTypeW(reinterpret_cast<const wchar_t*>(QDir::toNativeSeparators(d.absoluteFilePath()).utf16())) != DRIVE_FIXED) continue;
+#endif
+        own << d.absoluteFilePath();
+    }
+    return own;
+}
 }  // namespace
 
 RenderQueuePanel::RenderQueuePanel(RenderQueue* queue, QWidget* parent) : QWidget(parent), queue_(queue) {
@@ -247,12 +267,10 @@ RenderQueuePanel::RenderQueuePanel(RenderQueue* queue, QWidget* parent) : QWidge
             return;
         }
         QSettings s = appSettings();
-        // (Every drive looked through once: a farm without a key never has a file.)
+        // (This computer's drives looked through once: a farm without a key never has a file.)
         QStringList drives;
         const QString searched = QStringLiteral("renderFarm/keySearched");
-        if (isRegistry(s.fileName()) && !s.value(searched, false).toBool()) {
-            for (const QFileInfo& d : QDir::drives()) drives << d.absoluteFilePath();
-        }
+        if (isRegistry(s.fileName()) && !s.value(searched, false).toBool()) drives = ownDrives();
         const QByteArray key = keptFarmServerKey(s.fileName(), QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation), drives);
         if (!drives.isEmpty() && (key.isEmpty() || QFileInfo::exists(farmServerKeyFile()))) s.setValue(searched, true);
         if (!key.isEmpty()) url.setUserInfo(QString::fromLatin1(key)), kept = url.toString();
@@ -272,7 +290,7 @@ QByteArray RenderQueuePanel::keptFarmServerKey(const QString& settings, const QS
     const QString file = farmServerKeyFile(settings, config);
     auto read = [](const QString& path) {
         QFile f(path);
-        return f.open(QIODevice::ReadOnly) ? f.read(4096).trimmed() : QByteArray();
+        return f.open(QIODevice::ReadOnly) ? farmKeyText(f.read(4096)) : QByteArray();
     };
     if (const QByteArray key = read(file); !key.isEmpty()) return key;
     if (!isRegistry(settings)) return {};
@@ -310,7 +328,7 @@ void RenderQueuePanel::setFarmFolder(const QString& folder) {
         // (Read and closed: Windows does not replace a file that is open.)
         const bool same = [&] {
             QFile kept(farmServerKeyFile());
-            return kept.open(QIODevice::ReadOnly) && kept.read(4096).trimmed() == key.toLatin1();
+            return kept.open(QIODevice::ReadOnly) && farmKeyText(kept.read(4096)) == key.toLatin1();
         }();
         if (!key.isEmpty() && !same && !writePrivateFile(farmServerKeyFile().toStdString(), key.toLatin1() + '\n', true, true))
             farmWarning(tr("The farm server's key could not be kept for next time: %1").arg(QDir::toNativeSeparators(farmServerKeyFile())));
@@ -596,6 +614,7 @@ void RenderQueuePanel::refresh() {
             case RenderQueue::Status::Rendering: status = tr("Rendering %1%").arg(int(j.progress * 100)); break;
             case RenderQueue::Status::Done:
                 status = tr("Done %1").arg(j.finished.toString("HH:mm")) + (j.encoder.isEmpty() ? QString() : " (" + j.encoder + ")");
+                if (!j.note.isEmpty()) status += QStringLiteral("  ·  ") + j.note;
                 break;
             case RenderQueue::Status::Failed: status = tr("Failed: %1").arg(j.error); break;
             case RenderQueue::Status::Cancelled: status = tr("Cancelled"); break;

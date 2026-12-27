@@ -286,37 +286,39 @@ jobs:
             && { echo "MONTAGE_OBJECT_MODEL=$(cygpath -m "$dir/edgetam-video")"; echo "MONTAGE_SPEAKER_MODEL=$(cygpath -m "$dir/speakers")"; echo "MONTAGE_VISUAL_MODEL=$(cygpath -m "$dir/clip-vit-b32")"; echo "MONTAGE_SPEECH_MODEL=$(cygpath -m "$dir/speech-enhance")"; echo "MONTAGE_UPSCALE_MODEL=$(cygpath -m "$dir/upscale")"; echo "MONTAGE_DEBLUR_MODEL=$(cygpath -m "$dir/deblur")"; echo "MONTAGE_FACE_MODEL=$(cygpath -m "$dir/faces")"; echo "MONTAGE_DEPTH_MODEL=$(cygpath -m "$dir/depth")"; echo "MONTAGE_VIDEO_DEPTH_MODEL=$(cygpath -m "$dir/video-depth")"; echo "MONTAGE_RIFE_MODEL=$(cygpath -m "$dir/rife")"; echo "MONTAGE_MATTE_MODEL=$(cygpath -m "$dir/matte")"; echo "MONTAGE_TTS_MODEL=$(cygpath -m "$dir/tts")"; echo "MONTAGE_INPAINT_MODEL=$(cygpath -m "$dir/inpaint")"; echo "MONTAGE_SENTENCE_MODEL=$(cygpath -m "$dir/minilm-qa")"; echo "MONTAGE_OCR_MODEL=$(cygpath -m "$dir/ocr")"; echo "MONTAGE_SOUND_MODEL=$(cygpath -m "$dir/sound")"; echo "MONTAGE_STEM_MODELS=$(cygpath -m "$dir/stems")"; } >> "$GITHUB_ENV" \
             || echo "::warning::Could not download the AI models; AI model tests will be skipped"
       - name: Test
-        # Qt Test's console output does not reach this log on Windows, so a failing binary is run again writing its
-        # results to a file; every failure is printed (and annotated) with where and why, and the log in full is kept.
+        # Qt Test's console output does not reach this log on Windows, so each run also writes its results to a file
+        # (tests/CMakeLists.txt). Whatever failed is run again by ctest, so in the same environment and with the same
+        # limits; every failure of both runs is printed (and annotated) with where and why, and both logs are kept.
         env:
           MONTAGE_REQUIRE_WHIP_MUXER: "1"  # (the bundled FFmpeg's WHIP sender to Capture's endpoint: fails rather than skips without it)
         run: |
           ctest --test-dir build --output-on-failure || {
-            for t in $(ctest --test-dir build --rerun-failed --show-only=json-v1 | sed -n 's/.*"name" *: *"\(test_[a-z_]*\)".*/\1/p' | sort -u); do
-              # (test_render runs as three parts: each again as its part of the one program)
-              bin=$t part=
-              case $t in
-                test_render) part=rest ;;
-                test_render_review) bin=test_render part=review ;;
-                test_render_gpu) bin=test_render part=gpu ;;
-                # (test_app too: three parts)
-                test_app) part=first ;;
-                test_app_second) bin=test_app part=second ;;
-                test_app_third) bin=test_app part=third ;;
-              esac
-              # (what failed under ctest itself, which a second run can miss)
-              { grep -A3 '^FAIL!' "build/tests/$t-ctest.txt" | tr -d '\r' | awk '/^FAIL!/ { if (m) print m; m = $0; next } /^[ \t]/ { m = m " " $0 } END { if (m) print m }' |
+            for t in $(ctest --test-dir build --rerun-failed -N | tr -d '\r' | sed -n 's/^ *Test *#[0-9]*: *\([^ ]*\).*/\1/p' | sort -u); do
+              # (what failed under ctest the first time, which a second run can miss)
+              first="build/tests/$t-ctest.txt" log="build/tests/$t-results.txt" kept="build/tests/$t-first.txt"
+              { grep -A3 '^FAIL!' "$first" | tr -d '\r' | awk '/^FAIL!/ { if (m) print m; m = $0; next } /^[ \t]/ { m = m " " $0 } END { if (m) print m }' |
                   while read -r line; do echo "::error title=$t under ctest::$line"; done; } 2>/dev/null || true
-              grep -q '^Totals' "build/tests/$t-ctest.txt" 2>/dev/null ||
-                echo "::error title=$t under ctest::stopped before the end (crashed?); last lines: $(tail -n 3 "build/tests/$t-ctest.txt" 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
-              log="build/tests/$t-results.txt"
+              qt=
+              if [ -e "$first" ]; then
+                qt=1
+                grep -q '^Totals' "$first" ||
+                  echo "::error title=$t under ctest::stopped before the end (crashed?); last lines: $(tail -n 3 "$first" | tr -d '\r' | tr '\n' ' ')"
+                mv "$first" "$kept"
+              fi
               code=0
-              (cd build/tests && QT_QPA_PLATFORM=offscreen MONTAGE_TEST_PART=$part "./$bin.exe" -maxwarnings 0 -o "$t-results.txt,txt") || code=$?
-              echo "::group::$t (exit code $code)"; cat "$log" 2>/dev/null || echo "no results were written"; echo "::endgroup::"
+              ctest --test-dir build -R "^$t\$" -V > "$log" 2>&1 || code=$?
+              # (a Qt test's own file says it all; the others' lines reach ctest)
+              if [ -n "$qt" ]; then
+                if [ -e "$first" ]; then mv "$first" "$log"; fi
+                mv "$kept" "$first"
+              fi
+              echo "::group::$t (exit code $code)"; cat "$log"; echo "::endgroup::"
               { grep -A3 '^FAIL!' "$log" | tr -d '\r' | awk '/^FAIL!/ { if (m) print m; m = $0; next } /^[ \t]/ { m = m " " $0 } END { if (m) print m }' |
                   while read -r line; do echo "::error title=$t::$line"; done; } 2>/dev/null || true
-              if ! grep -q '^Totals' "$log" 2>/dev/null; then
-                echo "::error title=$t::stopped before the end (crashed?); last lines: $(tail -n 3 "$log" 2>/dev/null | tr -d '\r' | tr '\n' ' ')"
+              if [ -n "$qt" ] && ! grep -q '^Totals' "$log"; then
+                echo "::error title=$t::stopped before the end (crashed?); last lines: $(tail -n 3 "$log" | tr -d '\r' | tr '\n' ' ')"
+              elif [ -z "$qt" ] && [ "$code" != 0 ]; then
+                echo "::error title=$t::failed again; what it said is in this step's log"
               fi
             done
             exit 1

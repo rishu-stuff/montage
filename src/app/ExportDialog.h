@@ -56,6 +56,7 @@ private:
         QString error;
         QString encoder;  // the video encoder that ran (hardware presets resolve at export time)
         QString hrd;      // the buffer model's check when the export does not keep it (render/HrdCheck.h)
+        QString note;     // the sound it left out (soundLeftOutNote)
     };
 
     // One of the plain choices at the top: the preset it stands for (none: any other), and the colour space with it for an

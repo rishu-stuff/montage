@@ -31,6 +31,7 @@
 
 #include "Processing.h"
 #include "TemporalFx.h"
+#include "core/WideRegisters.h"
 
 namespace montage {
 
@@ -2041,6 +2042,7 @@ QRect drawnPart(const QImage& qi) {
 
 // `picture` at `at` on an otherwise clear w x h frame, as floats.
 Image onClearFrame(const QImage& picture, QRect at, int w, int h) {
+    clearWideRegisters();  // (it has just been drawn)
     Image img(w, h, Image::Uninitialized{});
     const uchar* bits = picture.constBits();
     const size_t stride = size_t(picture.bytesPerLine());

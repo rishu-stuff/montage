@@ -1220,10 +1220,7 @@ DawUpdateResult updateFromDawSession(Project& p, Sequence& s, const DawSession& 
                     if (x.clip == d.clip) w = &x;
                 if (!placedOnce.insert(d.clip).second) {
                     c.id = p.newId();
-                    if (!c.audio.empty()) c.audio.id = p.newId();
-                    if (!c.motion.empty()) c.motion.id = p.newId();
-                    if (!c.timing.empty()) c.timing.id = p.newId();
-                    for (Effect& e : c.effects) e.id = p.newId();
+                    edit::freshClipIds(p, c);
                 }
             } else {
                 const Id mid = mediaFor(p, d, probe);

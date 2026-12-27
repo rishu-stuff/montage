@@ -610,7 +610,7 @@ void Dialog::rebuild() {
     for (QAction* a : keymap::actions(window_)) {
         const QString id = idOf(a);
         const QString menu = id.section('/', 0, 0), name = shownName(a), title = shownMenu(a);
-        const QString keys = a->shortcut().toString(QKeySequence::NativeText);
+        const QString keys = QKeySequence::listToString(a->shortcuts(), QKeySequence::NativeText);  // (some have two)
         if (!want.isEmpty() && !id.contains(want, Qt::CaseInsensitive) && !(title + '/' + name).contains(want, Qt::CaseInsensitive) &&
             !keys.contains(want, Qt::CaseInsensitive))
             continue;
@@ -650,8 +650,8 @@ void Dialog::rebuild() {
 void Dialog::updateRow(QTreeWidgetItem* item) {
     QAction* a = keymap::find(window_, item->data(0, Qt::UserRole).toString());
     if (!a) return;
-    item->setText(1, a->shortcut().toString(QKeySequence::NativeText));
-    item->setText(2, defaultKey(a).toString(QKeySequence::NativeText));
+    item->setText(1, QKeySequence::listToString(a->shortcuts(), QKeySequence::NativeText));
+    item->setText(2, QKeySequence::listToString(defaultKeys(a), QKeySequence::NativeText));
     QFont f = item->font(1);
     f.setBold(a->shortcuts() != defaultKeys(a));
     item->setFont(1, f);

@@ -149,9 +149,11 @@ std::string jsonHash(const std::string& json);
 // `base` the colourist's project as last taken, `local` that with the client's edits, `theirs` the colourist's new one.
 // What only one side changed is taken from it; lists of things with ids (sequences, clips, effects, media) are merged
 // by id (an item the client added kept where it put it, one it removed left out, each item merged in turn), other
-// lists by their values. Where both changed the same value the client's is kept (`overridden`); a change to an item the
-// colourist has removed cannot be kept (`dropped`). Each is named by the items it is in ("Sequence 1 › Blue ›
-// colorCorrect › exposure").
+// lists by their values (a marker is known by its time and by what it says: one put in the place of another at the same
+// frame is not the other, and one moved is still itself). Where both changed the same value the client's is kept
+// (`overridden`); a change to an item the colourist has removed cannot be kept (`dropped`), nor may the removal of a
+// marker where the colourist's list has one that could be it, moved and reworded, or a new one: that one stays. Each is
+// named by the items it is in ("Sequence 1 › Blue › colorCorrect › exposure").
 struct MergedEdits {
     std::string json;  // `theirs` with the client's edits
     int kept = 0;      // the client's changes in it

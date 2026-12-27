@@ -580,6 +580,35 @@ private slots:
         while (got < 200000 && t.elapsed() < 5000) got += size_t(std::max(0, s.read(buf.data(), int(buf.size()), 100)));
         QCOMPARE(got, size_t(200000));
         QVERIFY2(s.status().error.empty(), s.status().error.c_str());
+        // ...nor do they give it more: a publisher that no longer looks at its window, and has 24 MB on the way that never
+        // comes (a megabyte missing in each of 24 streams), is past the 16 MB it is given and let go.
+        constexpr size_t kStart = 400000;    // (read: enough for a stream's own window to let the rest through)
+        constexpr uint64_t kGap = 1000000;
+        std::vector<uint64_t> streams;
+        size_t skipped = 0;
+        const Peer::AtEnd over{pub};
+        pub.runNow([&] {
+            viewer->cnx->maxdata_remote += uint64_t(1) << 30;
+            pub.tick = [&] {
+                if (viewer->closed || skipped >= 24) return;
+                picoquic_cnx_t* cnx = viewer->cnx;
+                if (streams.size() == skipped) {  // (one after the other)
+                    Bytes start = group(kCut + 1, 4000000);
+                    start.resize(kStart);
+                    streams.push_back(picoquic_get_next_local_stream_id(cnx, 1));
+                    Peer::write(*viewer, streams.back(), start, false);
+                    return;
+                }
+                picoquic_stream_head_t* s = picoquic_find_stream(cnx, streams.back());
+                if (!s || s->sent_offset < kStart || s->sent_offset + kGap + 100 > s->maxdata_remote) return;
+                s->sent_offset += kGap;
+                cnx->data_sent += kGap;
+                Peer::write(*viewer, streams.back(), Bytes(100, 7), false);
+                ++skipped;
+            };
+        });
+        QVERIFY2(pub.closed(viewer, 20000), std::to_string(skipped).c_str());
+        QTRY_VERIFY_WITH_TIMEOUT(!s.status().error.empty(), 5000);
     }
 
     // A publisher behind a link can send what it likes: an object said to be larger than any picture, more than its
@@ -718,6 +747,168 @@ private slots:
             const Bytes more = readAll(s, 2000);
             QCOMPARE(more.size(), size_t(kObjects) * piece.size());
         }
+    }
+
+    // The same limit for groups so small that each comes whole at once: 95.75 MB in large ones, then 6000 of a thousand
+    // bytes, to a viewer that reads nothing meanwhile.
+    void smallGroupsAreHeldToTheSameLimit() {
+        if (checked()) return;
+        Peer pub;
+        std::atomic<Peer::Connection*> viewer{nullptr};
+        std::map<uint64_t, std::pair<Bytes, size_t>> out;
+        uint64_t number = 0;
+        std::atomic<int> small{0};  // (still to send)
+        const Peer::AtEnd stopped{pub};
+        auto open = [&](int objects, size_t size) {
+            Bytes b{0x18};
+            moq::putVarint(b, 0);
+            moq::putVarint(b, number++);
+            b.push_back(128);
+            for (int i = 0; i < objects; ++i) {
+                moq::putVarint(b, 0);
+                moq::putVarint(b, size);
+                b.resize(b.size() + size, uint8_t(9));
+            }
+            picoquic_cnx_t* cnx = viewer.load()->cnx;
+            const uint64_t stream = picoquic_get_next_local_stream_id(cnx, 1);
+            out[stream] = {std::move(b), 0};
+            picoquic_mark_active_stream(cnx, stream, 1, nullptr);
+        };
+        auto nextSmall = [&] {
+            if (small > 0) --small, open(1, 1000);
+        };
+        pub.on = [&](Peer::Connection& c, uint64_t stream, picoquic_call_back_event_t ev, size_t) {
+            if (ev == picoquic_callback_ready || ev == picoquic_callback_almost_ready) {
+                if (picoquic_get_next_local_stream_id(c.cnx, 1) == 3) Peer::write(c, 3, kSetupMessage, false);
+            } else if (stream == 0 && ev == picoquic_callback_stream_data && !viewer) {
+                Bytes ok;
+                moq::putVarint(ok, 0);
+                moq::putVarint(ok, 0);
+                Peer::write(c, 0, message(0x4, ok), false);
+                viewer = &c;
+            } else if (ev == picoquic_callback_stop_sending && out.count(stream)) {  // (a group passed over: the next)
+                picoquic_reset_stream(c.cnx, stream, 0);
+                out.erase(stream);
+                nextSmall();
+            }
+        };
+        pub.send = [&](Peer::Connection&, uint64_t stream, void* context, size_t room) {
+            const auto it = out.find(stream);
+            if (it == out.end()) return void(picoquic_provide_stream_data_buffer(context, 0, 0, 0));
+            auto& [b, done] = it->second;
+            const size_t n = std::min(room, b.size() - done);
+            const bool fin = done + n == b.size();
+            if (uint8_t* to = picoquic_provide_stream_data_buffer(context, n, fin, !fin)) std::memcpy(to, b.data() + done, n);
+            done += n;
+            if (fin) {
+                out.erase(it);
+                nextSmall();
+            }
+        };
+        QVERIFY(pub.start(cert_, key_));
+        moq::Subscriber s;
+        std::string why;
+        QVERIFY2(s.start({"moqt://127.0.0.1:" + std::to_string(pub.boundPort) + "/montage/review", fingerprint_, 5000, ""}, &why), why.c_str());
+        auto readAll = [&](int ms) {
+            int64_t got = 0;
+            Bytes buf(1 << 20);
+            for (int n = 0; (n = s.read(buf.data(), int(buf.size()), ms)) > 0;) got += n;
+            return got;
+        };
+        int64_t held = 0;
+        for (int n = 0; n < 24; ++n) {
+            const int objects = n < 23 ? 64 : 60;
+            pub.runNow([&] { open(objects, 65536); });
+            held += int64_t(objects) * 65536;
+            QTRY_VERIFY2_WITH_TIMEOUT(s.status().heldBytes == held, std::to_string(s.status().heldBytes).c_str(), 20000);
+        }
+        QCOMPARE(s.status().groupsSkipped, 0);
+        pub.runNow([&] {
+            small = 6000;
+            nextSmall();
+        });
+        QTRY_VERIFY2_WITH_TIMEOUT(small == 0, std::to_string(small).c_str(), 60000);
+        QTest::qWait(300);
+        const auto st = s.status();
+        QVERIFY2(st.heldBytes <= int64_t(96) << 20, std::to_string(st.heldBytes).c_str());
+        QVERIFY(st.groupsSkipped > 0);
+        QVERIFY2(st.error.empty(), st.error.c_str());
+        QVERIFY(readAll(300) >= held);
+        // (read, it goes on with the next group)
+        pub.runNow([&] { open(64, 65536); });
+        QCOMPARE(readAll(2000), int64_t(64) * 65536);
+    }
+
+    // Three viewers that read nothing hold all that a program's viewers may together (256 MB): a fourth that reads what it
+    // gets still gets it whole, and when it stops reading holds only a little.
+    void stoppedReadersStarveNoOther() {
+        if (checked()) return;
+        Peer pub;
+        std::vector<Peer::Connection*> viewers;  // (picoquic's thread's: each once it has asked for the track)
+        uint64_t number = 0;
+        const Peer::AtEnd stopped{pub};
+        pub.on = [&](Peer::Connection& c, uint64_t stream, picoquic_call_back_event_t ev, size_t) {
+            if (ev == picoquic_callback_ready || ev == picoquic_callback_almost_ready) {
+                if (picoquic_get_next_local_stream_id(c.cnx, 1) == 3) Peer::write(c, 3, kSetupMessage, false);
+            } else if (stream == 0 && ev == picoquic_callback_stream_data && std::find(viewers.begin(), viewers.end(), &c) == viewers.end()) {
+                Bytes ok;
+                moq::putVarint(ok, 0);
+                moq::putVarint(ok, 0);
+                viewers.push_back(&c);
+                Peer::write(c, 0, message(0x4, ok), false);
+            } else if (ev == picoquic_callback_stop_sending) {  // (a group passed over)
+                picoquic_reset_stream(c.cnx, stream, 0);
+            }
+        };
+        QVERIFY(pub.start(cert_, key_));
+        auto send = [&](size_t viewer, int objects) {
+            Bytes b{0x18};
+            moq::putVarint(b, 0);
+            moq::putVarint(b, number++);
+            b.push_back(128);
+            for (int i = 0; i < objects; ++i) {
+                moq::putVarint(b, 0);
+                moq::putVarint(b, 65536);
+                b.resize(b.size() + 65536, uint8_t(9));
+            }
+            pub.runNow([&] { Peer::write(*viewers[viewer], picoquic_get_next_local_stream_id(viewers[viewer]->cnx, 1), b, true); });
+        };
+        const moq::SubscriberSettings settings{"moqt://127.0.0.1:" + std::to_string(pub.boundPort) + "/montage/review", fingerprint_, 5000, ""};
+        std::string why;
+        std::deque<moq::Subscriber> stalled(3);
+        for (size_t v = 0; v < stalled.size(); ++v) {
+            moq::Subscriber& s = stalled[v];
+            QVERIFY2(s.start(settings, &why), why.c_str());
+            for (int n = 1; n <= 26 && s.status().groupsSkipped == 0; ++n) {
+                send(v, 64);
+                QTRY_VERIFY2_WITH_TIMEOUT(s.status().groupsSkipped > 0 || s.status().heldBytes >= int64_t(n) * 64 * 65536,
+                                          std::to_string(s.status().heldBytes).c_str(), 20000);
+            }
+            QVERIFY(s.status().groupsSkipped > 0);
+        }
+        QTest::qWait(100);
+        int64_t held = 0;
+        for (const moq::Subscriber& s : stalled) held += s.status().heldBytes;
+        QVERIFY2(held <= int64_t(256) << 20 && held > (int64_t(256) << 20) - 200000, std::to_string(held).c_str());
+
+        moq::Subscriber s;
+        QVERIFY2(s.start(settings, &why), why.c_str());
+        Bytes buf(1 << 20);
+        for (int group = 0; group < 3; ++group) {
+            send(3, 16);
+            int64_t got = 0;
+            QElapsedTimer t;
+            t.start();
+            while (got < 16 * 65536 && t.elapsed() < 5000) got += std::max(0, s.read(buf.data(), int(buf.size()), 100));
+            QCOMPARE(got, int64_t(16) * 65536);
+        }
+        QCOMPARE(s.status().groupsSkipped, 0);
+        send(3, 64);
+        send(3, 64);
+        QTRY_VERIFY_WITH_TIMEOUT(s.status().groupsSkipped > 0, 20000);
+        QTest::qWait(300);
+        QVERIFY2(s.status().heldBytes <= int64_t(4) << 20, std::to_string(s.status().heldBytes).c_str());
+        QVERIFY2(s.status().error.empty(), s.status().error.c_str());
     }
 
 private:

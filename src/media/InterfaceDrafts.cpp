@@ -300,10 +300,140 @@ QSet<int> placeMarkers(const QString& s) {
     return out;
 }
 
-// Whether a text holds no word, only signs, figures and place markers ("°", "%1 → %2", "1/16"). There is nothing in it
-// to translate, and a model asked to makes something up ("°" as a row of them).
+// The values a command takes where a text is nothing but their list, and the setting they are for when it is named as it is
+// typed: "action is status, start, stop or bring_back". (A sentence can have the same shape, "The clip is offline, missing
+// or damaged": such a setting, or a value with an underscore, tells the list.)
+QStringList listedValues(const QString& source) {
+    if (!source.contains(QStringLiteral(" or "))) return {};
+    static const QRegularExpression list(QStringLiteral("^(?:([a-z]\\w*)|[^.,:;]+) (?:is|are) ((?:[a-z]\\w*, )+[a-z]\\w* or [a-z]\\w*)$"));
+    static const QRegularExpression apart(QStringLiteral(", | or "));
+    const auto hit = list.match(source);
+    if (!hit.hasMatch()) return {};
+    QStringList out = hit.captured(2).split(apart);
+    if (!hit.captured(1).isEmpty()) out.prepend(hit.captured(1));
+    else if (!hit.captured(2).contains('_')) return {};
+    return out;
+}
+
+// What a text gives to be typed, sent or looked up exactly as it stands, each as often as it is there: web and network
+// addresses, those of a relay too ("turn:host:3478"), paths and OSC addresses ("/montage/undo"), names with underscores
+// ("MONTAGE_PYTHON", "take_theirs"), commands and their options ("montage-cli mcp --live"), settings ("framerate=25"), file
+// names and extensions ("ladder.csv", ".wav"), a pattern's fields ("{shot}"), what stands in angle brackets ("<folder>"), a
+// link too, a formula's parts ("<code>sin</code>"), a command named in quotes ("connect" first), figures given as an example
+// in quotes ("0,0 0.25,0.2 1,1") and a command's values.
+QStringList literalTokens(const QString& source) {
+    const QStringList values = listedValues(source);
+    if (!values.isEmpty()) return values;
+    // (most texts have none, which their signs tell)
+    bool any = source.contains(QStringLiteral("--")) || source.contains(QStringLiteral("montage-"));
+    for (qsizetype i = 0; i < source.size() && !any; ++i) {
+        const QChar next = i + 1 < source.size() ? source[i + 1] : QChar();
+        any = QStringLiteral("/_={<").contains(source[i]) || (source[i] == '.' && (next.isLower() || next.isDigit())) ||
+              (source[i] == ':' && (next.isLower() || next == ')')) || (QStringLiteral("\"“").contains(source[i]) && next.isDigit()) ||
+              (source[i] == '"' && next.isLower());
+    }
+    if (!any) return {};
+    static const std::vector<QRegularExpression> kinds = [] {
+        std::vector<QRegularExpression> made;
+        for (const char* pattern : {
+                 R"(<code>[^<]*</code>)",
+                 R"(<(?!/|(?:p|b|i|h[1-6]|br|code)\b)(?:a [^<>]*|[^\s<>]*)>)",
+                 R"(\b[a-z][a-z0-9+-]*://(?:[^\s<>"“”„]*[^\s<>"“”„.,;:)…])?)",
+                 // (a relay's, whose kind alone may stand in brackets: "over TLS (turns:)")
+                 R"((?<![\w.])(?:stun|turns?):(?:[^\s<>"“”„,;)]*[^\s<>"“”„.,:;)…]|(?=\))))",
+                 R"((?<![\w:])host:port\b|(?<![\w.])\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?(?!\w))",
+                 R"((?<=["“])\d[\d., ]*[.,][\d., ]*\d(?=["”]))",
+                 // (a word in quotes alone may be one to translate: what is said of it tells a command, or a tool's argument)
+                 R"((?<=\(see "|leave out "|\{")[a-z]\w*(?=")|(?<=")[a-z]\w*(?=" (?:first|follows)\b))",
+                 R"((?<![\w/@.-])(?:[a-z0-9-]+\.)+(?:com|org|net|video|io)\b(?:/[\w/-]*\w)?)",
+                 R"((?<![\w/.<)%°])/[a-z][\w-]+(?:/[\w-]+)*/?)",
+                 R"(\bmontage-cli [a-z][a-z-]*(?:(?: [a-z][a-z-]*)* --[a-z][a-z-]*)?|\bmontage(?:-[a-z]+)+|(?<![\w-])--[a-z][a-z-]+)",
+                 // (a setting's value is a word to translate unless it has figures: "video=Camera name"; "name=value" is
+                 // no setting of its own, and only its sign is kept, in settingSigns)
+                 R"((?<!\w)(?!name=)[a-z][a-z0-9_]*=(?:[^\s<>"“”,;)\x{FFFC}]*\d[^\s<>"“”,;)\x{FFFC}]*)?)",
+                 R"((?<!\w)[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+(?!\w)(?:=%L?\d+)?)",
+                 R"(\{[a-z_]+\})"})
+            made.emplace_back(QString::fromUtf8(pattern));
+        return made;
+    }();
+    QStringList out;
+    QString left = source;  // (what one kind took is not another's too: a link's address has a path)
+    for (const QRegularExpression& kind : kinds) {
+        for (auto it = kind.globalMatch(left); it.hasNext();) out << it.next().captured();
+        left.replace(kind, QString(QChar(0xFFFC)));
+    }
+    // A file's name: its extension alone where the rest is a word that stands for any name ("name.loudness.pdf"), a place
+    // marker or an ordinary word ("Lined Script.pdf").
+    static const QRegularExpression marker(QStringLiteral("%L?\\d+")), generic(QStringLiteral("^(name|[A-Z][a-z]+)$"));
+    static const QRegularExpression file(QStringLiteral("(?<![\\w.])([\\w*-]*)((?:\\.[a-z][a-z0-9]{1,8})+)(?!\\w)"));
+    left.replace(marker, QString(QChar(0xFFFC)));
+    for (auto it = file.globalMatch(left); it.hasNext();) {
+        const auto hit = it.next();
+        out << (generic.match(hit.captured(1)).hasMatch() ? hit.captured(2) : hit.captured());
+    }
+    return out;
+}
+
+// The names of formats, standards and channel layouts that have figures in them ("H.264", "BT.2446", "AC-3", "MP4",
+// "ST 2110", "7.1.4"). A model writes them with a language's own decimal comma, or in its own letters.
+QStringList namesWithFigures(const QString& source) {
+    if (std::none_of(source.begin(), source.end(), [](QChar c) { return c.isDigit(); })) return {};
+    static const QRegularExpression re(QStringLiteral(
+        "(?<![\\w.%-])(?:(?:H|BT|BS|Rec)\\. ?\\d+|(?:ST|RDD|RFC|CIE|SCTE|CMX) \\d[\\d-]*(?<=\\d)|JPEG 2000|[A-Z]+(?:-[A-Z]+)*-\\d+(?:\\.\\d+)*|"
+        "[A-Z]{2,}\\d+|P3|D65|IPv[46])(?!\\w)|(?<![\\w.,/-])(?:[57]\\.1(?:\\.[24])?|9\\.1\\.6|22\\.2)(?![\\w%]|[.,]\\d| ?%| (?:dB|k?Hz|m?s|seconds)\\b)"));
+    QStringList out;
+    for (auto it = re.globalMatch(source); it.hasNext();) out << it.next().captured();
+    out.removeDuplicates();
+    return out;
+}
+
+// Where a text holds one of those as a whole, from a place on; -1 when it does not. A longer word is another
+// ("/montage/undos", "MONTAGE_PYTHON2"), and so is a longer figure ("5.1" in "5.1.2").
+qsizetype wholeAt(const QString& text, const QString& token, qsizetype from = 0, Qt::CaseSensitivity cs = Qt::CaseSensitive) {
+    const auto joins = [](QChar a, QChar b) {
+        const auto word = [](QChar c) { return c.unicode() < 128 && (c.isLetterOrNumber() || c == '_'); };
+        return word(a) && word(b);
+    };
+    const auto figure = [](QChar a, QChar mark, QChar b) { return a.isDigit() && b.isDigit() && (mark == '.' || mark == ','); };
+    for (qsizetype at = text.indexOf(token, from, cs); at >= 0; at = text.indexOf(token, at + 1, cs)) {
+        const qsizetype end = at + token.size();
+        if (at > 0 && joins(text[at - 1], token.front())) continue;
+        if (at > 1 && figure(text[at - 2], text[at - 1], token.front())) continue;
+        if (end < text.size() && joins(token.back(), text[end])) continue;
+        if (end + 1 < text.size() && figure(token.back(), text[end], text[end + 1])) continue;
+        return at;
+    }
+    return -1;
+}
+
+qsizetype wholeCount(const QString& text, const QString& token) {
+    qsizetype n = 0;
+    for (qsizetype at = wholeAt(text, token); at >= 0; at = wholeAt(text, token, at + token.size())) ++n;
+    return n;
+}
+
+// (a space inside a name may be one that does not break, and "Rec.709" has one or none)
+bool holdsNameWithFigures(const QString& translation, const QString& name) {
+    const auto plain = [](QString s) {
+        s.replace(QChar(0x00A0), ' ').replace(QChar(0x202F), ' ').replace(QChar(0x2011), '-');
+        return s.replace(QStringLiteral("Rec. "), QStringLiteral("Rec."));
+    };
+    return wholeAt(plain(translation), plain(name)) >= 0;
+}
+
+// How many settings a text writes with their sign close between name and value ("name=value"): with spaces about it, as a
+// model puts them, it is another command.
+qsizetype settingSigns(const QString& s) {
+    static const QRegularExpression re(QStringLiteral("(?<=[\\w}>])=(?=[\\w%{<])"), QRegularExpression::UseUnicodePropertiesOption);
+    return s.contains('=') ? s.count(re) : 0;
+}
+
+// Whether a text holds no word, only signs, figures, place markers and what is typed as it stands ("°", "%1 → %2", "1/16",
+// "srt://0.0.0.0:9000?mode=listener"). There is nothing in it to translate, and a model asked to makes something up ("°"
+// as a row of them).
 bool wordless(QString s) {
     static const QRegularExpression re(QStringLiteral("%(L?\\d+|n)"));
+    for (const QString& token : literalTokens(s) + namesWithFigures(s)) s.remove(token);
     s.remove(re);
     return std::none_of(s.begin(), s.end(), [](QChar c) { return c.isLetter(); });
 }
@@ -348,8 +478,20 @@ const QStringList& keptNames() {
     static const QStringList names{"Montage", "HDR",  "SDR",    "IMF",  "KDM",   "FLM",  "DCP",  "LUT",    "CDL",     "EDL",    "AAF",
                                    "ALE",     "MXF",  "LUFS",   "LKFS", "OSC",   "MIDI", "LTC",  "FDL",    "HEVC",    "ProRes", "DNxHR",
                                    "VMAF",    "CMAF", "HEIF",   "JPEG", "TIFF",  "ACES", "ONNX", "IAMF",   "SRT",     "NMOS",   "HDR10",
-                                   "HLG",     "SDH",  "MaxCLL", "ADM",  "SMPTE", "EBU",  "ISWC", "MaxFALL", "OpenEXR"};
+                                   "HLG",     "SDH",  "MaxCLL", "ADM",  "SMPTE", "EBU",  "ISWC", "MaxFALL", "OpenEXR",
+                                   "AAC",     "STUN", "TURN"};
     return names;
+}
+
+// The others a text names: a word with a capital inside is one in every language ("MuseTalk", "PulseAudio", "DeckLink").
+// (Arabic writes YouTube in its own letters.)
+QStringList namesWithCapitals(const QString& source) {
+    if (std::adjacent_find(source.begin(), source.end(), [](QChar a, QChar b) { return a.isLower() && b.isUpper(); }) == source.end()) return {};
+    static const QRegularExpression re(QStringLiteral("\\b(?!YouTube\\b)(?=[A-Za-z0-9]*[a-z][A-Z])[A-Z][A-Za-z0-9]+\\b"));
+    QStringList out;
+    for (auto it = re.globalMatch(source); it.hasNext();) out << it.next().captured();
+    out.removeDuplicates();
+    return out;
 }
 
 // How often a text holds a name as a word of its own, its plural or possessive too ("KDMs", "Montage's"); not in a path
@@ -361,10 +503,63 @@ qsizetype namesIn(const QString& source, const QString& name) {
     return n;
 }
 
-bool holdsName(const QString& translation, const QString& name) {
-    // (Montage with its capital: "montage" is the French for editing)
-    if (name == QLatin1String("Montage")) return translation.contains(name);
-    return translation.contains(name, Qt::CaseInsensitive);
+// How often a translation lacks a name the source has: Montage's own in each place it stands (with its capital: "montage"
+// is the French for editing), another once is enough.
+qsizetype namesMissing(const QString& source, const QString& translation, const QString& name) {
+    if (!source.contains(name)) return 0;
+    if (name == QLatin1String("Montage")) return std::max<qsizetype>(0, namesIn(source, name) - translation.count(name));
+    return translation.contains(name, Qt::CaseInsensitive) ? 0 : namesIn(source, name);
+}
+
+// The signs a translation has that the source has not ("Δ %1°C" for “%1”), each once. A language's own punctuation is no
+// such sign, nor is one that says a word of the source ("25 percent": "25 %").
+QStringList strangeSigns(const QString& source, const QString& translation) {
+    auto plain = [](const QString& s) {
+        QString out = s.normalized(QString::NormalizationForm_KC);
+        for (QChar& c : out)
+            switch (c.unicode()) {
+            case 0x066A: c = '%'; break;
+            case 0x203A: c = '>'; break;
+            case 0x2039: c = '<'; break;
+            case 0x2032: c = QChar('\''); break;
+            }
+        return out;
+    };
+    static const QString punctuation = QStringLiteral(",.:;!?'\"()-‐‑–—−/=&،؛؟۔٫٬¿¡“”„«»‘’‚、。·「」『』《》〈〉【】⁄");
+    static const std::vector<std::pair<QChar, QRegularExpression>> said = [] {
+        std::vector<std::pair<QChar, QRegularExpression>> made;
+        for (const auto& [sign, words] : {std::pair{u'%', "per ?cent"}, {u'°', "\\bdeg(rees?)?\\b|\\bnumbers?\\b|\\bno\\."},
+                                          {u'×', "\\bx\\b|\\dx(?![a-z])|\\btimes\\b|\\bby\\b"},
+                                          {u'∞', "\\binf"}, {u'Δ', "\\bdelta\\b"}, {u'~', "\\bto\\b|\\babout\\b|–|\\d-[%\\d]"},
+                                          {u'±', "\\beither way\\b|\\bplus or minus\\b"}})
+            made.emplace_back(QChar(sign), QRegularExpression(QString::fromUtf8(words), QRegularExpression::CaseInsensitiveOption));
+        return made;
+    }();
+    const auto other = [&](QChar c) {
+        return (c.isPunct() || c.isSymbol() || c.script() == QChar::Script_Greek) && !punctuation.contains(c);
+    };
+    QStringList out;
+    if (std::none_of(translation.begin(), translation.end(), other)) return out;
+    // (the German star between a noun and its ending for women: "Prüfer*innen")
+    static const QRegularExpression star(QStringLiteral("(?<=[a-zäöüß])\\*(?=in(nen)?\\b)"));
+    const QString from = plain(source), to = plain(translation).remove(star);
+    for (const QChar c : to) {
+        if (!other(c) || out.contains(QString(c)) || to.count(c) <= from.count(c)) continue;
+        if (c == QChar(0x03BC) && translation.contains(QChar(0x00B5))) continue;  // (µ, a unit's)
+        if (std::any_of(said.begin(), said.end(), [&](const auto& s) { return s.first == c && s.second.match(source).hasMatch(); })) continue;
+        out << QString(c);
+    }
+    return out;
+}
+
+// The place markers a text has in quotes of any kind (“%1”, « %1 »).
+QStringList quotedMarkers(const QString& s) {
+    static const QRegularExpression re(QStringLiteral("[\"“”„«»‹›‘’'「」『』《》〈〉][\\s\\x{200E}\\x{200F}]?(%L?\\d+)[\\s\\x{200E}\\x{200F}]?[\"“”„«»‹›‘’'「」『』《》〈〉]"),
+                                       QRegularExpression::UseUnicodePropertiesOption);
+    QStringList out;
+    for (auto it = re.globalMatch(s); it.hasNext();) out << it.next().captured(1);
+    out.removeDuplicates();
+    return out;
 }
 
 struct WordRule {
@@ -388,13 +583,17 @@ QRegularExpression ruleExpression(const char* pattern) {
 // another place is ruled out only where the source holds the word it was made from.
 const std::vector<WordRule>& neverSaid() {
     static const std::vector<WordRule> rules{
-        // A colourist as a person of colour, a flower or a dye.
-        {"de", "colou?rist", "\\bfarbige[nrs]?\\b|farbstoff|farbton"},
+        // A colourist as a person of colour, a flower or a dye. The words for colour itself are ruled out only where the
+        // source has no other colour to speak of.
+        {"de", "colou?rist", "(?-i:\\bFarbige[nrs]?\\b(?! \\p{Lu}))|farbstoff"},
+        {"de", "^(?!.*(colou?rs?\\b|\\bhue)).*colou?rist", "farbton"},
         {"ar", "colou?rist", "ملو\u0651?ن"},
-        {"ru", "colou?rist", "цвет(н|ы|оч|овод|оиск|ист|отип|овог)|красител"},
-        {"es", "colou?rist", "de color\\b|colorante"},
-        {"it", "colou?rist", "cronist|colorant|di colore"},
-        {"zh_CN", "colou?rist", "色彩学|颜色|画家|有色"},
+        {"ru", "colou?rist", "цвет(ы|оч|овод|оиск|ист|отип)|красител|цветн\\w+ (человек|люд|лиц)"},
+        {"ru", "^(?!.*(colou?rs?\\b|\\bhue)).*colou?rist", "цвет(н|овог)"},
+        {"es", "colou?rist", "\\b(personas?|gente|hombres?|mujer(es)?|el|la|los|las|del|un|una) de color\\b|colorante"},
+        {"it", "colou?rist", "cronist|colorant|\\b(person[ae]|gente|uom(o|ini)|donn[ae]|quell[aeio]|il|la|del) di colore"},
+        {"zh_CN", "colou?rist", "色彩学|画家|有色"},
+        {"zh_CN", "^(?!.*(colou?rs?\\b|\\bhue)).*colou?rist", "颜色|彩色"},
         // The deaf as dead or mute, what is disabled as the disabled, sound muted as death.
         {"de", "deaf", "\\btote[nr]?\\b|taubstumm"},
         {"es", "deaf|mut(e|ing)", "\\bmuert[oa]s?\\b|sordomud"},
@@ -435,6 +634,32 @@ const std::vector<WordRule>& neverSaid() {
         {"ru", "\\bmedia\\b", "\\bСМИ\\b", "медиа"},
         {"ar", "\\bmedia\\b", "وسائل الإعلام", "الوسائط"},
         {"ru", "script|console", "консервн"},
+        // The sound's stems as a plant's or a tree's.
+        {"de", "\\bstems?\\b", "stämm|stamm(?!t|en)|stängel|stiel"},
+        {"es", "\\bstems?\\b", "\\btallos?\\b|vástago"},
+        {"fr", "\\bstems?\\b", "\\btiges?\\b"},
+        {"it", "\\bstems?\\b", "\\bgamb[oi]\\b|\\bstel[oi]\\b|\\bfust[oi]\\b"},
+        {"ru", "\\bstems?\\b", "стебл|стебел|\\bствол"},
+        {"ar", "\\bstems?\\b", "جذع|جذوع|سيقان"},
+        // The render farm as one with cattle; a picture tone mapped as sound; footage interpreted as a speech is.
+        {"de", "\\bfarm", "bauernhof|landwirt"},
+        {"es", "\\bfarm", "agrícola|agrario"},
+        {"fr", "\\bfarm", "agricole|fermier"},
+        {"it", "\\bfarm", "agricol|fattoria"},
+        {"it", "^(?!.*\\b(compan|business)).*\\bfarm", "\\baziend"},
+        {"ru", "\\bfarm", "сельск|фермер|хозяйств"},
+        {"de", "tone[- ]mapp", "\\bton (ge|zu)?(mapp|kart)"},
+        {"de", "\\binterpret", "dolmetsch"},
+        // The table of main words says Sie, so a draft that says du, or orders someone about as du does, does not stand
+        // beside it (words that are nouns too, such as Suche, are left out).
+        // (in capitals, or after a hyphen, it is what a command is given: "--dir DIR")
+        {"de", "", "(?-i:(?<![\\w-])(?:[Dd]u|[Dd]ich|[Dd]ir|[Dd]ein(?:e[mnrs]?)?|[Ee]uch|[Ee]ure[mnrs]?)\\b)"},
+        {"de", "", "(?-i:(?:^|[.:!?…]\\s+|[\\n>(]\\s*)&?(?:Ändere|Baue|Benutze|Bestätige|Bewege|Doppelklicke|Drücke|Entferne|Erneuere|Ersetze|"
+                   "Erstelle|Finde|Füge|Gehe?|Gib|Halte|Höre?|Klicke|Kopiere|Lass|Lege?|Lies|Lösche|Löse|Mach|Markiere|Nimm|Nutze|Öffne|"
+                   "Prüfe|Sag|Schalte|Schließe|Schreibe?|Setze|Sieh|Speichere|"
+                   "Sprich|Starte|Übersetze|Verbinde|Versuche (?:es|noch)|Vertraue|Verwende|Wähle|Warte|Zähle|Zeichne|Zeige|Ziehe|"
+                   "Folge seine[mnr])\\b)"},
+        {"de", "^(?!.*\\bsearch).*\\b(find|look)\\b", "(?-i:(?:^|[.:!?…]\\s+|[\\n>(]\\s*)&?Suche nach\\b)"},
         // Coarse words.
         {"it", "", "cazz|merd|puttan|\\*\\*\\*"},
         {"ru", "", "говн|дерьм|хрен|\\bжоп|\\bсук[аи]\\b"},
@@ -454,7 +679,31 @@ const std::vector<WordRule>& neverSaid() {
     return rules;
 }
 
-// A name a model translated put back, where the draft has it as often as the source has the name.
+// Words of the trade a translation has to use where the source has them: a model takes them for something else in more ways
+// than could be listed (the stems of a mix as a plant's, a car's, a star's or a flight of steps).
+const std::vector<WordRule>& alwaysSaid() {
+    static const std::vector<WordRule> rules{
+        {"ar", "\\bstems?\\b", "ستيم|المسارات الصوتية", "ستيم"},
+        {"de", "\\bstems?\\b", "(?<!sy)stems?\\b", "Stem"},
+        {"es", "\\bstems?\\b", "\\bstems?\\b", "stem"},
+        {"fr", "\\bstems?\\b", "\\bstems?\\b", "stem"},
+        {"it", "\\bstems?\\b", "\\bstems?\\b", "stem"},
+        {"ru", "\\bstems?\\b", "\\bстем", "стем"},
+        {"zh_CN", "\\bstems?\\b", "分轨|音轨", "分轨"},
+        // The colourist, whom a model leaves out for the colour. (In an address it is a computer's name.)
+        {"ar", "(?<![\\w/])colou?rist", "م\\p{M}*ص\\p{M}*ح\\p{M}*ح[\\w\\p{M}]* (ال)?ألوان", "مصحّح الألوان"},
+        {"de", "(?<![\\w/])colou?rist", "[ck]olorist|grading", "Grading"},
+        {"es", "(?<![\\w/])colou?rist", "colorista|etalonad", "colorista"},
+        {"fr", "(?<![\\w/])colou?rist", "coloriste|étalonneu", "coloriste"},
+        {"it", "(?<![\\w/])colou?rist", "colorist|color grader", "colorista"},
+        {"ru", "(?<![\\w/])colou?rist", "колорист|цветокоррект", "колорист"},
+        {"zh_CN", "(?<![\\w/])colou?rist", "调色", "调色师"},
+    };
+    return rules;
+}
+
+// A name a model translated put back, where the draft has it as often as the source has the name. (One with nothing to put
+// back only tells that the name was translated.)
 const std::vector<WordRule>& translatedNames() {
     static const std::vector<WordRule> names{
         {"ar", "HDR", "تقرير التنمية البشرية", "HDR"},
@@ -471,6 +720,7 @@ const std::vector<WordRule>& translatedNames() {
         {"fr", "SDR", "\\bDTS\\b", "SDR"},
         {"fr", "Montage", "\\bdu montage\\b", "de Montage"},
         {"fr", "Montage", "\\b(le )?montage\\b", "Montage"},
+        {"fr", "Montage", "\\bl['’]assemblage\\b"},
         {"it", "IMF", "\\bFMI\\b", "IMF"},
         {"it", "SDR", "\\bDSP\\b", "SDR"},
         {"it", "Montage", "\\bdel montaggio\\b", "di Montage"},
@@ -488,13 +738,45 @@ const std::vector<WordRule>& translatedNames() {
     return names;
 }
 
-// What is wrong with a translation's words, whatever Qt Linguist makes of its signs: a name it does not keep, or a word
-// never to be said.
+// Whether a translation lacks Montage's name: it has none, or fewer than the source and the word a model takes it for. One
+// that says "it" or "the program" the second time is right.
+bool lacksMontage(const QString& source, QString translation, const QString& language) {
+    const QString name = QStringLiteral("Montage");
+    if (namesMissing(source, translation, name) == 0) return false;
+    if (!translation.contains(name)) return true;
+    translation.remove(name);
+    for (const QString& token : literalTokens(source)) translation.remove(token);
+    return std::any_of(translatedNames().begin(), translatedNames().end(), [&](const WordRule& r) {
+        return language == QLatin1String(r.language) && name == QLatin1String(r.source) && ruleExpression(r.word).match(translation).hasMatch();
+    });
+}
+
+// What is wrong with a translation's words, whatever Qt Linguist makes of its signs: a name, or something typed as it
+// stands, that it does not keep, a sign the source has not, a place marker out of its quotes, a word of the trade it does
+// not use, or a word never to be said.
 QStringList wordProblems(const QString& source, const QString& translation, const QString& language) {
     QStringList out;
     for (const QString& name : keptNames())
-        if (source.contains(name) && !holdsName(translation, name) && namesIn(source, name) > 0)
+        if (name == QLatin1String("Montage") ? lacksMontage(source, translation, language) : namesMissing(source, translation, name) > 0)
             out << QStringLiteral("Translation does not keep the name %1.").arg(name);
+    for (const QString& name : namesWithCapitals(source))
+        if (!translation.contains(name) && !keptNames().contains(name)) out << QStringLiteral("Translation does not keep the name %1.").arg(name);
+    const QStringList literal = literalTokens(source);
+    QStringList tokens = literal;
+    tokens.removeDuplicates();
+    for (const QString& token : tokens)
+        if (wholeCount(translation, token) < literal.count(token)) out << QStringLiteral("Translation does not keep \"%1\" as it is.").arg(token);
+    for (const QString& name : namesWithFigures(source))
+        if (!keptNames().contains(name) && !holdsNameWithFigures(translation, name)) out << QStringLiteral("Translation does not keep the name %1.").arg(name);
+    if (settingSigns(translation) < settingSigns(source)) out << QStringLiteral("Translation does not write name=value without spaces, as in the source text.");
+    for (const QString& sign : strangeSigns(source, translation))
+        out << QStringLiteral("Translation has a sign the source text has not: %1").arg(sign);
+    const QStringList quoted = quotedMarkers(translation);
+    for (const QString& marker : quotedMarkers(source))
+        if (!quoted.contains(marker)) out << QStringLiteral("Translation does not have %1 in quotes, as in the source text.").arg(marker);
+    for (const WordRule& r : alwaysSaid())
+        if (language == QLatin1String(r.language) && ruleExpression(r.source).match(source).hasMatch() && !ruleExpression(r.word).match(translation).hasMatch())
+            out << QStringLiteral("Translation does not say \"%1\".").arg(QString::fromUtf8(r.instead));
     for (const WordRule& r : neverSaid()) {
         if (language != QLatin1String(r.language)) continue;
         const QRegularExpressionMatch said = ruleExpression(r.word).match(translation);
@@ -507,12 +789,12 @@ QStringList wordProblems(const QString& source, const QString& translation, cons
 // What of those can be put right in place.
 void repairWords(const QString& source, QString& text, const QString& language) {
     for (const QString& name : keptNames()) {
-        const qsizetype wanted = source.contains(name) && !holdsName(text, name) ? namesIn(source, name) : 0;
+        const qsizetype wanted = namesMissing(source, text, name);
         if (wanted == 0) continue;
         QString put = text;
         qsizetype done = 0;
         for (const WordRule& r : translatedNames()) {
-            if (language != QLatin1String(r.language) || name != QLatin1String(r.source)) continue;
+            if (!r.instead || language != QLatin1String(r.language) || name != QLatin1String(r.source)) continue;
             const QRegularExpression re = ruleExpression(r.word);
             for (auto hit = re.match(put); hit.hasMatch(); hit = re.match(put, hit.capturedStart() + qsizetype(std::strlen(r.instead)))) {
                 if (hit.captured() == QLatin1String(r.instead)) continue;
@@ -522,6 +804,11 @@ void repairWords(const QString& source, QString& text, const QString& language) 
         }
         if (done == wanted) text = put;
     }
+    // (what a model kept but for its capitals: "Montage-cli", "Github.com")
+    for (const QString& token : literalTokens(source) + namesWithCapitals(source))
+        if (wholeAt(text, token) < 0)
+            for (qsizetype at = wholeAt(text, token, 0, Qt::CaseInsensitive); at >= 0; at = wholeAt(text, token, at + token.size(), Qt::CaseInsensitive))
+                text.replace(at, token.size(), token);
     for (const WordRule& r : neverSaid())
         if (r.instead && language == QLatin1String(r.language) && ruleExpression(r.source).match(source).hasMatch())
             text.replace(ruleExpression(r.word), QString::fromUtf8(r.instead));
@@ -758,7 +1045,7 @@ bool draftInterfaceTranslation(const std::string& ts, const std::function<bool(c
     const QString language = QString::fromStdString(languageOf(ts));
     // What goes to the translator: the text without its mnemonic, and with a literal ampersand as one. An ampersand is a
     // menu's mnemonic only before a letter or digit and never in the engine's names ("Black & White"). Rich text goes a
-    // run of words at a time, its tags (and anything in angle brackets: "<name>.wav") kept as they are.
+    // run of words at a time, its tags (and anything in angle brackets: "<name>.wav", or marked as code) kept as they are.
     struct Piece {
         QString text;  // as it is (a tag), or the run's whitespace around the draft
         int ask = -1;  // the draft's index among `texts`, for a run of words
@@ -797,7 +1084,7 @@ bool draftInterfaceTranslation(const std::string& ts, const std::function<bool(c
         job.message = i;
         if (src.contains('<')) {
             job.rich = true;
-            static const QRegularExpression tag(QStringLiteral("<[^<>]*>"));
+            static const QRegularExpression tag(QStringLiteral("<code>[^<]*</code>|<[^<>]*>"));
             qsizetype at = 0;
             auto run = [&](const QString& r) {
                 if (std::none_of(r.begin(), r.end(), [](QChar c) { return c.isLetter(); })) {

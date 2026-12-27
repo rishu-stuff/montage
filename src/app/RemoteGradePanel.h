@@ -120,6 +120,7 @@ private:
     // The project here when it holds edits of the client's own to merge with the colourist's next (null: none).
     std::shared_ptr<const Project> ownEdits() const;
     void takeArrived(Arrived& a);
+    void follow(Project p);
     void dropArriving();
 
     EditorState* state_;
@@ -136,6 +137,7 @@ private:
     std::function<QRectF()> pictureRect_;
     bool projectDirty_ = false;  // (following: edited since the project being merged was looked at)
     std::future<std::shared_ptr<Arrived>> arriving_;
+    bool taking_ = false;  // (a project being put in place, which may wait for a save and run events meanwhile)
     // Hosting: the wipe's picture as sent.
     qint64 compareKey_ = -1;
     std::string compareBytes_;

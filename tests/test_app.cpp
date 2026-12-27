@@ -11662,6 +11662,696 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(copied(), QString(), 30000);
     }
 
+    void aSaveHeldUpCanBeLeftBehind() {
+        // A save that cannot go on (its drive stopped answering). The recovery copy is written though the window is busy;
+        // whatever needs the project's files says that it is being saved and can be given up, leaving everything as it was
+        // (before, it stood still until the drive answered); and Save As to another file is written meanwhile.
+        auto* rm = win_->findChild<RecoveryManager*>();
+        QVERIFY(rm);
+        loadDemo();
+        const std::shared_ptr<ProjectWriter> writer = state()->writer();
+        auto letGo = qScopeGuard([&] { writer->hold(false); });
+        const QString folder = dir_.filePath(QStringLiteral("left-behind"));
+        QVERIFY(QDir().mkpath(folder));
+        const QString path = folder + "/reel.montage", other = folder + "/rescued.montage";
+        auto rename = [this](const char* name) {
+            return state()->edit("Rename", [name](Project&, Sequence& s) {
+                s.name = name;
+                return true;
+            });
+        };
+        auto savedName = [](const QString& file) {
+            Project p;
+            return loadProject(file.toStdString(), p) && p.active() ? QString::fromStdString(p.active()->name) : QStringLiteral("(unreadable)");
+        };
+        QVERIFY(rename("First"));
+        QVERIFY(state()->save(path));
+        rm->saveNow();
+        ProjectHistoryDialog history(state(), rm);
+        const int versions = history.versionCount();
+        QVERIFY(versions >= 2);
+
+        // The window does nothing but wait here: no timer of its runs.
+        writer->hold(true);
+        QVERIFY(rename("Held up"));
+        QVERIFY(state()->startSave(path));
+        const QString sessions = rm->baseDir() + "/sessions";
+        auto copied = [&]() -> QString {
+            rm->copies()->wait();  // (on Windows a file held open here could not be replaced)
+            for (const QFileInfo& d : QDir(sessions).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+                Project p;
+                if (loadProject((d.absoluteFilePath() + "/recovery.montage").toStdString(), p) && p.active()) return QString::fromStdString(p.active()->name);
+            }
+            return {};
+        };
+        QElapsedTimer clock;
+        clock.start();
+        while (copied() != QLatin1String("Held up") && clock.elapsed() < 30000) QThread::msleep(50);
+        QCOMPARE(copied(), QString("Held up"));
+
+        // Each thing that waits, given up.
+        int asked = 0;
+        qint64 quickest = 30000;
+        auto givenUp = [&](const std::function<void()>& act) {
+            const int before = asked;
+            QElapsedTimer took;
+            took.start();
+            whenModal<QMessageBox>(this, [&asked](QMessageBox* box) {
+                asked += box->objectName() == QLatin1String("saveHeldUp") ? 1 : 1000;
+                box->buttons().first()->click();
+            });
+            act();
+            quickest = std::min(quickest, took.elapsed());
+            return asked == before + 1;
+        };
+        QString why;
+        bool did = true;
+        QVERIFY(givenUp([&] { did = history.restore(1, &why); }));
+        QVERIFY2(!did && why.contains("reel.montage is still being saved"), qPrintable(why));
+        QCOMPARE(state()->sequence()->name, std::string("Held up"));
+        QCOMPARE(history.versionCount(), versions);
+        why.clear();
+        QVERIFY(givenUp([&] { did = state()->takeEdit(&why); }));
+        QVERIFY2(!did && why.contains("still being saved"), qPrintable(why));
+        QVERIFY(givenUp([&] { win_->findChild<QAction*>("projectHistory")->trigger(); }));
+        QVERIFY(givenUp([&] { keymap::find(win_.get(), "File/New Project")->trigger(); }));
+        QCOMPARE(state()->filePath(), path);
+        why.clear();
+        QVERIFY(givenUp([&] { did = !rm->saveVersion("named", "While held up", &why).isEmpty(); }));
+        QVERIFY2(!did && why.contains("still being saved"), qPrintable(why));
+        QVERIFY(state()->saving() && state()->isModified());
+        QVERIFY2(quickest < kSaveOverdueMs, qPrintable(QString::number(quickest)));  // (known to be held up: not waited for that long again)
+
+        // Saved elsewhere: written, the project that file's, and nothing left to wait for. Where to is asked beginning on
+        // this computer, not in the folder of the drive that does not answer.
+        QVERIFY(rename("Rescued"));
+        QCOMPARE(QFileInfo(appSettings().value("lastProjectDir").toString()), QFileInfo(folder));
+        QString begun;
+        whenModal<QFileDialog>(this, [&begun, other](QFileDialog* d) {
+            begun = d->directory().absolutePath();
+            if (auto* name = d->findChild<QLineEdit*>(QStringLiteral("fileNameEdit"))) name->setText(other);
+            else d->selectFile(other);
+            static_cast<QDialog*>(d)->accept();
+        });
+        keymap::find(win_.get(), "File/Save As")->trigger();
+        QCOMPARE(QFileInfo(begun), QFileInfo(QDir::homePath()));
+        QTRY_COMPARE_WITH_TIMEOUT(state()->filePath(), other, 30000);
+        QVERIFY(!state()->saving() && !state()->isModified() && state()->holdsLock());
+        QCOMPARE(savedName(other), QString("Rescued"));
+        QCOMPARE(savedName(path), QString("First"));
+        QCOMPARE(projectLockStatus(path.toStdString()).state, LockState::Mine);  // (still to be written)
+        keymap::find(win_.get(), "File/New Project")->trigger();
+        QVERIFY(state()->filePath().isEmpty());
+        QCOMPARE(projectLockStatus(other.toStdString()).state, LockState::Free);
+
+        // The drive answers at last: the file is written as it was asked, and its lock let go of; the project open now is
+        // left alone.
+        writer->hold(false);
+        QTRY_COMPARE_WITH_TIMEOUT(projectLockStatus(path.toStdString()).state, LockState::Free, 30000);
+        QCOMPARE(savedName(path), QString("Held up"));
+        QCOMPARE(savedName(other), QString("Rescued"));
+        QVERIFY(state()->filePath().isEmpty() && !state()->saving());
+        QCOMPARE(asked, 5);
+    }
+
+    void anAgentsCallOnAFileStillBeingSavedCanBeGivenUp() {
+        // The same of a call that names the file a Save As is still writing.
+        loadDemo();
+        const std::shared_ptr<ProjectWriter> writer = state()->writer();
+        auto letGo = qScopeGuard([&] { writer->hold(false); });
+        const QString path = dir_.filePath(QStringLiteral("agent-names-it.montage"));
+        writer->hold(true);
+        QVERIFY(state()->startSave(path));
+        int asked = 0;
+        whenModal<QMessageBox>(this, [&asked](QMessageBox* box) {
+            asked += box->objectName() == QLatin1String("saveHeldUp") ? 1 : 1000;
+            box->buttons().first()->click();
+        });
+        QByteArray answer;
+        const QJsonObject call{{"jsonrpc", "2.0"}, {"id", 7}, {"method", "tools/call"},
+                               {"params", QJsonObject{{"name", "montage_project_info"}, {"arguments", QJsonObject{{"project", path}}}}}};
+        win_->liveLink()->handle(QJsonDocument(call).toJson(QJsonDocument::Compact), [&answer](QByteArray a) { answer = a; });
+        QTRY_VERIFY_WITH_TIMEOUT(!answer.isEmpty(), 30000);
+        QCOMPARE(asked, 1);
+        const QJsonObject reply = QJsonDocument::fromJson(answer).object();
+        QCOMPARE(reply.value("id").toInt(), 7);
+        QVERIFY2(reply.value("result").toObject().value("isError").toBool() && answer.contains("still being saved"), answer.constData());
+        writer->hold(false);
+        QTRY_COMPARE_WITH_TIMEOUT(state()->filePath(), path, 30000);
+        state()->newProject();
+    }
+
+    void aFilesDriveIsNotAskedAgainWhichFileItIs() {
+#if defined(_WIN32)
+        QSKIP("No links to files here without the right to make them");
+#else
+        // Two projects of one name on two drives, one of which stops answering: that they are two is known from when each
+        // was named. Before, each version kept of the one, and each agent's call, asked the other's drive again, and waited
+        // for it. (Here that drive answers wrongly: asked again, it would say that they are the same file.)
+        auto* rm = win_->findChild<RecoveryManager*>();
+        QVERIFY(rm);
+        loadDemo();
+        const std::shared_ptr<ProjectWriter> writer = state()->writer();
+        const QString home = dir_.filePath(QStringLiteral("two-drives"));
+        QVERIFY(QDir().mkpath(home + "/gone") && QDir().mkpath(home + "/here"));
+        const QString gone = home + "/gone/two-drives.montage", here = home + "/here/two-drives.montage";
+        auto putBack = qScopeGuard([&] {
+            writer->hold(false);
+            rm->setSnapshotInterval(5 * 60 * 1000);
+        });
+        auto rename = [this](const char* name) {
+            return state()->edit("Rename", [name](Project&, Sequence& s) {
+                s.name = name;
+                return true;
+            });
+        };
+        auto of = [rm](const QString& file) {
+            const QList<RecoveryManager::Version> all = rm->versions();
+            return int(std::count_if(all.begin(), all.end(), [&](const RecoveryManager::Version& v) { return v.projectPath == file; }));
+        };
+        QVERIFY(state()->save(gone));
+        QVERIFY(rename("Auto-saved"));
+        rm->setSnapshotInterval(0);
+        rm->saveNow();
+        rm->setSnapshotInterval(5 * 60 * 1000);
+        QVERIFY(of(gone) >= 2);  // (the save, and the auto-save in the folder that projects of one name share)
+        QVERIFY(state()->save(here));
+        QVERIFY(QFile::remove(gone) && QFile::link(here, gone));
+        QVERIFY(of(here) >= 1);
+        QCOMPARE(of(gone), 0);
+
+        // Versions from before where their project is was noted: not looked up while a save is held up.
+        QVERIFY(QFile::remove(gone));
+        writer->hold(true);
+        QVERIFY(state()->startSave(gone));
+        QTest::qWait(kSaveOverdueMs + 100);
+        QVERIFY(rename("Rescued"));
+        QVERIFY(state()->save(here));
+        QVERIFY(state()->filePath() == here && !state()->saving() && state()->filesPending());
+        const QString index = rm->snapshotDir("two-drives") + "/versions.json";
+        QFile f(index);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QJsonObject all = QJsonDocument::fromJson(f.readAll()).object();
+        f.close();
+        QJsonArray entries;
+        for (const QJsonValue& v : all.value("versions").toArray()) {
+            QJsonObject o = v.toObject();
+            QVERIFY(o.contains("real"));
+            o.remove("real");
+            entries.append(o);
+        }
+        QVERIFY(!entries.isEmpty());
+        all["versions"] = entries;
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate) && f.write(QJsonDocument(all).toJson()) > 0);
+        f.close();
+        QVERIFY(QFile::link(here, gone));
+        QCOMPARE(of(gone), 0);
+        QVERIFY(QFile::remove(gone));
+        writer->hold(false);
+        QTRY_VERIFY_WITH_TIMEOUT(!state()->filesPending(), 30000);
+
+        // An agent names the open project, opened through a link, by the file itself: known to be the open one though the
+        // link leads elsewhere by now.
+        const QString link = home + "/link";
+        QVERIFY(QFile::link(home + "/here", link));
+        QVERIFY(state()->open(link + "/two-drives.montage"));
+        QVERIFY(rename("Not saved yet"));
+        QVERIFY(QFile::remove(link) && QFile::link(home + "/gone", link));
+        QVERIFY(QFileInfo::exists(gone));
+        QByteArray answer;
+        const QJsonObject call{{"jsonrpc", "2.0"}, {"id", 7}, {"method", "tools/call"},
+                               {"params", QJsonObject{{"name", "montage_project_info"}, {"arguments", QJsonObject{{"project", here}}}}}};
+        win_->liveLink()->handle(QJsonDocument(call).toJson(QJsonDocument::Compact), [&answer](QByteArray a) { answer = a; });
+        QTRY_VERIFY_WITH_TIMEOUT(!answer.isEmpty(), 30000);
+        QVERIFY(QFile::remove(link) && QFile::link(home + "/here", link));  // (its lock is let go of there)
+        QVERIFY2(answer.contains("Not saved yet"), answer.constData());
+        state()->newProject();
+#endif
+    }
+
+    void aLongSaveKeepsItsLock() {
+        // While a save goes on for longer than a lock lasts, its lock is still renewed (before, only as the file's place was
+        // taken, so another editor could take over a project that was being saved); and not made again once it is let go of.
+        loadDemo();
+        const std::shared_ptr<ProjectWriter> writer = state()->writer();
+        const QString path = dir_.filePath(QStringLiteral("long-save.montage")), lock = QString::fromStdString(lockPathFor(path.toStdString()));
+        auto putBack = qScopeGuard([&] {
+            writer->hold(false);
+            state()->setLockRenewal(30);
+        });
+        QVERIFY(state()->save(path));
+        auto read = [&lock] {
+            QFile f(lock);
+            return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+        };
+        QJsonObject was = read();
+        QVERIFY(!was.isEmpty());
+        writer->hold(true);
+        QVERIFY(state()->startSave(path));
+        const QDateTime old = QDateTime::currentDateTimeUtc().addSecs(-120);
+        was["heartbeat"] = old.toString(Qt::ISODateWithMs);
+        {
+            QFile f(lock);
+            QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            f.write(QJsonDocument(was).toJson());
+        }
+        state()->setLockRenewal(0);
+        state()->checkSharedState();
+        QTRY_VERIFY_WITH_TIMEOUT(QDateTime::fromString(read().value("heartbeat").toString(), Qt::ISODateWithMs) > old.addSecs(60), 30000);
+        QVERIFY(state()->saving());
+        writer->hold(false);
+        state()->finishSaving();
+        state()->newProject();
+        QTest::qWait(200);
+        QVERIFY(!QFileInfo::exists(lock));
+    }
+
+    void aNewerMontagesPluginSessionIsLeftToIt() {
+        // A newer Montage crashed with plug-ins in use and nothing unsaved: that is for it to ask about at its next start.
+        // Before, this one asked whether to start without plug-ins, and deleted the session.
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString session = dir.path() + "/sessions/theirs";
+        QVERIFY(QDir().mkpath(session));
+        auto leave = [&session](int level) {
+            QFile f(session + "/session.json");
+            return f.open(QIODevice::WriteOnly) &&
+                   f.write(QJsonDocument(QJsonObject{{"project", ""}, {"name", "Theirs"}, {"modified", false}, {"pluginsUsed", true}, {"level", level}}).toJson()) > 0;
+        };
+        RecoveryManager rm(state(), dir.path());
+        QVERIFY(leave(kProjectLevel));
+        auto found = rm.crashedSessions();
+        QVERIFY(found.size() == 1 && found[0].pluginsUsed && !found[0].newer);
+        QVERIFY(leave(kProjectLevel + 1));
+        found = rm.crashedSessions();
+        QVERIFY(found.size() == 1 && found[0].newer);
+        bool asked = false;
+        QTimer::singleShot(0, this, [&asked] {
+            if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+                asked = true;
+                box->reject();
+            }
+        });
+        win_->offerRecovery(found);
+        QTest::qWait(10);
+        QVERIFY(!asked);
+        QVERIFY(QFileInfo::exists(session + "/session.json"));
+    }
+
+    void aRecoveryCopyNotWrittenIsNotSaidToBe() {
+#if defined(_WIN32)
+        QSKIP("No limit here on how large a file may grow");
+#else
+        // The disk of the recovery copies full: the copy from before is still offered as what it is, of the time it was
+        // written. Before, it was given the time of the one that could not be written.
+        loadDemo();
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        RecoveryManager rm(state(), dir.path());
+        rm.beginSession();
+        QVERIFY(state()->edit("Rename", [](Project&, Sequence& s) {
+            s.name = "Copied";
+            return true;
+        }));
+        rm.saveNow();
+        const QStringList kept = QDir(dir.path() + "/sessions").entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+        QCOMPARE(kept.size(), 1);
+        const QString session = dir.path() + "/sessions/" + kept.first(), info = session + "/session.json";
+        auto read = [&info] {
+            QFile f(info);
+            return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+        };
+        const QString then = QStringLiteral("2020-02-02T10:00:00Z");
+        QJsonObject was = read();
+        QVERIFY(was.value("modified").toBool());
+        was["saved"] = then;
+        {
+            QFile f(info);
+            QVERIFY(f.open(QIODevice::WriteOnly) && f.write(QJsonDocument(was).toJson()) > 0);
+        }
+        QVERIFY(state()->edit("Notes", [](Project&, Sequence& s) {
+            s.name = "Too large";
+            for (int k = 0; k < 20000; ++k) s.markers.push_back(Marker{FrameTime(k), 0, "Note " + std::to_string(k), {}, 0});
+            return true;
+        }));
+        rlimit limit{};
+        QCOMPARE(getrlimit(RLIMIT_FSIZE, &limit), 0);
+        const auto handler = signal(SIGXFSZ, SIG_IGN);
+        rlimit small = limit;
+        small.rlim_cur = 512 * 1024;
+        QCOMPARE(setrlimit(RLIMIT_FSIZE, &small), 0);
+        rm.saveNow();
+        setrlimit(RLIMIT_FSIZE, &limit);
+        signal(SIGXFSZ, handler);
+        QCOMPARE(read().value("saved").toString(), then);
+        Project p;
+        QVERIFY(loadProject((session + "/recovery.montage").toStdString(), p));
+        QCOMPARE(p.active()->name, std::string("Copied"));
+        // Room again: written, and of now.
+        rm.saveNow();
+        QVERIFY(read().value("saved").toString() != then);
+        QVERIFY(loadProject((session + "/recovery.montage").toStdString(), p));
+        QCOMPARE(p.active()->name, std::string("Too large"));
+        rm.endSession();
+        state()->newProject();
+#endif
+    }
+
+    void aSaveHeldUpLeavesAColleaguesWorkAlone() {
+        // A save held up for longer than a lock lasts: a colleague took the project over meanwhile, saved it and closed it,
+        // so no lock is there when the drive answers here. Before, the lock was written anew and the old project over theirs.
+        loadDemo();
+        const std::shared_ptr<ProjectWriter> writer = state()->writer();
+        const QString path = dir_.filePath(QStringLiteral("colleague.montage")), lock = QString::fromStdString(lockPathFor(path.toStdString()));
+        const auto putBack = qScopeGuard([&] {
+            setLockSilence(kLockStaleSeconds);
+            writer->hold(false);
+        });
+        auto rename = [this](const char* name) {
+            return state()->edit("Rename", [name](Project&, Sequence& s) {
+                s.name = name;
+                return true;
+            });
+        };
+        auto savedName = [&path] {
+            Project p;
+            return loadProject(path.toStdString(), p) && p.active() ? QString::fromStdString(p.active()->name) : QStringLiteral("(unreadable)");
+        };
+        auto theirs = [&] {
+            Project p;
+            QVERIFY(loadProject(path.toStdString(), p) && p.active());
+            p.active()->name = "Theirs";
+            QVERIFY(saveProject(p, path.toStdString()));
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::ReadWrite) && f.setFileTime(QDateTime::currentDateTime().addSecs(5), QFileDevice::FileModificationTime));
+            f.close();
+            QVERIFY(QFile::remove(lock));
+        };
+        QStringList told;
+        const auto tell = [&told](bool saved, const QString& why) { told << (saved ? QStringLiteral("saved") : why); };
+        QVERIFY(rename("First"));
+        QVERIFY(state()->save(path));
+
+        // The lock gone while a quick save is written, as when the drive was away for a moment: saved, as ever.
+        writer->hold(true);
+        QVERIFY(rename("Quick"));
+        QVERIFY(state()->startSave(path, tell));
+        QVERIFY(QFile::remove(lock));
+        writer->hold(false);
+        state()->finishSaving();
+        QCOMPARE(told, QStringList{"saved"});
+        QCOMPARE(savedName(), QString("Quick"));
+        QCOMPARE(projectLockStatus(path.toStdString()).state, LockState::Mine);
+
+        // Gone after a long time, and the file as it was: a colleague only looked, and the save goes on.
+        writer->hold(true);
+        QVERIFY(rename("Late"));
+        QVERIFY(state()->startSave(path, tell));
+        QVERIFY(QFile::remove(lock));
+        setLockSilence(0);
+        writer->hold(false);
+        state()->finishSaving();
+        QCOMPARE(told.size(), qsizetype(2));
+        QCOMPARE(told.last(), QString("saved"));
+        QCOMPARE(savedName(), QString("Late"));
+        QVERIFY(state()->holdsLock() && !state()->isModified());
+
+        // Saved by the colleague: theirs stays, and this is said.
+        writer->hold(true);
+        QVERIFY(rename("Too late"));
+        QVERIFY(state()->startSave(path, tell));
+        theirs();
+        if (QTest::currentTestFailed()) return;
+        writer->hold(false);
+        state()->finishSaving();
+        QCOMPARE(savedName(), QString("Theirs"));
+        QCOMPARE(told.size(), qsizetype(3));
+        QVERIFY2(told.last().contains("took over this project"), qPrintable(told.last()));
+        QVERIFY(state()->isModified() && state()->readOnly() && !state()->holdsLock());
+        QVERIFY(!QFileInfo::exists(lock));
+
+        // The same with nothing being saved, as the lock is renewed: the project is read-only, its changes kept.
+        setLockSilence(kLockStaleSeconds);
+        QVERIFY(state()->takeEdit(nullptr, true));
+        QVERIFY(rename("Mine since"));
+        setLockSilence(0);
+        theirs();
+        if (QTest::currentTestFailed()) return;
+        state()->checkSharedState(true);
+        QVERIFY(state()->isModified() && state()->readOnly() && !state()->holdsLock());
+        QCOMPARE(state()->sequence()->name, std::string("Mine since"));
+        QCOMPARE(savedName(), QString("Theirs"));
+        state()->newProject();
+    }
+
+    void aSaveOvertakenByALaterOneIsNotForgotten() {
+        // A save held up, and the project saved to another file meanwhile: when the first cannot be written after all, this is
+        // said (before, nothing was), and Montage closed waits for it, or lets the wait be given up (before, it closed at once,
+        // and the first file was never written).
+        loadDemo();
+        const std::shared_ptr<ProjectWriter> writer = state()->writer();
+        auto letGo = qScopeGuard([&] { writer->hold(false); });
+        const QString folder = dir_.filePath(QStringLiteral("overtaken"));
+        QVERIFY(QDir().mkpath(folder));
+        const QString a = folder + "/first.montage", b = folder + "/second.montage";
+        auto rename = [](EditorState* in, const char* name) {
+            return in->edit("Rename", [name](Project&, Sequence& s) {
+                s.name = name;
+                return true;
+            });
+        };
+        auto savedName = [](const QString& file) {
+            Project p;
+            return loadProject(file.toStdString(), p) && p.active() ? QString::fromStdString(p.active()->name) : QStringLiteral("(unreadable)");
+        };
+        QVERIFY(state()->save(a));
+        writer->hold(true);
+        QVERIFY(rename(state(), "Held up"));
+        QStringList told;
+        QVERIFY(state()->startSave(a, [&told](bool saved, const QString& why) { told << (saved ? QStringLiteral("saved") : why); }));
+        QTest::qWait(ProjectWriter::overdueMs() + 100);
+        QVERIFY(rename(state(), "On"));
+        QVERIFY(state()->save(b));
+        QVERIFY(state()->filePath() == b && !state()->saving() && state()->filesPending());
+        QVERIFY(told.isEmpty());
+        QVERIFY(QFile::remove(a) && QDir().mkpath(a + "/in the way"));
+        writer->hold(false);
+        QTRY_COMPARE_WITH_TIMEOUT(told.size(), qsizetype(1), 30000);
+        QVERIFY2(told.first().contains("first.montage"), qPrintable(told.first()));
+        QCOMPARE(projectLockStatus(a.toStdString()).state, LockState::Free);
+        QVERIFY(state()->filePath() == b && !state()->isModified() && state()->holdsLock());
+        QVERIFY(QDir(a).removeRecursively());
+
+        // One that was waited for, the wait given up: said in the status bar when it cannot be written.
+        const std::shared_ptr<ProjectWriter> next = state()->writer();
+        auto letNextGo = qScopeGuard([&] { next->hold(false); });
+        QSignalSpy messages(state(), &EditorState::statusMessage);
+        next->hold(true);
+        whenModal<QMessageBox>(this, [](QMessageBox* box) { box->buttons().first()->click(); });
+        QString why;
+        QVERIFY(!state()->save(a, &why));
+        QVERIFY2(why.contains("first.montage is still being saved"), qPrintable(why));
+        QVERIFY(QDir().mkpath(a + "/in the way"));
+        next->hold(false);
+        auto said = [&messages] {
+            return std::any_of(messages.begin(), messages.end(), [](const QList<QVariant>& m) { return m.at(0).toString().contains("first.montage: "); });
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(said(), 30000);
+        QVERIFY(QDir(a).removeRecursively());
+        state()->newProject();
+
+        // Closing.
+        const QVariant stateWas = appSettings().value("window/state"), geometryWas = appSettings().value("window/geometry");
+        const auto putBack = qScopeGuard([&] {
+            appSettings().setValue("window/state", stateWas);
+            appSettings().setValue("window/geometry", geometryWas);
+            win_->activateWindow();
+        });
+        for (const bool answers : {true, false}) {
+            auto w = std::make_unique<MainWindow>();
+            const std::shared_ptr<ProjectWriter> its = w->state()->writer();
+            const auto letItsGo = qScopeGuard([&] { its->hold(false); });
+            QVERIFY(rename(w->state(), "Before"));
+            QVERIFY(w->state()->save(a));
+            its->hold(true);
+            QVERIFY(rename(w->state(), "Held up"));
+            QVERIFY(w->state()->startSave(a));
+            QTest::qWait(ProjectWriter::overdueMs() + 100);
+            QVERIFY(rename(w->state(), "On"));
+            QVERIFY(w->state()->save(b));
+            int asked = 0;
+            QString text;
+            whenModal<QMessageBox>(this, [&, answers](QMessageBox* box) {
+                asked += box->objectName() == QLatin1String("saveHeldUp") ? 1 : 1000;
+                text = box->text();
+                if (answers) its->hold(false);  // (it closes by itself)
+                else box->buttons().first()->click();
+            });
+            QVERIFY(w->close());
+            QCOMPARE(asked, 1);
+            QVERIFY2(text.contains("first.montage is still being saved"), qPrintable(text));
+            QCOMPARE(savedName(a), QString(answers ? "Held up" : "Before"));
+            QCOMPARE(savedName(b), QString("On"));
+            w.reset();
+            its->hold(false);
+            its->wait();
+            QFile::remove(QString::fromStdString(lockPathFor(a.toStdString())));  // (left by the one given up, as its process would end)
+        }
+    }
+
+    void aVersionHeldUpIsHeldUpToo() {
+        // The drive stops answering not as a project is saved but as the version beside it is written: a file dialog does not
+        // begin there, and another project does not wait behind it.
+        auto* rm = win_->findChild<RecoveryManager*>();
+        QVERIFY(rm);
+        loadDemo();
+        const std::shared_ptr<ProjectWriter> writer = state()->writer();
+        const QString folder = dir_.filePath(QStringLiteral("version-held"));
+        QVERIFY(QDir().mkpath(folder));
+        const QVariant dirWas = appSettings().value("lastProjectDir");
+        const auto putBack = qScopeGuard([&] {
+            writer->hold(false);
+            appSettings().setValue("lastProjectDir", dirWas);
+        });
+        const QString path = folder + "/reel.montage", other = dir_.filePath(QStringLiteral("reel.montage"));
+        auto begins = [this](const char* command) {
+            QString begun;
+            whenModal<QFileDialog>(this, [&begun](QFileDialog* d) {
+                begun = d->directory().absolutePath();
+                d->reject();
+            });
+            QAction* a = keymap::find(win_.get(), QString::fromLatin1(command));
+            if (a) a->trigger();
+            return QFileInfo(begun);
+        };
+        QVERIFY(state()->save(path));
+        QCOMPARE(QFileInfo(appSettings().value("lastProjectDir").toString()), QFileInfo(folder));
+        QCOMPARE(begins("File/Save As"), QFileInfo(folder));
+        writer->hold(true);
+        QVERIFY(state()->edit("Rename", [](Project&, Sequence& s) {
+            s.name = "Held up";
+            return true;
+        }));
+        rm->saveVersionSoon("named", "Held up");
+        QVERIFY(!state()->saving());
+        QTest::qWait(ProjectWriter::overdueMs() + 100);
+        QVERIFY(state()->filesPending());
+        QCOMPARE(begins("File/Save As"), QFileInfo(QDir::homePath()));
+
+        // Another project: written by another writer, and its history is not said to be waiting.
+        state()->newProject();
+        QVERIFY(state()->writer() != writer);
+        QVERIFY(state()->filesPending() && state()->heldUpIn(folder) && !state()->heldUpIn(dir_.path()));
+        QCOMPARE(begins("File/Open Project"), QFileInfo(QDir::homePath()));
+        QVERIFY(state()->save(other));
+        QCOMPARE(state()->filePath(), other);
+        QVERIFY(!rm->versions().isEmpty());
+        writer->hold(false);
+        QTRY_VERIFY_WITH_TIMEOUT(!state()->filesPending(), 30000);
+        QVERIFY(!state()->heldUpIn(folder));
+        state()->newProject();
+    }
+
+    void twoProjectsOfOneNameKeepTheirOwnVersions() {
+        // Versions of two projects of one name, kept at the same time by two threads in the folder they share: none replaces
+        // or removes another's. Before, one could be taken for the other project's until the index named it.
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QVERIFY(QDir(dir.path()).mkpath("a") && QDir(dir.path()).mkpath("b"));
+        EditorState a, b;
+        RecoveryManager ofA(&a, dir.path() + "/recovery"), ofB(&b, dir.path() + "/recovery");
+        const std::pair<EditorState*, RecoveryManager*> both[] = {{&a, &ofA}, {&b, &ofB}};
+        QVERIFY(a.save(dir.path() + "/a/reel.montage") && b.save(dir.path() + "/b/reel.montage"));
+        constexpr int kKept = 4, kEach = 60;
+        for (const auto& [state, rm] : both) {
+            rm->setMaxSnapshots(kKept);
+            state->writer()->hold(true);
+            for (int n = 0; n < kEach; ++n) {
+                QVERIFY(state->edit("Rename", [&, state = state](Project&, Sequence& s) {
+                    s.name = (state == &a ? "A " : "B ") + std::to_string(n);
+                    return true;
+                }));
+                rm->saveVersionSoon("auto");
+                QThread::msleep(2);  // (each of a time of its own, by which the newest are kept)
+            }
+        }
+        for (const auto& [state, rm] : both) state->writer()->hold(false);
+        for (const auto& [state, rm] : both) {
+            state->finishSaving();
+            const QList<RecoveryManager::Version> kept = rm->versions();
+            QCOMPARE(kept.size(), qsizetype(kKept));
+            QStringList names;
+            for (const RecoveryManager::Version& v : kept) {
+                QCOMPARE(v.projectPath, state->filePath());
+                Project p;
+                QVERIFY(loadProject(v.file.toStdString(), p) && p.active());
+                names << QString::fromStdString(p.active()->name);
+            }
+            names.sort();
+            QStringList last;
+            for (int n = kEach - kKept; n < kEach; ++n) last << QStringLiteral("%1 %2").arg(state == &a ? "A" : "B").arg(n);
+            QCOMPARE(names, last);
+        }
+    }
+
+    void aLockThatIsNotAnsweredForHoldsNothingUp() {
+#if defined(_WIN32)
+        QSKIP("No file here whose reading waits");
+#else
+        // The project's drive stops answering while nothing is being saved: its lock is renewed on another thread, so editing
+        // goes on, and the project can be saved elsewhere. Before, the window stood still within half a minute. (The lock file
+        // here is a pipe, which nothing opens until its other end is.)
+        loadDemo();
+        const QString folder = dir_.filePath(QStringLiteral("no-answer"));
+        QVERIFY(QDir().mkpath(folder));
+        const QString path = folder + "/reel.montage", other = dir_.filePath(QStringLiteral("no-answer-rescued.montage"));
+        const QByteArray lock = QFile::encodeName(QString::fromStdString(lockPathFor(path.toStdString())));
+        QVERIFY(state()->save(path));
+        // The drive answering: the pipe opened as often as it is read.
+        const auto answer = [&lock] {
+            const int fd = ::open(lock.constData(), O_WRONLY | O_NONBLOCK);
+            if (fd >= 0) ::close(fd);
+            return fd >= 0;
+        };
+        std::atomic<bool> done{false}, stoodStill{false};
+        QVERIFY(QFile::remove(QFile::decodeName(lock)));
+        QCOMPARE(::mkfifo(lock.constData(), 0600), 0);
+        std::thread rescue([&] {  // (should the window stand still after all: the test fails, and does not hang)
+            for (int i = 0; i < 3000 && !done; ++i) QThread::msleep(10);
+            stoodStill = !done;
+            while (!done) {
+                answer();
+                QThread::msleep(5);
+            }
+        });
+        const auto tidy = qScopeGuard([&] {
+            done = true;
+            rescue.join();
+            state()->setLockRenewal(30);
+            for (int quiet = 0; quiet < 200; ++quiet) {
+                if (answer()) quiet = 0;
+                QThread::msleep(5);
+            }
+            QFile::remove(QFile::decodeName(lock));
+        });
+        state()->setLockRenewal(0);
+        state()->checkSharedState();
+        QTest::qWait(ProjectWriter::overdueMs() + 100);
+        QVERIFY(!stoodStill);
+        QVERIFY(state()->heldUpIn(folder));
+        QVERIFY(state()->holdsLock() && !state()->readOnly());
+        QVERIFY(state()->edit("Rename", [](Project&, Sequence& s) {
+            s.name = "Rescued";
+            return true;
+        }));
+        QVERIFY(state()->save(other));
+        QVERIFY(!stoodStill);
+        QCOMPARE(state()->filePath(), other);
+        state()->newProject();
+        QVERIFY(!stoodStill);
+#endif
+    }
+
     void saveAsThereAndBack() {
         // Phase 27 review. Save As to another file and back to the first before the other is written: in the end the
         // project is the first file's and holds its lock. Before, the lock was let go as the other was written, and
@@ -11679,7 +12369,11 @@ private slots:
                 return true;
             });
         };
-        auto letGo = qScopeGuard([&] { writer->hold(false); });
+        ProjectWriter::setOverdueMs(120000);  // (both by one writer, however slow this machine is just now)
+        auto letGo = qScopeGuard([&] {
+            ProjectWriter::setOverdueMs(kSaveOverdueMs);
+            writer->hold(false);
+        });
         QVERIFY(state()->save(a));
         QCOMPARE(lockOf(a), LockState::Mine);
         QVERIFY(rename("There"));
@@ -16643,13 +17337,13 @@ private slots:
         QVERIFY(!state()->open(path, &err, EditorState::Access::Edit) && err.contains("sam"));
         // Their save is shown here.
         theirSave(path, "Cut 2", 2);
-        state()->checkSharedState();
+        state()->checkSharedState(true);
         QCOMPARE(state()->sequence()->name, std::string("Cut 2"));
         // They close it after one more save: it can be edited here, from what they saved last.
         theirSave(path, "Cut 3", 4);
         QFile::remove(QString::fromStdString(lockPathFor(path.toStdString())));
         QVERIFY(state()->canTakeEdit());
-        state()->checkSharedState();
+        state()->checkSharedState(true);
         QVERIFY(win_->findChild<QAction*>("takeEdit")->isEnabled());
         QVERIFY2(state()->takeEdit(&err), qPrintable(err));
         QCOMPARE(state()->sequence()->name, std::string("Cut 3"));
@@ -16677,7 +17371,7 @@ private slots:
         state()->checkSharedState(true);
         QVERIFY(state()->readOnly() && !state()->holdsLock() && state()->isModified());
         theirSave(path, "Their Cut", 8);
-        state()->checkSharedState();
+        state()->checkSharedState(true);
         QCOMPARE(state()->sequence()->name, std::string("Unsaved"));
         QFile::remove(QString::fromStdString(lockPathFor(path.toStdString())));
         QVERIFY(!state()->takeEdit(&err) && err.contains("not saved"));
@@ -38946,6 +39640,16 @@ print("added " + ui["name"])
             QTRY_VERIFY(!w->preparingGpu());
             QCOMPARE(action(*w)->isChecked(), device);
             QVERIFY(prefs::set(key, true));
+            // They cannot be built: said, and the device is not started all the same, which would build each of them
+            // again on this thread.
+            action(*w)->setChecked(false);
+            gpu::setPrepareForTesting([](const std::atomic<bool>&) { return false; });
+            action(*w)->trigger();
+            QVERIFY(w->preparingGpu());
+            QTRY_VERIFY(!w->preparingGpu());
+            QVERIFY(!action(*w)->isChecked() && !player(*w)->gpuRendering());
+            QVERIFY2(action(*w)->toolTip().contains("cannot build"), qPrintable(action(*w)->toolTip()));
+            QVERIFY(!appSettings().contains(mark));
         }
         {
             auto w = open();
@@ -41805,6 +42509,63 @@ print("added " + ui["name"])
         state()->newProject();
     }
 
+    void aColouristsNextProjectWaitsForTheOneBeingTaken() {
+        // The colourist's project taken as it is while a save is held up, which is asked about: one that comes meanwhile is
+        // taken after it. Before, it was taken from within, and the one before it then put back in its place.
+        loadDemo();
+        std::string why;
+        if (!remote::gradingAvailable(&why)) QSKIP(why.c_str());
+        auto* controller = win_->findChild<RemoteGradeController*>("remoteGradeController");
+        QVERIFY(controller);
+        int port = 0;
+        for (int tries = 0; tries < 50 && !port; ++tries) {
+            const quint16 p = quint16(20000 + QRandomGenerator::global()->bounded(10000));
+            QUdpSocket a, b;
+            if (a.bind(QHostAddress::LocalHost, p) && b.bind(QHostAddress::LocalHost, p + 1)) port = p;
+        }
+        QVERIFY(port > 0);
+        const QString address = QStringLiteral("srt://127.0.0.1:%1").arg(port), path = dir_.filePath("followed-while-held.montage");
+        Project theirs = state()->project();
+        theirs.name = "Colourist's";
+        remote::GradeSettings hs;
+        hs.address = address.toStdString();
+        hs.passphrase = output::generatePassphrase();
+        remote::GradeHost host;
+        QVERIFY(host.start(hs));
+        host.publish(theirs);
+        const std::shared_ptr<ProjectWriter> writer = state()->writer();
+        const auto tidy = qScopeGuard([&] {
+            writer->hold(false);
+            controller->stop(false);
+        });
+        QJsonObject st;
+        bool isError = false;
+        controller->runTool({{"action", "join"}, {"address", address}, {"passphrase", QString::fromStdString(hs.passphrase)}, {"name", "Client"}}, st, isError);
+        QVERIFY2(!isError, qPrintable(QJsonDocument(st).toJson()));
+        QTRY_VERIFY_WITH_TIMEOUT(state()->project().name == "Colourist's", 15000);
+        writer->hold(true);
+        QVERIFY(state()->startSave(path));
+        int asked = 0;
+        bool within = false;
+        whenModal<QMessageBox>(this, [&](QMessageBox* box) {
+            asked += box->objectName() == QLatin1String("saveHeldUp") ? 1 : 1000;
+            const QPointer<QMessageBox> held(box);
+            theirs.name = "Colourist's, later";
+            host.publish(theirs);
+            within = QTest::qWaitFor([&] { return state()->project().name == "Colourist's, later"; }, 3000);
+            if (held) held->buttons().first()->click();
+        });
+        controller->takeColouristsProject();
+        QCOMPARE(asked, 1);
+        QVERIFY(!within);
+        QTRY_VERIFY_WITH_TIMEOUT(state()->project().name == "Colourist's, later", 15000);
+        writer->hold(false);
+        QTRY_VERIFY_WITH_TIMEOUT(!state()->filesPending(), 30000);
+        QVERIFY(state()->project().name == "Colourist's, later" && state()->filePath().isEmpty());
+        controller->stop();
+        state()->newProject();
+    }
+
     void remoteGradingKeepsClientEdits() {
         loadDemo();
         std::string why;
@@ -41926,6 +42687,55 @@ print("added " + ui["name"])
             QTRY_VERIFY_WITH_TIMEOUT(state()->project().name == "Colourist's, meanwhile", 10000);
             QVERIFY2(markerNames().contains("Client mark meanwhile") && markerNames().contains("Colourist mark"), qPrintable(markerNames().join(", ")));
             QVERIFY(mine("Client's blue") && mine("Red")->effects.back().params.at("exposure").value == 0.1);
+        }
+        // The colourist turning to another sequence meanwhile is no edit: what was merged beside the window is what is
+        // taken, and the window does not merge it all again.
+        {
+            const Id firstSequence = theirs.activeSequence;
+            theirs.sequences.push_back(makeSequence(theirs, "Second", 320, 180, Rational{25, 1}));
+            const Id second = theirs.sequences.back().id;
+            ts = theirs.findSequence(firstSequence);
+            theirs.name = "Colourist's, two sequences";
+            host.publish(theirs);
+            QTRY_VERIFY_WITH_TIMEOUT(state()->project().name == "Colourist's, two sequences" && state()->project().findSequence(second), 10000);
+            std::atomic<int> beside{0}, onWindow{0};
+            QSemaphore goOn;
+            RemoteGradeController::mergingForTest = [&] {
+                if (QThread::currentThread() == QCoreApplication::instance()->thread()) {
+                    ++onWindow;
+                    return;
+                }
+                ++beside;
+                goOn.tryAcquire(1, 20000);
+            };
+            const auto tidy = qScopeGuard([&] {
+                goOn.release(1000);
+                if (QTest::currentTestFailed()) controller->stop();  // (waits for the one being merged)
+                RemoteGradeController::mergingForTest = {};
+            });
+            theirs.name = "Colourist's, turned to the second";
+            host.publish(theirs);
+            QTRY_VERIFY_WITH_TIMEOUT(beside > 0, 10000);
+            view.sequence = second;
+            host.setView(view);
+            QTRY_VERIFY_WITH_TIMEOUT(state()->project().activeSequence == second, 10000);
+            QVERIFY(state()->project().name == "Colourist's, two sequences");
+            goOn.release();
+            QTRY_VERIFY_WITH_TIMEOUT(state()->project().name == "Colourist's, turned to the second", 10000);
+            QCOMPARE(onWindow.load(), 0);
+            view.sequence = firstSequence;
+            host.setView(view);
+            QTRY_VERIFY_WITH_TIMEOUT(state()->project().activeSequence == firstSequence, 10000);
+            QVERIFY(mine("Client's blue") && mine("Red")->effects.back().params.at("exposure").value == 0.1);
+            QVERIFY2(markerNames().contains("Client mark meanwhile") && markerNames().contains("Colourist mark"), qPrintable(markerNames().join(", ")));
+            // (and it is taken out again)
+            goOn.release(1000);
+            theirs.sequences.pop_back();
+            theirs.name = "Colourist's, one sequence";
+            host.publish(theirs);
+            QTRY_VERIFY_WITH_TIMEOUT(state()->project().name == "Colourist's, one sequence", 10000);
+            QVERIFY(!state()->project().findSequence(second));
+            QVERIFY(controller->ownDropped().isEmpty() && controller->ownOverriding().isEmpty());
         }
 
         // The colourist changes Red's exposure too: the client's value shows, and the panel says the colourist changed it.
@@ -43525,6 +44335,11 @@ print("added " + ui["name"])
         // Nothing is left of the old places, and it is found from now on without looking on any drive.
         for (int i = 0; i < 2; ++i) QVERIFY(QDir(drives[i]).isEmpty());
         QCOMPARE(RenderQueuePanel::keptFarmServerKey(registry, config, {}), QByteArray("the-key"));
+        now.close();
+        // Written there with an editor that marks its text as UTF-8: the mark is no part of the key.
+        QVERIFY(now.open(QIODevice::WriteOnly) && now.write("\xEF\xBB\xBFthe-key\r\n") > 0);
+        now.close();
+        QCOMPARE(RenderQueuePanel::keptFarmServerKey(registry, config, {}), QByteArray("the-key"));
     }
 
     void newerProjectIsNotUsedInSilence() {
@@ -43708,7 +44523,7 @@ print("added " + ui["name"])
         QFile touched(path);
         QVERIFY(touched.open(QIODevice::ReadWrite) && touched.setFileTime(QDateTime::currentDateTime().addSecs(5), QFileDevice::FileModificationTime));
         touched.close();
-        state()->checkSharedState();
+        state()->checkSharedState(true);
         QVERIFY(!state()->fromNewerMontage() && state()->newerLosses().isEmpty() && state()->readOnly());
         QVERIFY(state()->canTakeEdit());
         QVERIFY(rewrite(path, kProjectLevel + 1));
@@ -44085,12 +44900,17 @@ print("added " + ui["name"])
         // Saved: the project copied once and handed to another thread, the window going on at once; the file written
         // once, and once more as the version kept of it.
         // (the trims' recovery copy first, and no other until the save is done: one of its own is written when a save
-        // takes more than two seconds, aSaveHeldUpLeavesARecoveryCopy)
+        // takes more than two seconds, aSaveHeldUpLeavesARecoveryCopy, so here a slow computer is given longer)
         auto* rm = win_->findChild<RecoveryManager*>();
         QVERIFY(rm);
         rm->saveNow();
         rm->setLiveSaveDelay(10 * 60 * 1000);
-        auto copiesAgain = qScopeGuard([rm] { rm->setLiveSaveDelay(1000); });
+        ProjectWriter::setOverdueMs(10 * 60 * 1000);
+        auto copiesAgain = qScopeGuard([this, rm] {
+            state()->writer()->hold(false);
+            rm->setLiveSaveDelay(1000);
+            ProjectWriter::setOverdueMs(kSaveOverdueMs);
+        });
         tally.restart();
         clock.restart();
         state()->writer()->hold(true);
@@ -44158,6 +44978,17 @@ print("added " + ui["name"])
             auto* take = dlg.findChild<QPushButton*>(QStringLiteral("keymapTakeOver"));
             auto* back = dlg.findChild<QPushButton*>(QStringLiteral("keymapDefault"));
             QVERIFY(tree && edit && take && back);
+            // Its row shows both keys, as they are and as they come, and typing either finds it.
+            QVERIFY(dlg.select(id));
+            for (const QKeySequence& k : keys) {
+                const QString text = k.toString(QKeySequence::NativeText);
+                dlg.setFilter(QString());
+                QVERIFY(dlg.select(id));
+                QVERIFY2(tree->currentItem()->text(1).contains(text) && tree->currentItem()->text(2).contains(text), qPrintable(tree->currentItem()->text(1)));
+                dlg.setFilter(text);
+                QVERIFY2(dlg.select(id), qPrintable(text));
+            }
+            dlg.setFilter(QString());
             QVERIFY(dlg.select(id));
             QVERIFY(dlg.setSelectedKey(own));
             QVERIFY(appSettings().contains(stored) && tree->currentItem()->font(1).bold());

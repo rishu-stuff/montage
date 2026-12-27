@@ -3699,6 +3699,30 @@ bool exportNeedsHrdCheck(const ExportSettings& s, int copiedFrames) {
     return copiedFrames > 0 || s.hrd == "cbr" || s.hrd == "vbr";
 }
 
+void readFootageAgain() {
+    MediaPool::instance().retryShortAudio();
+    retryUnreadCleanups();
+}
+
+bool footageUnread(const UnreadFootage& watch, std::string* error) {
+    const std::string file = watch.file();
+    if (file.empty()) return false;
+    if (error) *error = "Could not read all of " + uninterpretedPath(file) + ": the export repeats a frame or is silent where it could not";
+    return true;
+}
+
+std::vector<std::string> soundLeftOut(const UnreadFootage& watch) {
+    std::vector<std::string> out;
+    for (const UnreadFootage::LeftOut& l : watch.leftOut())
+        out.push_back("The sound of " + l.file + " is left out from " + l.time() + " on: its pauses are longer than can be kept");
+    return out;
+}
+
+void warnLeftOut(const UnreadFootage& watch) {
+    if (watch.outer()) return;
+    for (const std::string& text : soundLeftOut(watch)) qWarning("%s", text.c_str());
+}
+
 bool exportSequence(const Project& p, const Sequence& seq, const ExportSettings& s, const ExportProgress& progress,
                     const std::atomic<bool>* cancel, std::string* error, std::string* encoderUsed, int* smartRendered,
                     LightLevels* light, bool* keptUnsigned, HrdReport* hrd) {
@@ -3711,19 +3735,14 @@ bool exportSequence(const Project& p, const Sequence& seq, const ExportSettings&
     static thread_local int depth = 0;
     int copied = 0;
     ++depth;
-    if (depth == 1) {
-        MediaPool::instance().retryShortAudio();
-        retryUnreadCleanups();
-    }
+    if (depth == 1) readFootageAgain();
     const UnreadFootage unread;
     bool ok = exportSequenceOnce(p, seq, s, progress, cancel, error, encoderUsed, &copied, light, keptUnsigned);
     --depth;
     // (a drive that went away for good: a frame repeated where one could not be read, or silence, is no export to call
     // finished)
-    if (const std::string file = unread.file(); ok && !file.empty()) {
-        if (error) *error = "Could not read all of " + uninterpretedPath(file) + ": the export repeats a frame or is silent where it could not";
-        ok = false;
-    }
+    if (ok && footageUnread(unread, error)) ok = false;
+    if (ok) warnLeftOut(unread);
     if (smartRendered) *smartRendered = copied;
     if (hrd) *hrd = HrdReport{};
     if (!ok || depth > 0 || !exportNeedsHrdCheck(s, copied)) return ok;
@@ -4187,7 +4206,9 @@ bool exportStill(const Project& p, const Sequence& seq, FrameTime t, const std::
     if (jxl && !jxlAvailable()) return fail("This build of Montage writes no JPEG XL (libjxl)");
     if (space->hdr() && ext != ".png" && !avif && !heif && !jpeg && !jxl)
         return fail("An HDR still is written as PNG, AVIF, HEIF, JPEG XL or JPEG (with a gain map)");
+    const UnreadFootage unread;  // (a still of the frame before, where this one could not be read, is not the one asked for)
     Image img = renderProgramFrame(p, seq, t, ro);
+    if (footageUnread(unread, error)) return false;
     if (img.empty()) return fail("Nothing to render at this frame");
     StillResult res;
     res.colorSpace = space->id;
@@ -4218,6 +4239,7 @@ bool exportStill(const Project& p, const Sequence& seq, FrameTime t, const std::
         if (!stillRendition(seq, "", sro, sdrSpace, sdrPeak, error)) return false;
         if (sdrSpace->hdr()) sro.displaySpace = rec709Space().id, sdrSpace = &rec709Space();
         Image sdr = renderProgramFrame(p, seq, t, sro);
+        if (footageUnread(unread, error)) return false;
         // A gain map's base says Rec.709, Display P3 or Adobe RGB: a trim to other primaries goes into Rec.709.
         if (sdrSpace->primaries != Primaries::Bt709 && sdrSpace->primaries != Primaries::P3D65 && !gainMapBaseIsAdobeRgb(*sdrSpace)) {
             convertColor(sdr, *sdrSpace, rec709Space(), sdrPeak);

@@ -4,7 +4,8 @@
 // Each text with no translation yet gets one, still marked unfinished so Qt Linguist lists it for review; finished
 // translations are left as they are. A draft is kept only when it keeps every placeholder (%1, %L2, %n), and the
 // keyboard mnemonic (&File) is put back on its first letter. Rich text is translated a run of words at a time, its tags
-// kept as they are; a text without words ("%1 → %2") is its own draft; a plural ("%n clip(s)") gets the plural's draft in each of the language's forms, for the translator
+// kept as they are; a text without words ("%1 → %2"), or one that is only something typed as it stands ("splice_insert"),
+// is its own draft; a plural ("%n clip(s)") gets the plural's draft in each of the language's forms, for the translator
 // to put right.
 //
 // Then Qt Linguist's own checks of each translated text (accelerators, surrounding whitespace, ending punctuation,
@@ -37,8 +38,12 @@ InterfaceDraftStats interfaceTranslationStatus(const std::string& ts);
 // One translated text that fails one of Qt Linguist's checks (its Validation menu): no accelerator where the source has
 // one or one the source has not, other whitespace before or after the text, other punctuation at its end (a language's
 // own full stop, question mark and colon count as the source's: "。", "؟", "："), or other place markers (%1, %L2). Or one
-// that fails for its words: a name that reads the same in every language is not kept (Montage, HDR, IMF), or it says a word
-// it never should, such as an insult a model wrote for "colourist".
+// that fails for its words: a name that reads the same in every language is not kept in each place it stands (Montage, HDR,
+// IMF, OpenColorIO, H.264, 5.1); something typed, sent or looked for on disk is not kept letter for letter (/montage/undo,
+// MONTAGE_INFERENCE, a command with its options or the values it takes, a web, stream or relay address, ladder.csv,
+// {frame}); it has a sign the source has not (¶), or a place marker out of the quotes the source puts it in; it misses the
+// trade's word for what the source says (stems, the colourist); or it says a word it never should, such as an insult a model
+// wrote for "colourist", or du in German.
 struct InterfaceIssue {
     std::string context, source, translation;
     int form = -1;          // a plural's form, from 0; -1 for a text without plural forms
@@ -49,9 +54,10 @@ std::vector<InterfaceIssue> checkInterfaceTranslation(const std::string& ts);
 
 // Puts right what can be put right in the drafts (never a finished translation): the source's whitespace around the
 // text, its ending punctuation in the language's own form, the accelerator on the first letter or a superfluous one
-// taken off; a text without words ("°", "%1 (%2)") is the source's again when its draft changed the signs. A name a model translated is put back (IWF: IMF).
-// A draft without the source's place markers, or that says what it never should, is taken out, so the text stays in English
-// until translated.
+// taken off; a text without words ("°", "%1 (%2)") is the source's again when its draft changed the signs. A name a model translated is put back (IWF: IMF), and so is a name or
+// something typed as it stands that only changed its capitals (Montage-farm://: montage-farm://).
+// A draft without the source's place markers, or whose words fail the check in another way, is taken out, so the text
+// stays in English until translated.
 struct InterfaceRepairStats {
     int repaired = 0;  // drafts put right
     int cleared = 0;   // drafts taken out

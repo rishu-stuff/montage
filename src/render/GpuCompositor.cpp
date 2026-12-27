@@ -97,6 +97,11 @@ std::function<bool(const std::atomic<bool>&)> standIn() {
     std::lock_guard lock(gStandMutex);
     return gStand;
 }
+bool standsIn(const std::function<bool(const std::atomic<bool>&)>& stand, const std::atomic<bool>& stop, std::string* why) {
+    if (stand(stop)) return gStandDone = true;
+    if (why) *why = "the graphics device cannot build the compositor's shaders";
+    return false;
+}
 }  // namespace
 void setPrepareForTesting(std::function<bool(const std::atomic<bool>&)> stand) {
     std::lock_guard lock(gStandMutex);
@@ -119,7 +124,7 @@ bool initialize(std::string* why) {
 }
 bool startsSlowly() { return standIn() && !gStandDone; }
 bool prepareShaders(const std::atomic<bool>& stop, std::string* why) {
-    if (const auto stand = standIn()) return stand(stop) && (gStandDone = true);
+    if (const auto stand = standIn()) return standsIn(stand, stop, why);
     return initialize(why);
 }
 bool available(std::string* why) { return initialize(why); }
@@ -141,7 +146,7 @@ int openDevices(int, std::string* why) {
 }
 int deviceCount() { return 0; }
 std::string deviceName(int) { return {}; }
-bool runNet(const NetProgram&, const std::vector<std::pair<int, const float*>>&, const std::vector<std::pair<int, float*>>&, std::string* why) {
+bool runNet(const NetProgram&, const std::vector<std::pair<int, const float*>>&, const std::vector<std::pair<int, float*>>&, std::string* why, bool*) {
     if (why) *why = kNoGpu;
     return false;
 }
@@ -158,6 +163,7 @@ void keepShadersForTesting(bool) {}
 bool startedFromKeptShaders() { return false; }
 void loseDeviceForTesting(bool) {}
 void setStorageBufferLimitForTesting(size_t) {}
+void setBufferRefusedForTesting(size_t) {}
 void refuseHardwareFramesForTesting(bool) {}
 void setTextureBudgetForTesting(size_t) {}
 void setTextureLimitForTesting(size_t) {}
@@ -209,6 +215,7 @@ namespace {
 
 std::atomic<bool> gRefuseHw{false};  // (tests: refuseHardwareFramesForTesting)
 std::atomic<size_t> gStorageLimit{0};  // (tests: setStorageBufferLimitForTesting)
+std::atomic<size_t> gRefusedOver{0};  // (tests: setBufferRefusedForTesting)
 std::atomic<bool> gRefuseSplats{false};  // (tests: setSplatsForTesting)
 
 // Set while this thread runs a texture step for the GPU's thread (Device::callBack), which waits for it: the thread
@@ -339,9 +346,10 @@ public:
     }
 
     bool draw(const Frame& frame, Image* out, QImage* out8);
-    // A network's steps run (on the GPU's thread, between frames), and whether it can.
+    // A network's steps run (on the GPU's thread, between frames; `room` false where a buffer could not be made), and
+    // whether it can.
     bool runNet(const NetProgram& program, const std::vector<std::pair<int, const float*>>& inputs,
-                const std::vector<std::pair<int, float*>>& outputs, std::string& why);
+                const std::vector<std::pair<int, float*>>& outputs, std::string& why, bool& room);
     bool runsNets() const {
         std::lock_guard lock(brokenMutex_);
         return computes_;
@@ -400,6 +408,7 @@ private:
     void letGoIdle();  // (on the GPU's thread, between jobs: the pool let go once nothing has been drawn for idleMs)
     bool launch();  // the instance or surface backend_ needs, the GPU's thread and its device
     bool create();  // on the GPU's thread
+    void keepWhatIsBuilt();
     void announceMapped();
     void destroy();
 #ifdef MONTAGE_GPU_VULKAN
@@ -496,6 +505,8 @@ private:
     bool software_ = false;
     const std::atomic<bool>* stop_ = nullptr;     // (prepare: given up between two shaders once it is set)
     bool fromKept_ = false;                       // (what an earlier device built was there)
+    QString keptFile_;                            // (where what is built is kept, "" where it is not, and how much of it is)
+    qsizetype keptBytes_ = 0;
     int number_ = 0;              // (0 the first device; further ones: openDevices)
     QRhiDriverInfo driver_;       // (the GPU it is on)
     QRhiDriverInfo firstDriver_;  // (a further device's: the first's)
@@ -1095,9 +1106,8 @@ bool Device::create() {
         noSplats_ = noSplats;
         computes_ = rhi_->isFeatureSupported(QRhi::Compute);
     }
-    // (what the backend holds comes in no fixed order: as long as what was read, it is the same)
-    if (!kept.isEmpty() && !(stop_ && *stop_))
-        if (const QByteArray built = rhi_->pipelineCacheData(); built.size() != before.size()) keepBuilt(kept, built);
+    keptFile_ = kept, keptBytes_ = before.size();
+    keepWhatIsBuilt();
     storageLimit_ = storageBufferLimit();
     // The texture budget: the Texture budget setting's megabytes (MONTAGE_GPU_MEMORY's when set), or half the card's
     // memory where the device tells it (the rest is the decoders', the display's and other programs'), never under 256 MB.
@@ -1118,6 +1128,16 @@ bool Device::create() {
     mapper_ = planes_ ? hw::Mapper::make(rhi_, shared_) : nullptr;
     announceMapped();
     return true;
+}
+
+// Keeps what the backend built, where that is more than is kept already (what it holds comes in no fixed order: as long as
+// what was read, it is the same).
+void Device::keepWhatIsBuilt() {
+    if (keptFile_.isEmpty() || (stop_ && *stop_)) return;
+    const QByteArray built = rhi_->pipelineCacheData();
+    if (built.size() == keptBytes_) return;
+    keptBytes_ = built.size();
+    keepBuilt(keptFile_, built);
 }
 
 // Tells the decoders which devices' frames this one takes as they are (again after a frame that could not be mapped:
@@ -1338,7 +1358,9 @@ size_t Device::storageBufferLimit() const {
     }
 #endif
 #ifdef _WIN32
-    // (Direct3D: a buffer read as bytes is seen through a view of at most 2^27 words, however large it could be made)
+    // (Direct3D: a buffer read as bytes is seen through a view of at most 2^27 words, however large it could be made. What
+    // the device makes may be less, Direct3D 11's down to 128 MB where the card has little memory of its own, but no more
+    // than what is sure to be made is told: runNet says when one is not.)
     if (backend_ == QRhi::D3D11 || backend_ == QRhi::D3D12) return size_t(1) << 29;
 #endif
     return 0;
@@ -2188,7 +2210,7 @@ bool Device::makeSplatPipelines() {
 }
 
 bool Device::runNet(const NetProgram& program, const std::vector<std::pair<int, const float*>>& inputs,
-                    const std::vector<std::pair<int, float*>>& outputs, std::string& why) {
+                    const std::vector<std::pair<int, float*>>& outputs, std::string& why, bool& room) {
     using B = QRhiShaderResourceBinding;
     const auto C = B::ComputeStage;
     // A device lost (between frames, or for a test) is set up again first, as a frame does; one that could not be
@@ -2231,6 +2253,7 @@ bool Device::runNet(const NetProgram& program, const std::vector<std::pair<int, 
             why = "the graphics device cannot build the network's shader";
             return false;
         }
+        keepWhatIsBuilt();  // (built at the first network, not as the device started: kept for the next start all the same)
     }
     const size_t constants = program.constants.size(), count = constants + program.buffers.size();
     for (const NetStep& st : program.steps) {
@@ -2281,11 +2304,13 @@ bool Device::runNet(const NetProgram& program, const std::vector<std::pair<int, 
         const size_t bytes = std::max<size_t>(16, (floats * 4 + 15) / 16 * 16);
         if (bytes > size_t(std::numeric_limits<quint32>::max()) || (limit > 0 && floats * 4 > limit)) {
             overLimit = floats * 4;
+            room = false;
             return nullptr;
         }
         QRhiBuffer* b = rhi_->newBuffer(QRhiBuffer::Static, QRhiBuffer::StorageBuffer, quint32(bytes));
-        if (!b->create()) {
+        if ((gRefusedOver > 0 && bytes > gRefusedOver) || !b->create()) {
             delete b;
+            room = false;
             return nullptr;
         }
         return b;
@@ -3341,7 +3366,8 @@ size_t storageBufferLimit() {
 }
 
 bool runNet(const NetProgram& program, const std::vector<std::pair<int, const float*>>& inputs,
-            const std::vector<std::pair<int, float*>>& outputs, std::string* why) {
+            const std::vector<std::pair<int, float*>>& outputs, std::string* why, bool* noRoom) {
+    if (noRoom) *noRoom = false;
     DeviceLock lock;
     Device* d = scoped();
     if (!d || !d->ready() || waitedFor(*d)) {
@@ -3353,7 +3379,9 @@ bool runNet(const NetProgram& program, const std::vector<std::pair<int, const fl
         return false;
     }
     std::string whyNot;
-    const bool ok = d->serve([&] { return d->runNet(program, inputs, outputs, whyNot); });
+    bool room = true;
+    const bool ok = d->serve([&] { return d->runNet(program, inputs, outputs, whyNot, room); });
+    if (noRoom) *noRoom = !room;
     if (!ok && why) *why = whyNot.empty() ? "the graphics device failed running the network" : whyNot;
     if (ok) {
         double loads = 0;
@@ -3402,7 +3430,7 @@ bool startsSlowly() {
 }
 
 bool prepareShaders(const std::atomic<bool>& stop, std::string* why) {
-    if (const auto stand = standIn()) return stand(stop) && (gStandDone = true);
+    if (const auto stand = standIn()) return standsIn(stand, stop, why);
     Device d;
     return d.prepare(stop, why);
 }
@@ -3497,6 +3525,7 @@ std::vector<HlslShader> hlslShadersForTesting() {
 }
 
 void setStorageBufferLimitForTesting(size_t bytes) { gStorageLimit = bytes; }
+void setBufferRefusedForTesting(size_t bytes) { gRefusedOver = bytes; }
 
 void refuseHardwareFramesForTesting(bool refuse) { gRefuseHw = refuse; }
 

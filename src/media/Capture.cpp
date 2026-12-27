@@ -825,20 +825,22 @@ std::string timeOfDay(AVRational fps) {
     return b;
 }
 
-// The broadcast rates a feed's rate is taken as when it is within half a percent of one (a rate estimated from
-// timestamps, 2997/100, is 30000/1001); MXF records only these.
+// The broadcast rates a feed's rate is taken as when it is within half a percent of one, the nearest (a rate estimated from
+// timestamps, 2997/100, is 30000/1001, and 30 is itself, a tenth of a percent from it); MXF records only these.
 const AVRational kRates[] = {{24000, 1001}, {24, 1}, {25, 1}, {30000, 1001}, {30, 1}, {48000, 1001}, {48, 1},
                              {50, 1}, {60000, 1001}, {60, 1}, {100, 1}, {120000, 1001}, {120, 1}};
 
 AVRational standardRate(AVRational r, bool* standard) {
     *standard = false;
     if (r.num <= 0 || r.den <= 0) return r;
+    AVRational nearest = r;
+    double least = 0.005;
     for (const AVRational& k : kRates)
-        if (std::fabs(av_q2d(r) / av_q2d(k) - 1) < 0.005) {
+        if (const double off = std::fabs(av_q2d(r) / av_q2d(k) - 1); off < least) {
             *standard = true;
-            return k;
+            nearest = k, least = off;
         }
-    return r;
+    return nearest;
 }
 
 }  // namespace
@@ -1244,6 +1246,7 @@ void Recorder::run() {
     AVFrame* sound = av_frame_alloc();
     AVPacket* out = av_packet_alloc();
     bool headerWritten = false, fileMade = false, told = false, timedOut = false;
+    bool formatEnded = false;  // ended by a change of the picture feed's format: what it gives after is not the file's
     AVRational fps{25, 1};
     double t0 = 0;               // the first picture's time (seconds, its input's clock), moved on a jump
     int64_t nextFrame = 0;       // the next picture's number in the file
@@ -1564,10 +1567,18 @@ void Recorder::run() {
         return cs.label(came);
     };
 
-    // The rate a feed is recorded at: its own, a broadcast rate when it is within half a percent of one.
-    auto rateOf = [](const Input& in, bool* standard) {
+    // The rate a feed is recorded at: its own, a broadcast rate when it is within half a percent of one. (A tape is at its
+    // own, though the feed it is played through says 24 or 30 for its 23.976 or 29.97, as a converter that rounds its rate
+    // does: recorded at the feed's, a picture would be repeated every thousand. One labelled in drop frame runs at 29.97,
+    // the one rate that counts at: at 30 its labels would be written as counted without drop frame. A feed that states
+    // such a rate is believed, whatever the tape was said to run at.)
+    auto rateOf = [&cs](const Input& in, bool* standard) {
         AVRational r = standardRate(in.rate, standard);
         if (r.num <= 0 || r.den <= 0 || av_q2d(r) > 240 || av_q2d(r) < 1) r = {25, 1}, *standard = true;
+        if (const Rational tape = cs.labelRate; cs.fromFrame >= 0 && tape.num > 0 && tape.den == 1001 &&
+                                                std::fabs(av_q2d(r) * double(tape.den) / double(tape.num) - 1) < 0.005)
+            r = {int(tape.num), int(tape.den)}, *standard = true;
+        if (cs.labelDropFrame && r.num == 30 && r.den == 1) r = {30000, 1001};
         return r;
     };
     // The time code a picture carries ("" none, or one that does not fit the rate): SMPTE 12-M, or an MPEG-2 feed's GOP
@@ -2415,17 +2426,24 @@ void Recorder::run() {
         if (f.afterLoss) afterLoss = true;  // (until a frame with sound: this one may have none)
         // A card's signal that is no longer what it was when the file (or the watching) began: its size, frame rate,
         // fields or colour. One file holds one format, so the recording ends whole at the last picture before, and says
-        // so; a feed only watched is watched on as it is now.
-        if (f.video && !soundOnly && in.videoStream >= 0) {
+        // so; a feed only watched is watched on as it is now. The sound of the frames after the change, already waiting,
+        // is let go with them, also where the recording was stopped just before: placed in the file, it would have filled
+        // whatever its own sound was short of its pictures.
+        if (formatEnded && in.videoStream >= 0) return true;
+        if (f.video && in.videoStream >= 0) {
             const st2110::VideoFormat was = in.st2110Video, &now = *f.video;
             if (was.width != now.width || was.height != now.height || was.fps != now.fps || was.interlaced != now.interlaced ||
                 was.colorimetry != now.colorimetry || was.tcs != now.tcs) {
+                if (soundOnly) {
+                    formatEnded = true;
+                    return true;
+                }
                 in.st2110Video = now;
                 in.rate = {now.fps.num, now.fps.den};
                 if (headerWritten && (!watchOnly || cs.onPicture)) {
                     warning = "The feed's format changed (from " + described(was) + ", to " + described(now) +
                               "), so the recording ended there. Record again to go on in the new format";
-                    timedOut = true;
+                    timedOut = formatEnded = true;
                     return true;
                 }
                 // (the card was started again, and its clock with it: the sound kept by the old one's times, and the time

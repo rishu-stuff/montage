@@ -252,6 +252,7 @@ std::vector<BatchClip> batchCapture(ninepin::Deck& deck, const std::vector<LogEn
         cs.fromFrame = from;
         cs.frames = to - from;
         cs.labelDropFrame = drop;
+        cs.labelRate = s.rate;
         const int latency = s.latencyFrames;
         cs.label = [&tape, latency](double arrived) {
             const int64_t f = tape.frameAt(arrived);

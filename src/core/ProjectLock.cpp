@@ -1,5 +1,6 @@
 #include "ProjectLock.h"
 #include "Numbers.h"
+#include "PathMutex.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -10,6 +11,10 @@
 #include <QSaveFile>
 #include <QSysInfo>
 #include <QUuid>
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <map>
 #include <mutex>
 
 #ifdef Q_OS_WIN
@@ -31,10 +36,35 @@ std::mutex nameMutex;
 std::string userName;
 
 // This process's own threads look at and write a lock one at a time (the window's, and the one that saves: app/
-// ProjectWriter.h), so neither finds it half replaced by the other and takes it for someone else's.
-std::recursive_mutex& lockFiles() {
-    static std::recursive_mutex m;
-    return m;
+// ProjectWriter.h), so neither finds it half replaced by the other and takes it for someone else's. One for each lock: a
+// thread whose drive stopped answering keeps nobody off the locks of other projects.
+std::recursive_mutex& lockFile(const std::string& project) { return pathMutex(lockPathFor(project)); }
+
+// When this process last wrote each lock it holds, by lock file: by the clock, which goes on while the machine sleeps, and
+// by one that is never set back.
+struct Written {
+    QDateTime clock;
+    std::chrono::steady_clock::time_point steady;
+};
+std::mutex writtenMutex;
+std::map<std::string, Written>& written() {
+    static auto* const all = new std::map<std::string, Written>;  // (never destroyed: see core/PathMutex.h)
+    return *all;
+}
+std::atomic<int> silence{kLockStaleSeconds};
+
+void noteWritten(const std::string& project) {
+    std::lock_guard lock(writtenMutex);
+    written()[lockPathFor(project)] = {QDateTime::currentDateTimeUtc(), std::chrono::steady_clock::now()};
+}
+
+// Whether its lock was not written for so long that others could take it over.
+bool longSilent(const std::string& project) {
+    std::lock_guard lock(writtenMutex);
+    const auto it = written().find(lockPathFor(project));
+    if (it == written().end()) return false;
+    const qint64 steady = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - it->second.steady).count();
+    return std::max<qint64>(steady, it->second.clock.msecsTo(QDateTime::currentDateTimeUtc())) >= qint64(silence) * 1000;
 }
 
 const std::string& processToken() {
@@ -126,7 +156,7 @@ LockOwner currentLockOwner() {
 }
 
 LockStatus projectLockStatus(const std::string& project) {
-    std::lock_guard one(lockFiles());
+    std::lock_guard one(lockFile(project));
     LockStatus st;
     QFile f(QString::fromStdString(lockPathFor(project)));
     if (!f.exists()) return st;
@@ -163,7 +193,7 @@ LockStatus projectLockStatus(const std::string& project) {
 }
 
 LockResult acquireProjectLock(const std::string& project, LockOwner* holder) {
-    std::lock_guard one(lockFiles());
+    std::lock_guard one(lockFile(project));
     const QString path = QString::fromStdString(lockPathFor(project));
     for (int attempt = 0; attempt < 3; ++attempt) {
         const LockStatus st = projectLockStatus(project);
@@ -206,6 +236,7 @@ LockResult acquireProjectLock(const std::string& project, LockOwner* holder) {
                 QFile::remove(path);
                 return LockResult::Unavailable;
             }
+            noteWritten(project);
             return LockResult::Acquired;
         }
         if (!QFileInfo::exists(path)) return LockResult::Unavailable;  // the folder cannot be written to
@@ -215,17 +246,21 @@ LockResult acquireProjectLock(const std::string& project, LockOwner* holder) {
     return st.state == LockState::Mine ? LockResult::Acquired : LockResult::HeldByOther;
 }
 
-RefreshResult refreshProjectLockState(const std::string& project) {
-    std::lock_guard one(lockFiles());
+RefreshResult refreshProjectLockState(const std::string& project, bool again) {
+    std::lock_guard one(lockFile(project));
     const QString path = QString::fromStdString(lockPathFor(project));
     QFile in(path);
     if (!in.exists()) {
-        // Gone (removed by hand, or the drive came back without it): written again unless someone has meanwhile.
+        if (!again) return RefreshResult::Unknown;
+        // Gone (removed by hand, or the drive came back without it): written again unless someone has meanwhile, or may
+        // have and let it go again.
         if (!QFileInfo(path).absoluteDir().exists()) return RefreshResult::Unknown;
+        if (longSilent(project)) return RefreshResult::Lost;
         QFile f(path);
         if (f.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
             f.write(encode(currentLockOwner()));
             f.close();
+            noteWritten(project);
             return RefreshResult::Held;
         }
         return projectLockStatus(project).state == LockState::Mine ? RefreshResult::Held : RefreshResult::Unknown;
@@ -240,15 +275,17 @@ RefreshResult refreshProjectLockState(const std::string& project) {
     QSaveFile f(path);
     if (f.open(QIODevice::WriteOnly)) {
         f.write(encode(owner));
-        f.commit();
+        if (f.commit()) noteWritten(project);
     }
     return RefreshResult::Held;
 }
 
+void setLockSilence(int seconds) { silence = seconds; }
+
 bool refreshProjectLock(const std::string& project) { return refreshProjectLockState(project) != RefreshResult::Lost; }
 
 void releaseProjectLock(const std::string& project) {
-    std::lock_guard one(lockFiles());
+    std::lock_guard one(lockFile(project));
     if (projectLockStatus(project).state == LockState::Mine) QFile::remove(QString::fromStdString(lockPathFor(project)));
 }
 

@@ -57,6 +57,7 @@ bool measureEndMotion(const Project& p, const Sequence& s, const Clip& c, EndMot
 Clip makeExtension(Project& p, const Sequence& s, const Clip& c, FrameTime frames, const EndMotion& motion) {
     Clip h = c;
     h.id = p.newId();
+    edit::freshClipIds(p, h);
     h.name = c.name + " (extended)";
     h.start = c.end();
     h.duration = std::max<FrameTime>(1, frames);

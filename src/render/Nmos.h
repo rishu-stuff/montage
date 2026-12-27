@@ -290,7 +290,7 @@ private:
     struct Named {
         bool known = false;
         QList<QHostAddress> addresses;
-        qint64 askedMs = 0;
+        qint64 askedMs = 0;  // when it was asked for, then when that was answered
         std::vector<std::function<void()>> waiting;  // (requests held until they are known)
     };
     std::map<QString, Named> named_;

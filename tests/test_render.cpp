@@ -39,6 +39,7 @@
 
 #include "automation/McpServer.h"
 #include "core/ClipAnimation.h"
+#include "core/WideRegisters.h"
 #include "core/Zip.h"
 #include "core/ResourceUse.h"
 #include "core/ColorGroups.h"
@@ -88,6 +89,7 @@
 #include "render/GpuCompositor.h"
 #include "render/SplatRender.h"
 #include "render/Dcp.h"
+#include "media/Sample4.h"
 #include "media/SuperScale.h"
 #include "render/Imf.h"
 #include "render/ImfEvents.h"
@@ -28114,15 +28116,29 @@ colorspaces:
     // ones), with only the sound going on, or was recorded at the first format's rate and size; neither was said. Now the
     // recording ends at the last picture before the change, picture and sound alike, and says so.
     void deckLinkFormatChange_data() {
+        QTest::addColumn<QString>("from");
+        QTest::addColumn<QString>("was");
+        QTest::addColumn<QSize>("size");
+        QTest::addColumn<double>("fps");
         QTest::addColumn<QString>("to");
         QTest::addColumn<QString>("described");
-        QTest::newRow("another width") << "720p50" << "1280x720p, 50 frames a second";
-        QTest::newRow("the same width, another rate") << "NTSC" << "720x486i, 29.97 frames a second";
+        QTest::addColumn<int>("tall");
+        QTest::addColumn<double>("newFps");
+        const QString pal = "720x576i, 25 frames a second";
+        QTest::newRow("another width") << "PAL" << pal << QSize(720, 576) << 25.0 << "720p50" << "1280x720p, 50 frames a second" << 720 << 50.0;
+        QTest::newRow("the same width, another rate") << "PAL" << pal << QSize(720, 576) << 25.0 << "NTSC" << "720x486i, 29.97 frames a second" << 486 << 30000.0 / 1001;
+        QTest::newRow("another rate alone") << "720p50" << "1280x720p, 50 frames a second" << QSize(1280, 720) << 50.0 << "720p60" << "1280x720p, 60 frames a second" << 720 << 60.0;
     }
     void deckLinkFormatChange() {
 #ifndef MONTAGE_TEST_DECKLINK_LIBRARY
         QSKIP("built without the DeckLink stand-in");
 #else
+        QFETCH(QString, from);
+        QFETCH(QString, was);
+        QFETCH(QSize, size);
+        QFETCH(double, fps);
+        QFETCH(int, tall);
+        QFETCH(double, newFps);
         QFETCH(QString, to);
         QFETCH(QString, described);
         std::string why;
@@ -28140,7 +28156,7 @@ colorspaces:
         auto undo = qScopeGuard([] { qunsetenv("MONTAGE_DECKLINK_LIBRARY"); });
 #endif
         reset();
-        QCOMPARE(signal("PAL", 1), 0);
+        QCOMPARE(signal(from.toUtf8().constData(), 1), 0);
         // (whether there is a card to offer is told without asking it for its modes: nightly 25 Dec, minor)
         const std::vector<std::string> kinds = captureDeviceKinds();
         QVERIFY(std::find(kinds.begin(), kinds.end(), "decklink") != kinds.end());
@@ -28178,12 +28194,12 @@ colorspaces:
             QCOMPARE(QString::fromStdString(said), QString::fromStdString(st.warning));
         }
         const QString warning = QString::fromStdString(st.warning);
-        QVERIFY2(warning.contains("format changed") && warning.contains("720x576i, 25 frames a second") && warning.contains(described), st.warning.c_str());
-        // The file: PAL to its end, its sound as long as its pictures.
-        QVERIFY(st.width == 720 && st.height == 576 && std::fabs(st.fps - 25) < 1e-6);
+        QVERIFY2(warning.contains("format changed") && warning.contains("from " + was) && warning.contains(described), st.warning.c_str());
+        // The file: as it was to its end, its sound as long as its pictures.
+        QVERIFY(st.width == size.width() && st.height == size.height() && std::fabs(st.fps - fps) < 1e-6);
         MediaItem item;
         QVERIFY2(probeMedia(cs.path, item, &why), why.c_str());
-        QVERIFY(item.hasVideo && item.hasAudio && item.width == 720 && item.height == 576);
+        QVERIFY(item.hasVideo && item.hasAudio && item.width == size.width() && item.height == size.height());
         AVFormatContext* fmt = nullptr;
         QVERIFY(avformat_open_input(&fmt, cs.path.c_str(), nullptr, nullptr) >= 0);
         const auto close = qScopeGuard([&] { avformat_close_input(&fmt); });
@@ -28194,25 +28210,102 @@ colorspaces:
             if (s->codecpar->codec_type == AVMEDIA_TYPE_VIDEO) lengths[0] = double(s->duration) * av_q2d(s->time_base);
             if (s->codecpar->codec_type == AVMEDIA_TYPE_AUDIO) lengths[1] = double(s->duration) * av_q2d(s->time_base);
         }
-        QVERIFY2(std::fabs(lengths[0] - double(st.frames) / 25) < 1e-3 && std::fabs(lengths[0] - lengths[1]) < 1e-3,
+        QVERIFY2(std::fabs(lengths[0] - double(st.frames) / fps) < 1e-3 && std::fabs(lengths[0] - lengths[1]) < 1e-3,
                  qPrintable(QStringLiteral("%1 s of pictures (%2), %3 s of sound").arg(lengths[0]).arg(st.frames).arg(lengths[1])));
 
         // Only watched, it is watched on in the new format.
         reset();
-        QCOMPARE(signal("PAL", 1), 0);
+        QCOMPARE(signal(from.toUtf8().constData(), 1), 0);
         cs.path.clear();
         cs.live = std::make_shared<LiveFeed>();
         Recorder w;
         QVERIFY2(w.start(cs, &why), why.c_str());
         QTRY_VERIFY_WITH_TIMEOUT(cs.live->look().pictures >= 5, 60000);
-        QCOMPARE(cs.live->look().height, 576);
+        QCOMPARE(cs.live->look().height, size.height());
         QCOMPARE(signal(to.toUtf8().constData(), 1), 0);
-        const int tall = to == "NTSC" ? 486 : 720;
-        QTRY_VERIFY_WITH_TIMEOUT(cs.live->look().height == tall, 60000);
+        QTRY_VERIFY_WITH_TIMEOUT(cs.live->look().height == tall && std::fabs(cs.live->look().fps - newFps) < 0.01, 60000);
         QTRY_VERIFY_WITH_TIMEOUT(cs.live->look().frame >= 5, 60000);
         QVERIFY(w.recording());
-        QVERIFY(std::fabs(cs.live->look().fps - (to == "NTSC" ? 30000.0 / 1001 : 50.0)) < 0.01);
+        QVERIFY(std::fabs(cs.live->look().fps - newFps) < 0.01);
         w.stop();
+#endif
+    }
+
+    // A card's signal whose last frames carry no sound, then in another format with it: the frames of the new format that
+    // wait behind the change leave their sound out of the file, which is silent from where its own ended.
+    void deckLinkFormatChangeLeavesTheNewSoundOut() {
+#ifndef MONTAGE_TEST_DECKLINK_LIBRARY
+        QSKIP("built without the DeckLink stand-in");
+#else
+        std::string why;
+        plugins::DynLib fake;
+        QVERIFY2(fake.open(MONTAGE_TEST_DECKLINK_LIBRARY, &why), why.c_str());
+        auto signal = reinterpret_cast<int (*)(const char*, int)>(fake.symbol("fake_decklink_signal"));
+        auto sound = reinterpret_cast<void (*)(int)>(fake.symbol("fake_decklink_sound"));
+        auto reset = reinterpret_cast<void (*)()>(fake.symbol("fake_decklink_reset"));
+        auto told = reinterpret_cast<int (*)(char*, int)>(fake.symbol("fake_decklink_info"));
+        QVERIFY(signal && sound && reset && told);
+        auto delivered = [&] {
+            QByteArray text(4096, 0);
+            told(text.data(), int(text.size()));
+            const int at = text.indexOf(" delivered=");
+            return at < 0 ? -1 : std::atoi(text.constData() + at + 11);
+        };
+#ifdef _WIN32
+        auto registered = reinterpret_cast<int (*)(int)>(fake.symbol("fake_decklink_register"));
+        QVERIFY(registered && registered(1) == 0);
+        auto undo = qScopeGuard([&] { registered(0); });
+#else
+        qputenv("MONTAGE_DECKLINK_LIBRARY", MONTAGE_TEST_DECKLINK_LIBRARY);
+        auto undo = qScopeGuard([] { qunsetenv("MONTAGE_DECKLINK_LIBRARY"); });
+#endif
+        reset();
+        QCOMPARE(signal("720p50", 1), 0);
+        QTemporaryDir dir;
+        std::atomic<bool> hold{false}, held{false};
+        CaptureSettings cs;
+        cs.video.device = "decklink";
+        cs.video.options["mode"] = "auto";
+        cs.path = dir.filePath("card.mov").toStdString();
+        // (the recorder kept at a picture, so that what the card sends after it waits)
+        cs.onPicture = [&](const AVFrame*, int, int) {
+            while (hold) {
+                held = true;
+                std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            }
+        };
+        Recorder r;
+        auto release = qScopeGuard([&] { hold = false; });
+        QVERIFY2(r.start(cs, &why), why.c_str());
+        // (over two seconds: PAL's frame times, twice as long, are then too far on to be taken for a gap in the sound)
+        QTRY_VERIFY_WITH_TIMEOUT(r.status().frames >= 125 || !r.recording(), 60000);
+        QVERIFY(r.recording());
+        sound(0);
+        int given = delivered();
+        QTRY_VERIFY_WITH_TIMEOUT(delivered() >= given + 12, 60000);
+        hold = true;
+        QTRY_VERIFY_WITH_TIMEOUT(held, 60000);
+        QCOMPARE(signal("PAL", 1), 0);
+        sound(1);
+        // (a frame may have been on its way as the signal changed)
+        given = delivered();
+        QTRY_VERIFY_WITH_TIMEOUT(delivered() >= given + 10, 60000);
+        hold = false;
+        QTRY_VERIFY_WITH_TIMEOUT(!r.recording(), 60000);
+        r.stop();
+        const CaptureStatus st = r.status();
+        QVERIFY2(st.error.empty(), st.error.c_str());
+        QVERIFY2(QString::fromStdString(st.warning).contains("format changed"), st.warning.c_str());
+        const DecodedSound d = decodeSound(cs.path);
+        QVERIFY(!d.channels.empty() && d.rate == 48000);
+        const std::vector<float>& x = d.channels[0];
+        QCOMPARE(int64_t(x.size()), st.frames * 960);
+        // (the stand-in's sound is a constant: heard to where the signal lost it, and not once after)
+        size_t heard = 0;
+        while (heard < x.size() && std::fabs(x[heard]) >= 1e-4f) ++heard;
+        const auto after = std::count_if(x.begin() + std::ptrdiff_t(heard), x.end(), [](float v) { return std::fabs(v) >= 1e-4f; });
+        QVERIFY2(heard >= 125 * 960 && x.size() - heard >= 11 * 960 && after == 0,
+                 qPrintable(QStringLiteral("%1 samples heard, then %2, %3 of them sound").arg(heard).arg(x.size() - heard).arg(after)));
 #endif
     }
 
@@ -40675,16 +40768,42 @@ colorspaces:
         // and decoded four at a time in 8; the temporal passes between them elsewhere)
         QCOMPARE(asked, 1);
         QCOMPARE(gpu::stats().netRuns, 5L + 8L);
-        double worst = 0, lo = 1e300, hi = -1e300;
-        for (size_t i = 0; i < size_t(N); ++i) {
-            QCOMPARE(got[i].size(), want[i].size());
-            for (size_t k = 0; k < want[i].size(); ++k) {
-                worst = std::max(worst, double(std::fabs(got[i][k] - want[i][k])));
-                lo = std::min(lo, double(want[i][k])), hi = std::max(hi, double(want[i][k]));
+        auto check = [&] {
+            double worst = 0, lo = 1e300, hi = -1e300;
+            for (size_t i = 0; i < size_t(N); ++i) {
+                QCOMPARE(got[i].size(), want[i].size());
+                for (size_t k = 0; k < want[i].size(); ++k) {
+                    worst = std::max(worst, double(std::fabs(got[i][k] - want[i][k])));
+                    lo = std::min(lo, double(want[i][k])), hi = std::max(hi, double(want[i][k]));
+                }
             }
-        }
-        qInfo("%.3g of the range from ONNX Runtime's at worst", worst / std::max(1e-6, hi - lo));
-        QVERIFY2(worst <= 1e-3 * std::max(1e-6, hi - lo), qPrintable(QString::number(worst / std::max(1e-6, hi - lo))));
+            qInfo("%.3g of the range from ONNX Runtime's at worst", worst / std::max(1e-6, hi - lo));
+            QVERIFY2(worst <= 1e-3 * std::max(1e-6, hi - lo), qPrintable(QString::number(worst / std::max(1e-6, hi - lo))));
+        };
+        check();
+        if (QTest::currentTestFailed()) return;
+        // A device that says it may read more, and will not make a buffer that large (Direct3D 11, on a card with little
+        // memory of its own): found when a batch is refused, eight frames being decoded four at a time from there on, and
+        // the temporal pass alone elsewhere, as above.
+        gpu::setStorageBufferLimitForTesting(0);
+        const auto made = qScopeGuard([] { gpu::setBufferRefusedForTesting(0); });
+        gpu::setBufferRefusedForTesting(size_t(4) << 20);
+        QCOMPARE(gpu::storageBufferLimit(), said);
+        gpu::resetStats();
+        asked = 0;
+        QVERIFY2(analyse(onGpu, got), why.c_str());
+        QCOMPARE(asked, 1);
+        QCOMPARE(gpu::stats().netRuns, 5L + 8L);
+        check();
+        if (QTest::currentTestFailed()) return;
+        // Nothing of the network fits: all of it elsewhere, each part tried and none given out twice.
+        gpu::setBufferRefusedForTesting(size_t(64) << 10);
+        gpu::resetStats();
+        asked = 0;
+        QVERIFY2(analyse(onGpu, got), why.c_str());
+        QCOMPARE(asked, 1);
+        QCOMPARE(gpu::stats().netRuns, 0L);
+        check();
     }
 
     // The video depth network on the GPU (render/VideoDepthGpu.h) against ONNX Runtime on the processor, part by part
@@ -41196,7 +41315,8 @@ colorspaces:
                         QVERIFY2(st.hwGpuCopies == (std::string(how) == "vulkan" ? 0 : 1), qPrintable(at + QStringLiteral(": %1 copied on the GPU").arg(st.hwGpuCopies)));
                     } else {
                         QVERIFY2(st.hwMapped == 0 && st.hwGpuCopies == 0, qPrintable(at));
-                        if (std::string(how) == "vulkan") QVERIFY2(st.hwReadBacks >= 1, qPrintable(at + ": no hardware frame"));
+                        // (frame 0 was copied back on the way to frame 2, asked for just before it, and kept)
+                        if (std::string(how) == "vulkan" && t != 0) QVERIFY2(st.hwReadBacks >= 1, qPrintable(at + ": no hardware frame"));
                     }
                 }
                 // The CPU path given the same hardware frames: each copied back once, as before.
@@ -41789,6 +41909,142 @@ private slots:
         QVERIFY(std::all_of(big.px.begin(), big.px.end(), [](float v) { return v == 0; }));
     }
 
+    // A large new buffer asks the system for large pages (Linux), and holds what is put in it as any other.
+    void largeFramesAskForLargePages() {
+        Image img(1920, 1080);
+        img.fill(0.25f, 0.5f, 0.75f, 1);
+        for (int y : {0, 1, 539, 1079}) QCOMPARE(img.at(1919, y)[2], 0.75f);
+        const Image small(64, 64);
+        QCOMPARE(small.at(63, 63)[3], 0.0f);
+#ifdef Q_OS_LINUX
+        QFile maps("/proc/self/smaps");
+        if (!QFile::exists("/sys/kernel/mm/transparent_hugepage/enabled") || !maps.open(QIODevice::ReadOnly)) QSKIP("This system has no large pages");
+        const quint64 middle = quint64(reinterpret_cast<quintptr>(img.at(960, 540)));
+        bool here = false, told = false, asked = false;
+        for (const QByteArray& line : maps.readAll().split('\n')) {
+            const QList<QByteArray> range = line.left(line.indexOf(' ')).split('-');
+            bool from = false, to = false;
+            if (range.size() == 2) {
+                const quint64 a = range[0].toULongLong(&from, 16), b = range[1].toULongLong(&to, 16);
+                if (from && to) here = middle >= a && middle < b;
+            }
+            if (here && line.startsWith("VmFlags:")) told = true, asked = line.contains(" hg");
+        }
+        if (!told) QSKIP("This system does not say");
+        QVERIFY(asked);
+#endif
+    }
+
+    // The upper halves of the processor's wide registers, left in use by the drawing of the interface or a plug-in, make
+    // every power, logarithm and sine many times as slow. They are cleared where work begins, in every thread it is given to.
+    void wideRegistersAreClearedBeforeWork() {
+#if defined(__x86_64__) && defined(__GNUC__) && !defined(__AVX__)
+        __builtin_cpu_init();
+        if (!__builtin_cpu_supports("avx")) QSKIP("This processor has no wide registers");
+        // (one register is enough to tell: clearing them clears the upper half of each)
+        auto use = [] { __asm__ volatile("vcmpps $15, %%ymm15, %%ymm15, %%ymm15" : : : "xmm15"); };
+        auto inUse = [] {
+            alignas(16) uint32_t upper[4] = {};
+            __asm__ volatile("vextractf128 $1, %%ymm15, %0" : "=m"(upper) : : );
+            return (upper[0] | upper[1] | upper[2] | upper[3]) != 0;
+        };
+        use();
+        QVERIFY(inUse());
+        clearWideRegisters();
+        QVERIFY(!inUse());
+        // Rows given to every core, and few enough to be done in this thread.
+        for (const int h : {1080, 8}) {
+            for (int round = 0; round < 5; ++round) {
+                std::atomic<int> left{0};
+                use();
+                parallelRows(h, [&](int, int) {
+                    left += inUse();
+                    use();  // (for the next one this thread is given)
+                });
+                QCOMPARE(left.load(), 0);
+            }
+        }
+        // An effect, whatever was done before it.
+        Image img(64, 36);
+        img.fill(0.2f, 0.4f, 0.6f, 1);
+        use();
+        applyVideoEffect(makeEffect("levels", 1), 0, img, 1.0);
+        QVERIFY(!inUse());
+#else
+        QSKIP("Built without the older instructions, or for a processor that has no such state");
+#endif
+    }
+
+    void quickBlursMatchThePlainSums() {
+        // The blurs work out four numbers at a time, row by row over every core. They give what the plain sums do, also
+        // where the picture is smaller than the blur or its rows aren't a multiple of four. (To the last bit on Intel;
+        // compilers for ARM may round a product and its sum once instead of twice.)
+        std::mt19937 rng(28);
+        std::uniform_real_distribution<float> any(-0.5f, 4.0f);
+        for (const auto& [w, h] : {std::pair(1, 1), std::pair(3, 2), std::pair(7, 5), std::pair(61, 43)})
+            for (const int n : {1, 3, 4})
+                for (const int r : {0, 1, 2, 9}) {
+                    std::vector<float> kernel, v(size_t(w * h * n)), tmp;
+                    for (int i = -r; i <= r; ++i) kernel.push_back(float(std::exp(-0.05 * i * i)));
+                    for (float& f : v) f = any(rng);
+                    std::vector<float> across(v.size()), down(v.size());
+                    auto at = [&](std::vector<float>& of, int x, int y, int c) -> float& {
+                        return of[size_t((std::clamp(y, 0, h - 1) * w + std::clamp(x, 0, w - 1)) * n + c)];
+                    };
+                    for (int y = 0; y < h; ++y)
+                        for (int x = 0; x < w; ++x)
+                            for (int c = 0; c < n; ++c)
+                                for (int i = -r; i <= r; ++i) at(across, x, y, c) += kernel[size_t(i + r)] * at(v, x + i, y, c);
+                    for (int y = 0; y < h; ++y)
+                        for (int x = 0; x < w; ++x)
+                            for (int c = 0; c < n; ++c)
+                                for (int i = -r; i <= r; ++i) at(down, x, y, c) += kernel[size_t(i + r)] * at(across, x, y + i, c);
+                    kernelBlur(v, tmp, w, h, n, kernel);
+                    for (size_t i = 0; i < v.size(); ++i)
+                        QVERIFY2(std::abs(v[i] - down[i]) <= 1e-5f * std::max(1.0f, std::abs(down[i])),
+                                 qPrintable(QStringLiteral("%1x%2, %3 channels, reach %4: %5, not %6").arg(w).arg(h).arg(n).arg(r).arg(v[i]).arg(down[i])));
+                }
+
+        // Whole numbers downwards, also below nought and on them.
+        for (const double v : {0.0, 0.25, 1.0, 1.999, -0.0, -0.25, -1.0, -1.5, -7.0, 1e6 + 0.5, -1e6 - 0.5, 1.5e9}) QCOMPARE(floorToInt(v), int(std::floor(v)));
+
+        // Noise stays within its bounds however far along it is read.
+        for (const double far : {2.2e9 + 0.5, -2.2e9 - 0.5, 1e15}) {
+            const double v = sfx::valueNoise(0.3, 0.4, far, 1);
+            QVERIFY2(v >= -1.0001 && v <= 1.0001, qPrintable(QString::number(v)));
+        }
+
+        // A smear along a line, against each of its samples read a channel at a time: nothing beyond the frame's edge.
+        Image img(131, 37);
+        for (int y = 0; y < img.height; ++y)
+            for (int x = 0; x < img.width; ++x)
+                for (int c = 0; c < 4; ++c) img.at(x, y)[c] = any(rng);
+        const Image src = img;
+        const double length = 23, angle = 33 * M_PI / 180, dx = std::cos(angle), dy = std::sin(angle);
+        const int taps = 23;
+        Project p;
+        Effect smear = makeEffect(p, "directional_blur");
+        smear.params["length"] = length;
+        smear.params["angle"] = 33.0;
+        vfx::directionalBlur(smear, 0, img, 1);
+        auto px = [&](int x, int y, int c) { return x < 0 || y < 0 || x >= src.width || y >= src.height ? 0.0f : src.at(x, y)[c]; };
+        for (int y = 0; y < img.height; ++y)
+            for (int x = 0; x < img.width; ++x)
+                for (int c = 0; c < 4; ++c) {
+                    float sum = 0;
+                    for (int k = 0; k < taps; ++k) {
+                        const double s = (double(k) / (taps - 1) - 0.5) * length;
+                        const double sx = x + 0.5 + dx * s - 0.5, sy = y + 0.5 + dy * s - 0.5;
+                        const int x0 = int(std::floor(sx)), y0 = int(std::floor(sy));
+                        const float fx = float(sx - x0), fy = float(sy - y0);
+                        const float top = px(x0, y0, c) + (px(x0 + 1, y0, c) - px(x0, y0, c)) * fx;
+                        const float bottom = px(x0, y0 + 1, c) + (px(x0 + 1, y0 + 1, c) - px(x0, y0 + 1, c)) * fx;
+                        sum += top + (bottom - top) * fy;
+                    }
+                    if (std::abs(img.at(x, y)[c] - sum / float(taps)) > 1e-5f)
+                        QFAIL(qPrintable(QStringLiteral("(%1, %2) channel %3: %4, not %5").arg(x).arg(y).arg(c).arg(img.at(x, y)[c]).arg(sum / float(taps))));
+                }
+    }
     void everyRowIsGivenOnce() {
         // Whatever the height, each row goes to one band, bands of at least 16 rows unless the picture has fewer; and
         // a call from inside a band does its own rows there.

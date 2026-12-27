@@ -42,9 +42,19 @@ public:
     UnreadFootage& operator=(const UnreadFootage&) = delete;
     // The first file not all of which could be read ("" none).
     std::string file() const;
+    // Sound asked for that the pool leaves out of a file it did read, which pauses for longer than is kept
+    // (AudioBuffer::goesOnAt): no failure, but whoever gets the export is told.
+    struct LeftOut {
+        std::string file;
+        double from = 0;           // seconds into it
+        std::string time() const;  // the same as "1:15:00"
+    };
+    std::vector<LeftOut> leftOut() const;
 
     static UnreadFootage* here();                // the one that stands on this thread (null: none)
+    const UnreadFootage* outer() const { return outer_; }  // the one that stood before it (null: none)
     static void note(const std::string& path);   // this thread was given something in place of what could not be read
+    static void noteLeftOut(const std::string& path, double from);
     // A thread at work for the one `watch` stands on (null: for none).
     class On {
     public:
@@ -61,6 +71,7 @@ private:
     UnreadFootage* outer_;
     mutable std::mutex m_;
     std::string file_;
+    std::vector<LeftOut> leftOut_;
 };
 
 class MediaPool {
@@ -75,7 +86,7 @@ public:
     bool videoSize(const std::string& path, int& w, int& h);
 
     // Fully decoded stereo audio at `sampleRate` (blocking on first use), of a file or an audioKey. Where the file could not
-    // be read to its end it is the sound up to there (AudioBuffer::cutShort), which is noted (UnreadFootage), and the rest
+    // be read to its end it is the sound up to there (AudioBuffer::unread), which is noted (UnreadFootage), and the rest
     // is asked for again after a while.
     AudioBufferPtr audio(const std::string& path, int sampleRate);
     // Returns cached audio or nullptr without decoding.

@@ -1,12 +1,15 @@
 #include "Image.h"
 
 #include "core/Expression.h"
+#include "core/WideRegisters.h"
 #include "media/Float4.h"
 #include "media/YcbcrExact.h"
 
 #include <QtCore/qfloat16.h>
 
 #include <algorithm>
+#include <cerrno>
+#include <cstdint>
 #include <cmath>
 #include <tuple>
 #include <type_traits>
@@ -17,6 +20,9 @@
 #include <thread>
 #ifdef __GLIBC__
 #include <malloc.h>
+#endif
+#ifdef __linux__
+#include <sys/mman.h>
 #endif
 
 namespace montage {
@@ -33,6 +39,22 @@ const bool kHeapTuned = [] {
     return true;
 }();
 }  // namespace
+
+void adviseLargePages(void* p, size_t bytes) noexcept {
+#if defined(__linux__) && defined(MADV_HUGEPAGE)
+    // Only whole large pages inside the buffer: its neighbours are not ours.
+    constexpr uintptr_t kPage = uintptr_t(2) << 20;
+    const uintptr_t from = (reinterpret_cast<uintptr_t>(p) + kPage - 1) & ~(kPage - 1);
+    const uintptr_t to = (reinterpret_cast<uintptr_t>(p) + bytes) & ~(kPage - 1);
+    if (to <= from) return;
+    const int before = errno;  // (a refusal is no error of the caller's)
+    madvise(reinterpret_cast<void*>(from), to - from, MADV_HUGEPAGE);
+    errno = before;
+#else
+    (void)p;
+    (void)bytes;
+#endif
+}
 
 void Image::fill(float r, float g, float b, float a) {
     const float c[4] = {r * a, g * a, b * a, a};
@@ -537,6 +559,7 @@ void parallelRows(int height, const std::function<void(int, int)>& fn) {
     constexpr size_t kBandsEach = 4;
     const int bands = int(std::min<size_t>(p.size() * kBandsEach, size_t(std::max(1, height / 16))));
     if (bands <= 1 || p.size() <= 1 || tInsideWorker) {
+        clearWideRegisters();
         fn(0, height);
         return;
     }
@@ -554,8 +577,10 @@ void parallelRows(int height, const std::function<void(int, int)>& fn) {
         p.submit([&] {
             {
                 ExpressionScope scope(where.project, where.sequence, where.clip, where.cancel);
-                for (int b; (b = next.fetch_add(1)) < bands;)
+                for (int b; (b = next.fetch_add(1)) < bands;) {
+                    clearWideRegisters();  // (as the thread that started this one left them, or the band before)
                     fn(int(int64_t(height) * b / bands), int(int64_t(height) * (b + 1) / bands));
+                }
             }
             std::lock_guard lock(m);
             if (--remaining == 0) cv.notify_one();

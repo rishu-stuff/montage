@@ -46,11 +46,6 @@ QJsonObject toolResult(const QString& text, const QJsonObject& structured, bool 
     return r;
 }
 
-QString canonical(const QString& path) {
-    const QFileInfo fi(path);
-    return fi.exists() ? fi.canonicalFilePath() : QDir::cleanPath(fi.absoluteFilePath());
-}
-
 // The project as the link compares it: the playhead and marks set aside, since playback moves them, and what the
 // files say (a growing recording's length is read again while a tool runs, outside any edit).
 Project withoutMarks(Project p) {
@@ -422,7 +417,7 @@ void LiveLink::addAppTool(const QByteArray& toolJson, AppTool run) {
 
 bool LiveLink::targetsOpenProject(const QJsonObject& args) const {
     const QString named = args.value("project").toString();
-    return named.isEmpty() || (!state_->filePath().isEmpty() && canonical(named) == canonical(state_->filePath()));
+    return named.isEmpty() || (!state_->filePath().isEmpty() && state_->realPath(named) == state_->realPath(state_->filePath()));
 }
 
 QString LiveLink::snapshotPath() const {
@@ -712,8 +707,17 @@ void LiveLink::pump() {
     QJsonObject args = params.value("arguments").toObject();
     // A project named by the file a Save As is still writing is waited for: it is the open one then.
     if (const QString named = args.value("project").toString(); state_->saving() && !named.isEmpty() && !targetsOpenProject(args) &&
-                                                               canonical(named) == canonical(state_->savingTo()))
-        state_->finishSaving();
+                                                               state_->realPath(named) == state_->realPath(state_->savingTo())) {
+        const QPointer<LiveLink> alive(this);
+        const bool saved = state_->finishSaving();
+        if (!alive) return;
+        if (!saved) {  // (held up, and the person gave up waiting for it)
+            busy_ = false;
+            job.done(compact(QJsonObject{{"jsonrpc", "2.0"}, {"id", msg.value("id")},
+                                         {"result", toolResult(QStringLiteral("%1 is still being saved: try again once it is").arg(named), {}, true)}}));
+            return pump();
+        }
+    }
     const ToolInfo* info = toolInfo(tool);
     const bool live = info && info->takesProject && targetsOpenProject(args);
     if (live && job.generation != state_->projectGeneration()) {

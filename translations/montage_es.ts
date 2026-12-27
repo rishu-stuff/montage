@@ -8134,7 +8134,7 @@
     </message>
     <message>
         <source>PulseAudio sound</source>
-        <translation type="unfinished">Sonido de pulsoAudio</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>AVFoundation camera or capture card</source>
@@ -8166,7 +8166,7 @@
     </message>
     <message>
         <source>The template was not saved: %1</source>
-        <translation type="unfinished">La plantilla no se ha guardado: %1</translation>
+        <translation type="unfinished">No se guardó la plantilla: %1</translation>
     </message>
     <message numerus="yes">
         <source>Saved &quot;%1&quot; with %n field(s)</source>
@@ -8644,7 +8644,7 @@ Download it now?</source>
     </message>
     <message>
         <source>Speaking…</source>
-        <translation type="unfinished">Hablando…</translation>
+        <translation type="unfinished">Generando la voz…</translation>
     </message>
     <message>
         <source>Add to Dictionary</source>
@@ -8660,7 +8660,7 @@ Download it now?</source>
     </message>
     <message>
         <source>This project is open read-only</source>
-        <translation type="unfinished">Este proyecto es abierto sólo de lectura</translation>
+        <translation type="unfinished">Este proyecto está abierto en solo lectura</translation>
     </message>
     <message>
         <source>Select the audio clips to separate</source>
@@ -8672,29 +8672,29 @@ Download it now?</source>
     </message>
     <message>
         <source>Separating stems uses Spleeter (Deezer Research, MIT), which runs on this computer.</source>
-        <translation type="unfinished">Los tallos separadores utilizan Spleeter (Deezer Research, MIT), que se ejecuta en este ordenador.</translation>
+        <translation type="unfinished">La separación de stems usa Spleeter (Deezer Research, MIT), que funciona en este ordenador.</translation>
     </message>
     <message>
         <source>Separate Stems</source>
-        <translation type="unfinished">Tallos separados</translation>
+        <translation type="unfinished">Separar stems</translation>
     </message>
     <message>
         <source>Separating stems…</source>
-        <translation type="unfinished">Separando tallos…</translation>
+        <translation type="unfinished">Separando stems…</translation>
     </message>
     <message>
         <source>The stems could not be read: %1</source>
-        <translation type="unfinished">Los tallos no se pueden leer: %1</translation>
+        <translation type="unfinished">No se pudieron leer los stems: %1</translation>
     </message>
     <message>
         <source>The stems could not be placed</source>
-        <translation type="unfinished">Los tallos no se podían colocar</translation>
+        <translation type="unfinished">No se pudieron colocar los stems</translation>
     </message>
     <message numerus="yes">
         <source>Separated %n clip(s) into %1 stems each</source>
         <translation type="unfinished">
-            <numerusform>Separado %n clips en %1 tallos cada uno</numerusform>
-            <numerusform>Separado %n clips en %1 tallos cada uno</numerusform>
+            <numerusform>%n clip separado en %1 stems</numerusform>
+            <numerusform>%n clips separados en %1 stems cada uno</numerusform>
         </translation>
     </message>
     <message>
@@ -8832,7 +8832,7 @@ Download it now?</source>
     </message>
     <message>
         <source>The reference clip has no H.264, HEVC, ProRes, AAC or PCM track to rebuild from</source>
-        <translation type="unfinished">El clip de referencia no tiene pista H.264, HEVC, ProRes, AAC o PCM para reconstruir desde</translation>
+        <translation type="unfinished">El clip de referencia no tiene ninguna pista H.264, HEVC, ProRes, AAC o PCM a partir de la cual reconstruir</translation>
     </message>
     <message>
         <source>Montage cannot rebuild %1 media yet (H.264, HEVC, ProRes, AAC and PCM)</source>
@@ -8852,7 +8852,7 @@ Download it now?</source>
     </message>
     <message>
         <source>The AAC decoder cannot be opened</source>
-        <translation type="unfinished">El descodificador AAC no se puede abrir</translation>
+        <translation type="unfinished">No se puede abrir el decodificador AAC</translation>
     </message>
     <message>
         <source>The reference clip&apos;s pictures cannot be read</source>
@@ -8971,7 +8971,7 @@ Download it now?</source>
     </message>
     <message>
         <source>Separation is into 2, 3, 4 or 5 stems or two speakers</source>
-        <translation type="unfinished">La separación es en 2, 3, 4 o 5 tallos o dos altavoces</translation>
+        <translation type="unfinished">La separación es en 2, 3, 4 o 5 stems o en dos hablantes</translation>
     </message>
     <message>
         <source>Separating dialogue, music and effects uses Bandit v2 (Watcharasupat, Wu and Orife; the model is licensed CC BY-SA 4.0), which runs on this computer.</source>
@@ -9514,11 +9514,11 @@ Download it now?</source>
     </message>
     <message>
         <source>OPENAI_API_KEY, or none for a local server</source>
-        <translation type="unfinished">OPINAI_API_KEY, o ninguno para un servidor local</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>ANTHROPIC_API_KEY</source>
-        <translation type="unfinished">ANTROPIC_API_LAVE</translation>
+        <translation type="unfinished">ANTHROPIC_API_KEY</translation>
     </message>
     <message>
         <source>Service:</source>
@@ -9667,7 +9667,7 @@ Download it now?</source>
     </message>
     <message>
         <source>The project is open read-only</source>
-        <translation type="unfinished">El proyecto es abierto sólo de lectura</translation>
+        <translation type="unfinished">El proyecto está abierto en solo lectura</translation>
     </message>
     <message>
         <source>No approved step is left to carry out</source>
@@ -9933,7 +9933,7 @@ Download it now?</source>
     </message>
     <message>
         <source>Write some descriptions first</source>
-        <translation type="unfinished">Escribir algunas descripciones primero</translation>
+        <translation type="unfinished">Escribe primero algunas descripciones</translation>
     </message>
     <message>
         <source>Clear Voiced Descriptions</source>
@@ -10666,7 +10666,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Replaces the captions in &quot;%1&quot;.</source>
-        <translation type="unfinished">Reemplaza los subtítulos en « %1 ».</translation>
+        <translation type="unfinished">Reemplaza los subtítulos de «%1».</translation>
     </message>
     <message>
         <source>Sounds are recognised by CLAP (LAION, Apache-2.0), which runs on this computer. Without it the captions describe no sounds.</source>
@@ -10789,7 +10789,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Advanced SubStation Alpha (*.ass *.ssa)</source>
-        <translation type="unfinished">Subestación Alfa avanzada (*.ass *.ssa)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Blu-ray subtitle pictures, PGS (*.sup)</source>
@@ -10829,7 +10829,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Look:</source>
-        <translation type="unfinished">Mira:</translation>
+        <translation type="unfinished">Look:</translation>
     </message>
     <message>
         <source>% of height</source>
@@ -11168,7 +11168,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Translate Transcript</source>
-        <translation type="unfinished">Traduce la transcripción</translation>
+        <translation type="unfinished">Traducir transcripción</translation>
     </message>
 </context>
 <context>
@@ -11223,7 +11223,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>srt://0.0.0.0:9000?mode=listener</source>
-        <translation type="unfinished">srt://0.0.0.0:9000?mode=escuchador</translation>
+        <translation type="unfinished">srt://0.0.0.0:9000?mode=listener</translation>
     </message>
     <message>
         <source>video=Camera name</source>
@@ -11311,7 +11311,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Options are name=value, apart by spaces</source>
-        <translation type="unfinished">Las opciones son nombre=valor, aparte de espacios</translation>
+        <translation type="unfinished">Las opciones se escriben como name=value, separadas por espacios</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -11370,7 +11370,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>interface=address interface2=address (ST 2022-7&apos;s second path)</source>
-        <translation type="unfinished">interfaz=interfaz de dirección2=dirección (segunda ruta de ST 2022-7)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Montage capture</source>
@@ -11413,7 +11413,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>This build does not open &quot;%1&quot; (see &quot;kinds&quot;)</source>
-        <translation type="unfinished">Esta compilación no abre « %1 » (véase « tipos »)</translation>
+        <translation type="unfinished">Esta compilación no abre «%1» (ver «kinds»)</translation>
     </message>
     <message>
         <source>Recording to %1</source>
@@ -11449,7 +11449,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Live package while recording</source>
-        <translation type="unfinished">Paquete en vivo mientras se graba</translation>
+        <translation type="unfinished">Paquete en directo durante la grabación</translation>
     </message>
     <message>
         <source>The package&apos;s folder (what it held is replaced)</source>
@@ -11497,11 +11497,11 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>AC-3 (to 5.1)</source>
-        <translation type="unfinished">AC-3 (a 5.1)</translation>
+        <translation type="unfinished">AC-3 (hasta 5.1)</translation>
     </message>
     <message>
         <source>E-AC-3 (to 7.1)</source>
-        <translation type="unfinished">E-AC-3 (a 7.1)</translation>
+        <translation type="unfinished">E-AC-3 (hasta 7.1)</translation>
     </message>
     <message>
         <source>None</source>
@@ -11585,7 +11585,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>No live package is being made</source>
-        <translation type="unfinished">No se está haciendo ningún paquete en vivo</translation>
+        <translation type="unfinished">No se está creando ningún paquete en directo</translation>
     </message>
     <message>
         <source>Chapter %1</source>
@@ -11597,7 +11597,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Live package: %1</source>
-        <translation type="unfinished">Paquete en vivo: %1</translation>
+        <translation type="unfinished">Paquete en directo: %1</translation>
     </message>
     <message>
         <source>A live package needs a folder</source>
@@ -11605,11 +11605,11 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>The live package&apos;s captions are auto, always or none</source>
-        <translation type="unfinished">Los subtítulos del paquete en vivo son automáticos, siempre o ninguno</translation>
+        <translation type="unfinished">Los subtítulos del paquete en directo son auto, always o none</translation>
     </message>
     <message>
         <source>The live package&apos;s window is 3 to 100, its segments cmaf or ts, its sound aac, libopus, ac3, eac3 or none</source>
-        <translation type="unfinished">La ventana del paquete en vivo es de 3 a 100, sus segmentos cmaf o ts, su sonido aac, libopus, ac3, eac3 o ninguno</translation>
+        <translation type="unfinished">La ventana del paquete en directo va de 3 a 100, sus segmentos son cmaf o ts y su sonido aac, libopus, ac3, eac3 o none</translation>
     </message>
     <message>
         <source>Low latency needs CMAF segments (its parts are CMAF chunks)</source>
@@ -11638,15 +11638,15 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     <message numerus="yes">
         <source>Live: %n segment(s)</source>
         <translation type="unfinished">
-            <numerusform>Live: %n segmentos</numerusform>
-            <numerusform>Live: %n segmentos</numerusform>
+            <numerusform>En directo: %n segmento</numerusform>
+            <numerusform>En directo: %n segmentos</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>Live package ended: %n segment(s)</source>
         <translation type="unfinished">
-            <numerusform>Paquete en vivo finalizado: %n segmentos</numerusform>
-            <numerusform>Paquete en vivo finalizado: %n segmentos</numerusform>
+            <numerusform>Paquete en directo terminado: %n segmento</numerusform>
+            <numerusform>Paquete en directo terminado: %n segmentos</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -11684,7 +11684,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>This build does not record &quot;%1&quot; (see &quot;kinds&quot;)</source>
-        <translation type="unfinished">Esta compilación no registra « %1 » (véase « tipos »)</translation>
+        <translation type="unfinished">Esta compilación no graba «%1» (ver «kinds»)</translation>
     </message>
     <message>
         <source>jpeg_xs_bpp is 0.5 to 24 bits a pixel</source>
@@ -12505,7 +12505,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>“%1” is not a timecode.</source>
-        <translation type="unfinished">« %1 » no es un código de tiempo.</translation>
+        <translation type="unfinished">«%1» no es un código de tiempo.</translation>
     </message>
     <message>
         <source>Comparing the shots with the reference…</source>
@@ -12607,7 +12607,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Mark each cue not yet marked as vocal or instrumental, from how much of it the vocal stem holds</source>
-        <translation type="unfinished">Marca cada señal no marcada como vocal o instrumental, de cuánto de ella el tallo vocal sostiene</translation>
+        <translation type="unfinished">Marca cada cue aún sin marcar como vocal o instrumental, según cuánto de él contiene el stem vocal</translation>
     </message>
     <message>
         <source>Export…</source>
@@ -12690,7 +12690,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Suggest Vocal needs the music stem model (Separate Stems downloads it)</source>
-        <translation type="unfinished">Sugerir Vocal necesita el modelo stem de música (Separar los tallos lo descarga)</translation>
+        <translation type="unfinished">La sugerencia de voz necesita el modelo de stems de música (Separar stems lo descarga)</translation>
     </message>
     <message>
         <source>Every cue is marked vocal or instrumental</source>
@@ -12922,7 +12922,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>No deck connected: &quot;connect&quot; first</source>
-        <translation type="unfinished">No hay cubierta conectada: &quot;conectar&quot; primero</translation>
+        <translation type="unfinished">No hay ningún magnetoscopio conectado: primero «connect»</translation>
     </message>
     <message>
         <source>Unknown command</source>
@@ -12947,13 +12947,13 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     <message numerus="yes">
         <source>Capturing %n clip(s): &quot;status&quot; follows it</source>
         <translation type="unfinished">
-            <numerusform>Capturar clips %n: &quot;status&quot; sigue</numerusform>
-            <numerusform>Capturar clips %n: &quot;status&quot; sigue</numerusform>
+            <numerusform>Capturando %n clip: «status» muestra el progreso</numerusform>
+            <numerusform>Capturando %n clips: «status» muestra el progreso</numerusform>
         </translation>
     </message>
     <message>
         <source>in and out must be timecodes on the tape, In before Out</source>
-        <translation type="unfinished">dentro y fuera deben estar los códigos de tiempo en la cinta, adentro antes de salir</translation>
+        <translation type="unfinished">in y out deben ser códigos de tiempo de la cinta, con la entrada antes de la salida</translation>
     </message>
     <message>
         <source>No sequence open</source>
@@ -12965,7 +12965,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Editing to tape from %1 to %2: &quot;status&quot; follows it</source>
-        <translation type="unfinished">La edición a cinta de %1 a %2: &quot;estado&quot; sigue</translation>
+        <translation type="unfinished">Volcando a cinta de %1 a %2: «status» muestra el progreso</translation>
     </message>
     <message>
         <source>Unknown action</source>
@@ -13284,11 +13284,11 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>“%1” is gone</source>
-        <translation type="unfinished">« %1 » ha desaparecido</translation>
+        <translation type="unfinished">«%1» ya no está</translation>
     </message>
     <message>
         <source>“%1” was moved</source>
-        <translation type="unfinished">« %1 » se movió</translation>
+        <translation type="unfinished">«%1» se movió</translation>
     </message>
     <message>
         <source>no project is open</source>
@@ -13331,7 +13331,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     <name>montage::EditorState</name>
     <message>
         <source>This project is open read-only (File › Edit Project to make changes)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Este proyecto está abierto en solo lectura (Archivo › Editar proyecto para hacer cambios)</translation>
     </message>
     <message>
         <source>Read-only: %1 is editing this project</source>
@@ -13485,7 +13485,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>The project is open read-only: use Edit Project, or Save As to keep a copy of your own</source>
-        <translation type="unfinished">El proyecto está abierto sólo lectura: use Editar proyecto o Guardar como para guardar una copia suya</translation>
+        <translation type="unfinished">El proyecto está abierto en solo lectura: usa Editar proyecto, o Guardar como para tener tu propia copia</translation>
     </message>
     <message>
         <source>%1 is editing this project: Save As to keep a copy of your own</source>
@@ -13505,7 +13505,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Your changes here are not saved: Save As to keep them, or discard them to edit the saved project</source>
-        <translation type="unfinished">Sus cambios aquí no se guardan: Guardar como para guardarlos, o descartarlos para editar el proyecto guardado</translation>
+        <translation type="unfinished">Tus cambios aquí no están guardados: usa Guardar como para conservarlos o descártalos para editar el proyecto guardado</translation>
     </message>
     <message>
         <source>The project&apos;s folder cannot be written to</source>
@@ -13521,7 +13521,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>%1 took over this project: it is read-only now (Save As keeps your changes)</source>
-        <translation type="unfinished">%1 se hizo cargo de este proyecto: es de sólo lectura ahora (Guardar como mantiene sus cambios)</translation>
+        <translation type="unfinished">%1 tomó el control de este proyecto: ahora es de solo lectura (Guardar como conserva tus cambios)</translation>
     </message>
     <message>
         <source>%1 was saved by %2: showing the latest</source>
@@ -13533,7 +13533,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>%1 is free to edit: File › Edit Project</source>
-        <translation type="unfinished">%1 es libre de editar: Archivo › Editar proyecto</translation>
+        <translation type="unfinished">%1 ya se puede editar: Archivo › Editar proyecto</translation>
     </message>
     <message>
         <source>New VFX versions: %1</source>
@@ -13560,7 +13560,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>Opened read-only: a newer version of Montage saved this project, and saving it here would lose what this version does not know (%1). Save As keeps a copy without it.</source>
-        <translation type="unfinished">Abierto sólo lectura: una versión más reciente de Montage salvó este proyecto, y guardarlo aquí perdería lo que esta versión no sabe (%1). Guardar como mantiene una copia sin ella.</translation>
+        <translation type="unfinished">Abierto en solo lectura: una versión más reciente de Montage guardó este proyecto y, al guardarlo aquí, se perdería lo que esta versión no conoce (%1). Guardar como conserva una copia sin ello.</translation>
     </message>
     <message>
         <source>Sequence settings changed to match %1, its colour space to %2</source>
@@ -13568,7 +13568,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>A newer version of Montage saved %1. What this version does not know of it is left out%2</source>
-        <translation type="unfinished">Una versión más reciente de Montage guardado %1. Lo que esta versión no sabe de ella se ha dejado fuera%2</translation>
+        <translation type="unfinished">Una versión más reciente de Montage guardó %1. Lo que esta versión no conoce queda fuera%2</translation>
     </message>
     <message numerus="yes">
         <source>%1 and %n more</source>
@@ -13584,6 +13584,10 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     <message>
         <source>Heard as this project had them, their sound end to end and not at the times their files give: %1. Interpret Footage changes it.</source>
         <translation type="unfinished">He oído que este proyecto los tenía, su sonido termina y no en las veces que sus archivos dan: %1. Interpretar Footage lo cambia.</translation>
+    </message>
+    <message>
+        <source>%1 is still being saved</source>
+        <translation type="unfinished">%1 aún se está guardando</translation>
     </message>
 </context>
 <context>
@@ -14373,7 +14377,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>MXF as broadcasters&apos; ingest checks it: RDD 9 for MPEG-2 HD 4:2:2, or AMWA AS-11 with its programme metadata and parts (from markers named Part 1, Part 2... with a duration)</source>
-        <translation type="unfinished">MXF como ingerencia de los radiodifusores lo comprueba: RDD 9 para MPEG-2 HD 4:2:2, o AMWA AS-11 con sus metadatos y partes del programa (de marcadores llamados Parte 1, Parte 2... con una duración)</translation>
+        <translation type="unfinished">MXF como lo comprueba la ingesta de las emisoras: RDD 9 para MPEG-2 HD 4:2:2, o AMWA AS-11 con los metadatos y las partes del programa (de marcadores con duración llamados Part 1, Part 2...)</translation>
     </message>
     <message>
         <source>AS-11 Metadata...</source>
@@ -14385,7 +14389,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>CEA-708 captions</source>
-        <translation type="unfinished">Títulos CEA-708</translation>
+        <translation type="unfinished">Subtítulos CEA-708</translation>
     </message>
     <message>
         <source>The caption track as caption distribution packets (CEA-708 with the 608 bytes) in the file&apos;s ancillary data track (ST 436), as North American broadcasters take them</source>
@@ -14397,7 +14401,7 @@ moved or muted, its keyframes are made again as part of that edit. A keyframe yo
     </message>
     <message>
         <source>The caption track as OP-47 teletext subtitles in the ancillary data track, as UK, European and Australian broadcasters take them</source>
-        <translation type="unfinished">La pista de subtítulos como subtítulos de teletexto OP-47 en la pista de datos auxiliares, como Reino Unido, europeos y australianos las toman</translation>
+        <translation type="unfinished">La pista de subtítulos como teletexto OP-47 en la pista de datos auxiliares, como la piden las emisoras británicas, europeas y australianas</translation>
     </message>
     <message>
         <source>Ancillary data:</source>
@@ -14498,7 +14502,7 @@ HDR output is 10-bit and tagged; PQ carries HDR10 metadata.</source>
     </message>
     <message>
         <source>Packed exports say how their eyes are packed (MP4 st3d, Matroska StereoMode; MOV keeps none), so 3D players, headsets and YouTube show them in depth</source>
-        <translation type="unfinished">Las exportaciones empaquetadas dicen cómo están empaquetados sus ojos (MP4 st3d, Matroska StereoMode; MOV no mantiene ninguno), por lo que los reproductores 3D, auriculares y YouTube muestran en profundidad</translation>
+        <translation type="unfinished">Las exportaciones con los dos ojos en una imagen indican cómo están dispuestos (MP4 st3d, Matroska StereoMode; MOV no lo guarda), para que los reproductores 3D, los visores y YouTube las muestren en relieve</translation>
     </message>
     <message>
         <source>Stereo 3D:</source>
@@ -14614,11 +14618,12 @@ HDR output is 10-bit and tagged; PQ carries HDR10 metadata.</source>
     <message>
         <source>Stems for delivery: each track&apos;s, bus&apos;s or role&apos;s part of the mix, exactly as it plays in it,
 written beside the export as &quot;&lt;name&gt; - &lt;track&gt;.wav&quot;. Together they add up to the mix.</source>
-        <translation type="unfinished">Tallos para entrega: cada pista, autobús o papel parte de la mezcla, exactamente como juega en ella, escrito junto a la exportación como &quot;&lt;name&gt; - &lt;track&gt;Juntos se suman a la mezcla.</translation>
+        <translation type="unfinished">Stems para entrega: la parte de cada pista, bus o rol en la mezcla, exactamente como suena en ella,
+escrita junto a la exportación como «&lt;name&gt; - &lt;track&gt;.wav». Juntos suman la mezcla.</translation>
     </message>
     <message>
         <source>Stems:</source>
-        <translation type="unfinished">Tallos:</translation>
+        <translation type="unfinished">Stems:</translation>
     </message>
     <message>
         <source>Top left</source>
@@ -14788,7 +14793,7 @@ The certificate must be issued by a certificate authority (not signed by itself)
     </message>
     <message>
         <source>One property a line, as Name=value, by the names AS-11 and the DPP give them. What is left out comes from the sequence: its name as the titles, the languages, captions, loudness standard, the line-up and clock from markers named Line-up and Clock, and the parts from markers with a duration named Part 1, Part 2... The DPP also needs ProductionNumber, Synopsis, Originator, ContactEmail and ContactTelephoneNumber.</source>
-        <translation type="unfinished">Una propiedad una línea, como Name=value, por los nombres AS-11 y el DPP les dan. Lo que queda fuera de la secuencia: su nombre como los títulos, los idiomas, subtítulos, estándar de ruido, la alineación y el reloj de marcadores llamados Line-up y Clock, y las partes de marcadores con una duración llamada Parte 1, Parte 2... El DPP también necesita ProductionNumber, Sinopsis, Creador, ContactoEmail y ContactTelephoneNumber.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Uses the caption track &quot;%1&quot;</source>
@@ -14876,7 +14881,7 @@ The certificate must be issued by a certificate authority (not signed by itself)
     </message>
     <message>
         <source> (tone mapped)</source>
-        <translation type="unfinished"> (tono mapeado)</translation>
+        <translation type="unfinished"> (con mapeo de tonos)</translation>
     </message>
     <message>
         <source>MOV keeps no 3D or 360° metadata: choose MP4 or MKV for players and YouTube to recognise it</source>
@@ -15275,7 +15280,7 @@ Do you want to replace it?</source>
     </message>
     <message>
         <source>Parts of the picture given more of the bits than the rest, each frame&apos;s passed to the encoder: H.264, HEVC and VP9 (VP9 then codes in its real-time mode)</source>
-        <translation type="unfinished">Partes de la imagen que dan más bits que el resto, cada cuadro pasa al codificador: H.264, HEVC y VP9 (VP9, luego codifica en su modo en tiempo real)</translation>
+        <translation type="unfinished">Partes de la imagen que reciben más bits que el resto, indicadas al codificador en cada fotograma: H.264, HEVC y VP9 (VP9 codifica entonces en su modo de tiempo real)</translation>
     </message>
     <message>
         <source>Faces</source>
@@ -15396,7 +15401,7 @@ rather than by the scaler&apos;s faster fixed-point arithmetic (planar Y′CbCr 
     </message>
     <message>
         <source>For the web, a phone or a television: H.264 in good quality, tone mapped to Rec.709</source>
-        <translation type="unfinished">Para la web, un teléfono o un televisor: H.264 en buena calidad, el tono trazado a Rec.709</translation>
+        <translation type="unfinished">Para la web, un teléfono o un televisor: H.264 en buena calidad, con mapeo de tonos a Rec.709</translation>
     </message>
     <message>
         <source>For the web, a phone or a television: H.264 in good quality</source>
@@ -15476,7 +15481,7 @@ rather than by the scaler&apos;s faster fixed-point arithmetic (planar Y′CbCr 
     </message>
     <message>
         <source>, and its stems</source>
-        <translation type="unfinished">, y sus tallos</translation>
+        <translation type="unfinished">, y sus stems</translation>
     </message>
     <message>
         <source>There is no room for it there: %1 is free.</source>
@@ -16428,11 +16433,11 @@ Projects it was inserted into play its pictures from there, so they would need r
     </message>
     <message>
         <source>A newer version of Montage saved this template: update Montage to use it.</source>
-        <translation type="unfinished">Una versión más reciente de Montage guardó esta plantilla: actualizar Montage para usarla.</translation>
+        <translation type="unfinished">Una versión más reciente de Montage guardó esta plantilla: actualiza Montage para usarla.</translation>
     </message>
     <message>
         <source>%1  (a newer version of Montage&apos;s)</source>
-        <translation type="unfinished">%1 (una versión más reciente de Montage)</translation>
+        <translation type="unfinished">%1  (de una versión más reciente de Montage)</translation>
     </message>
 </context>
 <context>
@@ -17508,7 +17513,7 @@ Put its Position on what it should follow first; Anchor then offsets it from tha
     </message>
     <message>
         <source>Write the camera as a Nuke .chan file and its points as a .ply beside it</source>
-        <translation type="unfinished">Escriba la cámara como un archivo Nuke .chan y sus puntos como un .play al lado</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Text:</source>
@@ -17955,7 +17960,7 @@ Drag the corners onto it in the Program monitor first; the clip beneath this one
     </message>
     <message>
         <source>A Lua formula for the value at each frame, such as &lt;code&gt;value + wiggle(2, 10)&lt;/code&gt;. It can use &lt;code&gt;value&lt;/code&gt; (the keyed value), &lt;code&gt;time&lt;/code&gt;, &lt;code&gt;frame&lt;/code&gt;, &lt;code&gt;wiggle(per second, amount)&lt;/code&gt;, &lt;code&gt;random(lo, hi)&lt;/code&gt;, &lt;code&gt;loopOut(&quot;cycle&quot;)&lt;/code&gt;, &lt;code&gt;param(&quot;clip&quot;, &quot;setting&quot;)&lt;/code&gt;, &lt;code&gt;audio(track)&lt;/code&gt;, &lt;code&gt;linear&lt;/code&gt;, &lt;code&gt;ease&lt;/code&gt; and Lua&apos;s maths (&lt;code&gt;sin&lt;/code&gt;, &lt;code&gt;abs&lt;/code&gt;, …).</source>
-        <translation type="unfinished">Una fórmula Lua para el valor en cada marco, como &lt;code&gt;valor + meneo(2, 10)&lt;/code&gt;. Puede utilizar &lt;code&gt;valor&lt;/code&gt; (el valor clave), &lt;code&gt;hora&lt;/code&gt;, &lt;code&gt;marco&lt;/code&gt;, &lt;code&gt;(por segundo, importe)&lt;/code&gt;, &lt;code&gt;al azar (lo, hola)&lt;/code&gt;, &lt;code&gt;loopOut(&quot;ciclo&quot;)&lt;/code&gt;, &lt;code&gt;param(&quot;clip&quot;, &quot;setting&quot;)&lt;/code&gt;, &lt;code&gt;audio(pista)&lt;/code&gt;, &lt;code&gt;lineal&lt;/code&gt;, &lt;code&gt;facilidad&lt;/code&gt; y las matemáticas de Lua (&lt;code&gt;pecado&lt;/code&gt;, &lt;code&gt;abs&lt;/code&gt;, …).</translation>
+        <translation type="unfinished">Una fórmula de Lua para el valor en cada fotograma, como &lt;code&gt;value + wiggle(2, 10)&lt;/code&gt;. Puede usar &lt;code&gt;value&lt;/code&gt; (el valor de los fotogramas clave), &lt;code&gt;time&lt;/code&gt;, &lt;code&gt;frame&lt;/code&gt;, &lt;code&gt;wiggle(per second, amount)&lt;/code&gt;, &lt;code&gt;random(lo, hi)&lt;/code&gt;, &lt;code&gt;loopOut(&quot;cycle&quot;)&lt;/code&gt;, &lt;code&gt;param(&quot;clip&quot;, &quot;setting&quot;)&lt;/code&gt;, &lt;code&gt;audio(track)&lt;/code&gt;, &lt;code&gt;linear&lt;/code&gt;, &lt;code&gt;ease&lt;/code&gt; y las funciones matemáticas de Lua (&lt;code&gt;sin&lt;/code&gt;, &lt;code&gt;abs&lt;/code&gt;, …).</translation>
     </message>
     <message>
         <source>Bake to Keyframes</source>
@@ -18195,7 +18200,7 @@ Drag the corners onto it in the Program monitor first; the clip beneath this one
     </message>
     <message>
         <source>Control points as x,y pairs in 0..1, e.g. &quot;0,0 0.25,0.2 0.75,0.8 1,1&quot;</source>
-        <translation type="unfinished">Puntos de control como pares x,y en 0.1, por ejemplo, &quot;0,0 0,25,0,0,0,0,0,0,0,8 1,1&quot;</translation>
+        <translation type="unfinished">Puntos de control como pares x,y en 0..1, p. ej., &quot;0,0 0.25,0.2 0.75,0.8 1,1&quot;</translation>
     </message>
     <message>
         <source>Presets</source>
@@ -18207,7 +18212,7 @@ Drag the corners onto it in the Program monitor first; the clip beneath this one
     </message>
     <message>
         <source>%1. To draw it, install Chrome, Chromium or Edge (or set MONTAGE_CHROMIUM)</source>
-        <translation type="unfinished">%1. Para dibujarlo, instalar Chrome, Cromo o borde (o establecer MONTAGE_CHROMIUM)</translation>
+        <translation type="unfinished">%1. Para dibujarlo, instala Chrome, Chromium o Edge (o define MONTAGE_CHROMIUM)</translation>
     </message>
     <message>
         <source>%1 cannot be drawn: %2</source>
@@ -18540,7 +18545,7 @@ Drag the corners onto it in the Program monitor first; the clip beneath this one
     </message>
     <message>
         <source>Draw a path with the pen as a Bézier mask on one of this layer&apos;s effects first</source>
-        <translation type="unfinished">Dibuja un camino con la pluma como una máscara Bézier en uno de los efectos de esta capa primero</translation>
+        <translation type="unfinished">Dibuja primero un trazado con la pluma como máscara Bézier en uno de los efectos de esta capa</translation>
     </message>
     <message>
         <source>Writing ST maps...</source>
@@ -18690,12 +18695,13 @@ Drag the corners onto it in the Program monitor first; the clip beneath this one
     </message>
     <message>
         <source>Track the surface the patch is on backwards from the playhead</source>
-        <translation type="unfinished">Seguimiento de la superficie el parche está en marcha hacia atrás desde el cabezal de juego</translation>
+        <translation type="unfinished">Sigue hacia atrás desde el cabezal la superficie en la que está el parche</translation>
     </message>
     <message>
         <source>Track the surface the patch is on from the playhead on, so the patch keeps to it in perspective.
 Draw the mask on this frame first; the surface round it is tracked, and its corners can then be dragged in the Program monitor and tracked again.</source>
-        <translation type="unfinished">Rastrear la superficie del parche desde el cabezal de juego, de modo que el parche se mantiene en perspectiva. Dibujar la máscara en este marco primero; la superficie alrededor de él se rastrea, y sus esquinas pueden ser arrastrados en el monitor del programa y rastreados de nuevo.</translation>
+        <translation type="unfinished">Sigue desde el cabezal la superficie en la que está el parche, para que se mantenga en ella en perspectiva.
+Dibuja primero la máscara en este fotograma; se sigue la superficie que la rodea, y después puedes arrastrar sus esquinas en el monitor de programa y volver a seguirla.</translation>
     </message>
     <message>
         <source>Dash Pattern</source>
@@ -18962,11 +18968,11 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>Expanded, BT.2446 Method A (SDR white at 1000 nits)</source>
-        <translation type="unfinished">expandido, BT.2446 Método A (blanco SDR a 1000 nits)</translation>
+        <translation type="unfinished">Expandido, BT.2446 método A (blanco SDR a 1000 nits)</translation>
     </message>
     <message>
         <source>Expanded, BT.2446 Method C (SDR white at about 330 nits)</source>
-        <translation type="unfinished">expandido, BT.2446 Método C (blanco SDR en unas 330 nits)</translation>
+        <translation type="unfinished">Expandido, BT.2446 método C (blanco SDR a unos 330 nits)</translation>
     </message>
     <message>
         <source>How the picture is shown in an HDR sequence. Expanded brings its highlights up so they look like HDR; titles and graphics made in Montage stay at reference white.</source>
@@ -19729,7 +19735,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>&lt;h3&gt;Montage %1&lt;/h3&gt;&lt;p&gt;Montage is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.&lt;/p&gt;&lt;p&gt;Montage is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License (the next tab) for more details.&lt;/p&gt;&lt;p&gt;Its source code is at &lt;a href=&quot;https://github.com/simon-lowes/montage&quot;&gt;github.com/simon-lowes/montage&lt;/a&gt;, and the source for each release, including every library its packages bundle, is attached to the release.&lt;/p&gt;&lt;p&gt;This copy runs with FFmpeg %2 (%3) and Qt %4 (LGPL-3.0).&lt;/p&gt;&lt;p&gt;This product includes Gain Map technology under license by Adobe.&lt;/p&gt;</source>
-        <translation type="unfinished">&lt;h3&gt;Montaje %1&lt;/h3&gt;&lt;p&gt;Montage es software libre: puede redistribuirlo y/o modificarlo bajo los términos de la Licencia Pública General GNU, según lo publicado por la Fundación Software Libre, ya sea la versión 3 de la Licencia, o (a su elección) cualquier versión posterior.&lt;/p&gt;&lt;p&gt;Montage se distribuye con la esperanza de que será útil, pero SIN GARANTÍA; sin la garantía implícita de MERCANCIABILIDAD o FITNESS PARA UN PROPÓSITO PARTICULAR. Vea la Licencia Pública General GNU (la siguiente pestaña) para más detalles.&lt;/p&gt;&lt;p&gt;Su código fuente está en &lt;a href=&quot;https://github.com/simon-lowes/montage&quot;&gt;github.com/simon-lowes/montage&lt;/a&gt;, y la fuente de cada versión, incluyendo cada biblioteca su paquete de paquetes, se adjunta a la versión.&lt;/p&gt;&lt;p&gt;Esta copia se ejecuta con FFmpeg %2 (%3) y Qt %4 (LGPL-3.0).&lt;/p&gt;&lt;p&gt;Este producto incluye tecnología de Gain Map bajo licencia de Adobe.&lt;/p&gt;</translation>
+        <translation type="unfinished">&lt;h3&gt;Montage %1&lt;/h3&gt;&lt;p&gt;Montage es software libre: puedes redistribuirlo y/o modificarlo según los términos de la Licencia Pública General de GNU (GNU General Public License) publicada por la Free Software Foundation, ya sea la versión 3 de la licencia o (a tu elección) cualquier versión posterior.&lt;/p&gt;&lt;p&gt;Montage se distribuye con la esperanza de que sea útil, pero SIN NINGUNA GARANTÍA; ni siquiera la garantía implícita de COMERCIABILIDAD o de IDONEIDAD PARA UN FIN DETERMINADO. Consulta la GNU General Public License (la pestaña siguiente) para más detalles.&lt;/p&gt;&lt;p&gt;Su código fuente está en &lt;a href=&quot;https://github.com/simon-lowes/montage&quot;&gt;github.com/simon-lowes/montage&lt;/a&gt;, y el código de cada versión, incluidas todas las bibliotecas que llevan sus paquetes, se adjunta a la versión.&lt;/p&gt;&lt;p&gt;Esta copia funciona con FFmpeg %2 (%3) y Qt %4 (LGPL-3.0).&lt;/p&gt;&lt;p&gt;Este producto incluye tecnología Gain Map con licencia de Adobe.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Montage</source>
@@ -20946,7 +20952,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>Select the audio clips to separate into stems</source>
-        <translation type="unfinished">Seleccione los clips de audio para separarlos en tallos</translation>
+        <translation type="unfinished">Selecciona los clips de audio que quieras separar en stems</translation>
     </message>
     <message>
         <source>S&amp;pectral Repair…</source>
@@ -21922,7 +21928,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>Draw each audio clip&apos;s waveform to the full height from its own loudest point (quiet sound becomes readable; the clip&apos;s level no longer scales it)</source>
-        <translation type="unfinished">Dibuja la forma de onda de cada clip de audio a la altura completa desde su propio punto más alto (el sonido silencioso se vuelve legible; el nivel del clip ya no lo escala)</translation>
+        <translation type="unfinished">Dibuja la forma de onda de cada clip de audio a toda la altura según su propio punto más alto (el sonido bajo se vuelve legible; el nivel del clip ya no la escala)</translation>
     </message>
     <message>
         <source>Show &amp;Duplicate Frame Markers</source>
@@ -22346,7 +22352,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>MONTAGE_INFERENCE=%1 is set: models run as it says</source>
-        <translation type="unfinished">MONTAGE_INFERENCE=%1 está establecido: los modelos se ejecutan como dice</translation>
+        <translation type="unfinished">MONTAGE_INFERENCE=%1 está definido: los modelos funcionan como indica</translation>
     </message>
     <message>
         <source>Devices…</source>
@@ -22358,7 +22364,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>MONTAGE_INFERENCE=%1 is set: models run as it says, whatever is chosen here.</source>
-        <translation type="unfinished">MONTAGE_INFERENCE=%1 está establecido: los modelos se ejecutan como dice, lo que se elige aquí.</translation>
+        <translation type="unfinished">MONTAGE_INFERENCE=%1 está definido: los modelos funcionan como indica, se elija lo que se elija aquí.</translation>
     </message>
     <message numerus="yes">
         <source>%n model(s) went to the processor because the device would not take or run them: %1</source>
@@ -22548,7 +22554,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>Your changes to this project are not saved, and %1 is editing it now. Save them as a copy?</source>
-        <translation type="unfinished">Sus cambios en este proyecto no se guardan, y %1 lo está editando ahora. ¿Guardarlos como una copia?</translation>
+        <translation type="unfinished">Tus cambios en este proyecto no están guardados y %1 lo está editando ahora. ¿Guardarlos como copia?</translation>
     </message>
     <message>
         <source>someone else</source>
@@ -22556,7 +22562,7 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
     </message>
     <message>
         <source>The project has unsaved changes. Save them?</source>
-        <translation type="unfinished">El proyecto tiene cambios no guardados. ¿Guardarlos?</translation>
+        <translation type="unfinished">El proyecto tiene cambios sin guardar. ¿Guardarlos?</translation>
     </message>
     <message>
         <source>Open Project</source>
@@ -22578,11 +22584,13 @@ Draw the mask on this frame first; the surface round it is tracked, and its corn
         <source>%1 is editing “%2” (since %3).
 
 Open it read-only? You can watch, play and export it; it follows their saves, and once they close it File › Edit Project lets you edit it.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">%1 está editando «%2» (desde %3).
+
+¿Abrirlo en solo lectura? Puedes verlo, reproducirlo y exportarlo; sigue lo que allí se guarda y, cuando lo cierren, Archivo › Editar proyecto te permite editarlo.</translation>
     </message>
     <message>
         <source>Open Read-Only</source>
-        <translation type="unfinished">Abrir sólo lectura</translation>
+        <translation type="unfinished">Abrir en solo lectura</translation>
     </message>
     <message>
         <source>Project Left Open</source>
@@ -22592,11 +22600,13 @@ Open it read-only? You can watch, play and export it; it follows their saves, an
         <source>“%2” was left open by %1, who has not been heard from since %3 (Montage closed unexpectedly, or the computer went to sleep).
 
 Take it over and edit it?</source>
-        <translation type="unfinished">%1 dejó abierto «%2», que no se ha oído hablar de «%3» (Montage cerró inesperadamente o el ordenador se quedó dormido). ¿Recogerlo y editarlo?</translation>
+        <translation type="unfinished">%1 dejó abierto «%2» y no se sabe nada de su equipo desde %3 (Montage se cerró inesperadamente o el ordenador entró en suspensión).
+
+¿Tomar el control y editarlo?</translation>
     </message>
     <message>
         <source>Take Over</source>
-        <translation type="unfinished">Toma el control</translation>
+        <translation type="unfinished">Tomar el control</translation>
     </message>
     <message>
         <source>Opened %1</source>
@@ -22631,7 +22641,7 @@ Take it over and edit it?</source>
     </message>
     <message>
         <source>Your changes here are not saved. Discard them and edit the project as it was last saved? (Save As keeps them as a copy instead.)</source>
-        <translation type="unfinished">Sus cambios aquí no se guardan. ¿Desecharlos y editar el proyecto como se guardó por última vez? (Guardar como los guarda como una copia en su lugar.)</translation>
+        <translation type="unfinished">Tus cambios aquí no están guardados. ¿Descartarlos y editar el proyecto tal como se guardó por última vez? (Guardar como los conserva en una copia.)</translation>
     </message>
     <message>
         <source>New Project in Production</source>
@@ -22659,7 +22669,7 @@ Take it over and edit it?</source>
     </message>
     <message>
         <source>This project is read-only</source>
-        <translation type="unfinished">Este proyecto es de sólo lectura</translation>
+        <translation type="unfinished">Este proyecto es de solo lectura</translation>
     </message>
     <message>
         <source>Nothing was imported</source>
@@ -23474,7 +23484,7 @@ Take it over and edit it?</source>
     </message>
     <message>
         <source>AI agents can now edit this project (montage-cli mcp --live, or %1)</source>
-        <translation type="unfinished">Los agentes de IA ahora pueden editar este proyecto (montage-cli mcp --live, o %1)</translation>
+        <translation type="unfinished">Los agentes de IA ya pueden editar este proyecto (montage-cli mcp --live, o %1)</translation>
     </message>
     <message>
         <source>Agent Link</source>
@@ -23911,7 +23921,7 @@ Take it over and edit it?</source>
     </message>
     <message>
         <source>Follow its tone over time</source>
-        <translation type="unfinished">Siga su tono con el tiempo</translation>
+        <translation type="unfinished">Seguir su tono a lo largo del tiempo</translation>
     </message>
     <message>
         <source>Level: its loudness</source>
@@ -24543,8 +24553,8 @@ Take it over and edit it?</source>
     <message numerus="yes">
         <source>Immersive master %1 written: a %2 bed and %n object(s)</source>
         <translation type="unfinished">
-            <numerusform>Máster inmersivo %1 escrito: base %2 y %n objeto(s)</numerusform>
-            <numerusform>Máster inmersivo %1 escrito: base %2 y %n objeto(s)</numerusform>
+            <numerusform>Máster inmersivo %1 escrito: cama %2 y %n objeto</numerusform>
+            <numerusform>Máster inmersivo %1 escrito: cama %2 y %n objetos</numerusform>
         </translation>
     </message>
     <message>
@@ -24555,7 +24565,9 @@ Take it over and edit it?</source>
         <source>%1 is mixed in stereo. Set an immersive layout (Sequence Settings) and mark tracks as audio objects (right-click their panners) to make an immersive master.
 
 Export the stereo bed anyway?</source>
-        <translation type="unfinished">%1 se mezcla en estéreo. Establezca un diseño inmersivo (Configuración de secuencia) y marque las pistas como objetos de audio (haga clic derecho en sus paners) para hacer un maestro inmersivo. ¿Exportar la cama estéreo de todos modos?</translation>
+        <translation type="unfinished">La mezcla de %1 es estéreo. Elige una disposición inmersiva (Ajustes de secuencia) y marca pistas como objetos de audio (clic derecho en sus panoramizadores) para crear un máster inmersivo.
+
+¿Exportar la cama estéreo de todos modos?</translation>
     </message>
     <message>
         <source>Export Immersive Master (ADM BWF)</source>
@@ -24814,11 +24826,11 @@ Export the stereo bed anyway?</source>
     </message>
     <message>
         <source>Immersive sound (IAB): the programme&apos;s beds and objects</source>
-        <translation type="unfinished">Sonido inmersivo (IAB): las camas y objetos del programa</translation>
+        <translation type="unfinished">Sonido inmersivo (IAB): las camas y los objetos del programa</translation>
     </message>
     <message>
         <source>An ambisonic mix has no beds or objects</source>
-        <translation type="unfinished">Una mezcla ambisónica no tiene camas u objetos</translation>
+        <translation type="unfinished">Una mezcla Ambisonics no tiene camas ni objetos</translation>
     </message>
     <message>
         <source>An IAB sequence (SMPTE ST 2067-201) beside the main sound, in the package&apos;s language</source>
@@ -24990,11 +25002,11 @@ Export the stereo bed anyway?</source>
     </message>
     <message>
         <source>Immersive sound (IAB) beside the 5.1 or 7.1: the mix&apos;s beds and objects</source>
-        <translation type="unfinished">Sonido inmersivo (IAB) al lado de los 5.1 o 7.1: las camas y objetos de la mezcla</translation>
+        <translation type="unfinished">Sonido inmersivo (IAB) junto al 5.1 o 7.1: las camas y los objetos de la mezcla</translation>
     </message>
     <message>
         <source>An IAB track for immersive cinemas (SMPTE ST 429-18); the 5.1 or 7.1 then carries the sync signal it plays to</source>
-        <translation type="unfinished">Una pista IAB para cines inmersivos (SMPTE ST 429-18); el 5.1 o 7.1 lleva la señal de sincronización que reproduce</translation>
+        <translation type="unfinished">Una pista IAB para cines inmersivos (SMPTE ST 429-18); el 5.1 o 7.1 lleva entonces la señal de sincronización con la que se reproduce</translation>
     </message>
     <message>
         <source>As the sequence (%1 fps)</source>
@@ -25169,7 +25181,7 @@ Export the stereo bed anyway?</source>
     </message>
     <message>
         <source>Allow agent tools (/montage/tool/...)</source>
-        <translation type="unfinished">Permitir herramientas de agente (/montaje/herramienta/...)</translation>
+        <translation type="unfinished">Permitir herramientas de agente (/montage/tool/...)</translation>
     </message>
     <message>
         <source>Any program that can send to the port could then run Montage&apos;s agent tools on the open project, including ones that write files (renders, exports)</source>
@@ -25213,7 +25225,7 @@ Export the stereo bed anyway?</source>
     </message>
     <message>
         <source>Feedback: /montage/state/playing, /montage/state/timecode, /montage/state/loop, /montage/reply/&lt;tool&gt;, /montage/error</source>
-        <translation type="unfinished">Comentarios: /montage/state/playing, /montage/state/timecode, /montage/state/loop, /montage/resply/&lt;tool&gt;, /montaje/error</translation>
+        <translation type="unfinished">Respuesta: /montage/state/playing, /montage/state/timecode, /montage/state/loop, /montage/reply/&lt;tool&gt;, /montage/error</translation>
     </message>
     <message>
         <source>Menu commands:</source>
@@ -25990,7 +26002,7 @@ Metadatos HDR adaptativos (ST 2094-50): %n escenas ajustadas a sus versiones SDR
     </message>
     <message>
         <source>OGraf graphics are drawn by a web browser: install Chrome, Chromium or Edge (or set MONTAGE_CHROMIUM to one) to see this one.</source>
-        <translation type="unfinished">Los gráficos OGraf son dibujados por un navegador web: instalar Chrome, Chromium o Edge (o establecer MONTAGE_CHROMIUM a uno) para ver este.</translation>
+        <translation type="unfinished">Los gráficos OGraf los dibuja un navegador web: instala Chrome, Chromium o Edge (o define MONTAGE_CHROMIUM con la ruta de uno) para ver este.</translation>
     </message>
     <message>
         <source>Sequence %1</source>
@@ -26002,7 +26014,7 @@ Metadatos HDR adaptativos (ST 2094-50): %n escenas ajustadas a sus versiones SDR
     </message>
     <message>
         <source>Recover Unsaved Work</source>
-        <translation type="unfinished">Recuperar trabajo no guardado</translation>
+        <translation type="unfinished">Recuperar trabajo sin guardar</translation>
     </message>
     <message>
         <source>Montage closed unexpectedly. Unsaved changes to “%1” from %2 can be recovered.</source>
@@ -26022,7 +26034,7 @@ Metadatos HDR adaptativos (ST 2094-50): %n escenas ajustadas a sus versiones SDR
     </message>
     <message>
         <source>Recovered unsaved changes; save to keep them</source>
-        <translation type="unfinished">Cambios no guardados recuperados; guardarlos para mantenerlos</translation>
+        <translation type="unfinished">Cambios sin guardar recuperados; guarda para conservarlos</translation>
     </message>
     <message>
         <source>Safe Mode</source>
@@ -26077,7 +26089,7 @@ Metadatos HDR adaptativos (ST 2094-50): %n escenas ajustadas a sus versiones SDR
     </message>
     <message>
         <source>&lt;h3&gt;Montage %1&lt;/h3&gt;&lt;p&gt;A professional non-linear video editor written in C++ with Qt and FFmpeg.&lt;/p&gt;&lt;p&gt;Multi-track editing with ripple, roll, slip and slide tools; keyframed effects and colour correction; titles, transitions, scopes, an audio mixer and export to H.264, HEVC, ProRes, DNxHR, VP9 and AV1.&lt;/p&gt;&lt;p&gt;Copyright © the Montage authors. Montage is free software under the GNU General Public License, version 3 or later, and comes with no warranty. &lt;a href=&quot;https://github.com/simon-lowes/montage&quot;&gt;Source code&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;It uses Qt %2 (LGPL-3.0) and FFmpeg %3 (%4), and the libraries listed in Help › Licences….&lt;/p&gt;&lt;p&gt;Montage is an independent project, not affiliated with or endorsed by the makers of the products and formats it works with. NDI® is a registered trademark of Vizrt NDI AB (&lt;a href=&quot;https://ndi.video&quot;&gt;ndi.video&lt;/a&gt;). VST® is a registered trademark of Steinberg Media Technologies GmbH.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">&lt;h3&gt;Montage %1&lt;/h3&gt;&lt;p&gt;Un editor de vídeo no lineal profesional escrito en C++ con Qt y FFmpeg.&lt;/p&gt;&lt;p&gt;Edición multipista con herramientas ripple, roll, slip y slide; efectos y corrección de color con fotogramas clave; títulos, transiciones, scopes, un mezclador de audio y exportación a H.264, HEVC, ProRes, DNxHR, VP9 y AV1.&lt;/p&gt;&lt;p&gt;Copyright © los autores de Montage. Montage es software libre bajo la GNU General Public License, versión 3 o posterior, y se ofrece sin ninguna garantía. &lt;a href=&quot;https://github.com/simon-lowes/montage&quot;&gt;Código fuente&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;Usa Qt %2 (LGPL-3.0) y FFmpeg %3 (%4), y las bibliotecas que figuran en Ayuda › Licencias….&lt;/p&gt;&lt;p&gt;Montage es un proyecto independiente, sin afiliación con los fabricantes de los productos y formatos con los que trabaja ni respaldo de ellos. NDI® es una marca registrada de Vizrt NDI AB (&lt;a href=&quot;https://ndi.video&quot;&gt;ndi.video&lt;/a&gt;). VST® es una marca registrada de Steinberg Media Technologies GmbH.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&amp;Elastic Audio</source>
@@ -26288,7 +26300,7 @@ Metadatos HDR adaptativos (ST 2094-50): %n escenas ajustadas a sus versiones SDR
     </message>
     <message>
         <source>An MGASADMSignalSequence (SMPTE ST 2067-203): the sound with an S-ADM frame (ITU-R BS.2125) each frame</source>
-        <translation type="unfinished">Una secuencia de señales MGASADM (SMPTE ST 2067-203): el sonido con un marco S-ADM (ITU-R BS.21255) cada marco</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Immersive sound as ADM audio</source>
@@ -26296,7 +26308,7 @@ Metadatos HDR adaptativos (ST 2094-50): %n escenas ajustadas a sus versiones SDR
     </message>
     <message>
         <source>An ADMAudioSequence (SMPTE ST 2067-204): the sound with its ADM description (ITU-R BS.2076), as a BW64 master holds it</source>
-        <translation type="unfinished">Una secuencia ADMAudio (SMPTE ST 2067-204): el sonido con su descripción ADM (ITU-R BS.2076), como un maestro BW64 lo sostiene</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>There is no video clip to detect shot changes in</source>
@@ -26655,7 +26667,7 @@ Metadatos HDR adaptativos (ST 2094-50): %n escenas ajustadas a sus versiones SDR
     </message>
     <message>
         <source>No live package is being made</source>
-        <translation type="unfinished">No se está haciendo ningún paquete en vivo</translation>
+        <translation type="unfinished">No se está creando ningún paquete en directo</translation>
     </message>
     <message>
         <source>Ad break placed</source>
@@ -26739,7 +26751,7 @@ Metadatos HDR adaptativos (ST 2094-50): %n escenas ajustadas a sus versiones SDR
     </message>
     <message>
         <source>An edit is insert, overwrite, append or place_on_top</source>
-        <translation type="unfinished">Una edición es insertar, sobrescribir, añadir o place_on_top</translation>
+        <translation type="unfinished">Una edición es insert, overwrite, append o place_on_top</translation>
     </message>
     <message>
         <source>Not edited in</source>
@@ -26763,7 +26775,7 @@ Metadatos HDR adaptativos (ST 2094-50): %n escenas ajustadas a sus versiones SDR
     </message>
     <message>
         <source>The sequence rendered once and encoded as a ladder of renditions, packaged as CMAF (or MPEG-TS) for HLS and DASH: the mix and the other audio streams, each caption track, chapters, and ad-break markers as SCTE 35 cues. Live packages are made from a recording: File › Capture.</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">La secuencia se renderiza una vez y se codifica en varios niveles de calidad, empaquetada como CMAF (o MPEG-TS) para HLS y DASH: la mezcla y las demás pistas de audio, cada pista de subtítulos, los capítulos y los marcadores de pausas publicitarias como señales SCTE 35. Los paquetes en directo se hacen desde una grabación: Archivo › Capturar.</translation>
     </message>
     <message>
         <source>Set each rung&apos;s rate per shot</source>
@@ -26779,7 +26791,7 @@ Metadatos HDR adaptativos (ST 2094-50): %n escenas ajustadas a sus versiones SDR
     </message>
     <message>
         <source>Each shot gets the quality that reaches this VMAF for the fewest bits, the rung&apos;s rate its cap; at 0, the rung&apos;s rate spread over the shots for the most VMAF. The package gets ladder.csv, each shot&apos;s rate and score.</source>
-        <translation type="unfinished">Cada disparo obtiene la calidad que alcanza este VMAF por los pocos bits, la tasa de la cuerda su tapa; a 0, la tasa de la cuerda se extiende sobre las tomas para la mayoría de VMAF. El paquete obtiene scaleer.csv, cada tiro y la tasa y puntuación.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Needs VMAF (libvmaf %1), and for HDR an HDR VMAF model</source>
@@ -26799,7 +26811,7 @@ Metadatos HDR adaptativos (ST 2094-50): %n escenas ajustadas a sus versiones SDR
     </message>
     <message>
         <source>Transport stream segments for HLS players and CDNs that ask for them: H.264, with AAC, AC-3 or E-AC-3</source>
-        <translation type="unfinished">Segmentos de transporte para reproductores HLS y CDN que lo soliciten: H.264, con AAC, AC-3 o E-AC-3</translation>
+        <translation type="unfinished">Segmentos de flujo de transporte para los reproductores HLS y las CDN que los piden: H.264, con AAC, AC-3 o E-AC-3</translation>
     </message>
     <message>
         <source>Segment format:</source>
@@ -26807,11 +26819,11 @@ Metadatos HDR adaptativos (ST 2094-50): %n escenas ajustadas a sus versiones SDR
     </message>
     <message>
         <source>AC-3 (to 5.1)</source>
-        <translation type="unfinished">AC-3 (a 5.1)</translation>
+        <translation type="unfinished">AC-3 (hasta 5.1)</translation>
     </message>
     <message>
         <source>E-AC-3 (to 7.1)</source>
-        <translation type="unfinished">E-AC-3 (a 7.1)</translation>
+        <translation type="unfinished">E-AC-3 (hasta 7.1)</translation>
     </message>
     <message>
         <source>AC-3 and E-AC-3 state the mix&apos;s loudness (dialnorm) and the sequence&apos;s downmix levels</source>
@@ -26887,7 +26899,7 @@ Metadatos HDR adaptativos (ST 2094-50): %n escenas ajustadas a sus versiones SDR
     </message>
     <message>
         <source>Event-based metadata (SMPTE ST 2067-206) on a track of its own, read back as markers when the package is imported</source>
-        <translation type="unfinished">Metadatos basados en eventos (SMPTE ST 2067-206) en un seguimiento propio, leídos como marcadores cuando se importa el paquete</translation>
+        <translation type="unfinished">Metadatos basados en eventos (SMPTE ST 2067-206) en una pista propia, leídos como marcadores al importar el paquete</translation>
     </message>
     <message>
         <source>Progressive</source>
@@ -26911,7 +26923,7 @@ Metadatos HDR adaptativos (ST 2094-50): %n escenas ajustadas a sus versiones SDR
     </message>
     <message>
         <source>4:4:4 as Y&apos;CbCr (to 1920 x 1080, Rec.709), not RGB</source>
-        <translation type="unfinished">4:4:4 como Y&apos;CbCr (hasta 1920 x 1080, Rec. 709), no RGB</translation>
+        <translation type="unfinished">4:4:4 como Y&apos;CbCr (hasta 1920 x 1080, Rec.709), no RGB</translation>
     </message>
     <message>
         <source>Full range (QE.2: 0 to 1023, 4:4:4 RGB)</source>
@@ -26999,7 +27011,11 @@ Metadatos HDR adaptativos (ST 2094-50): %n escenas ajustadas a sus versiones SDR
 %2
 
 Trust a root only once the cinema or the device&apos;s maker has confirmed its thumbprint. KDMs are made for whoever holds these certificates.</source>
-        <translation type="unfinished">Los certificados de %1 provienen de roots Montage no confía todavía: %2 Trust a root sólo una vez que el cine o el fabricante del dispositivo ha confirmado su huella digital. Los KDMs se hacen para quien tenga estos certificados.</translation>
+        <translation type="unfinished">Los certificados de %1 proceden de raíces en las que Montage todavía no confía:
+
+%2
+
+Confía en una raíz solo cuando el cine o el fabricante del dispositivo haya confirmado su huella. Los KDM se crean para quien tenga estos certificados.</translation>
     </message>
     <message>
         <source>Trust and Read</source>
@@ -27172,7 +27188,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>The best quality a shot may be given (H.264 and HEVC; AV1&apos;s is two more): a shot that would need more stops there, and ladder.csv says so</source>
-        <translation type="unfinished">La mejor calidad de un disparo puede ser dada (H.264 y HEVC; AV1 es dos más): un tiro que necesitaría más paradas allí, y Scaleder.csv lo dice</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Markers document as JSON</source>
@@ -27336,7 +27352,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A new project from the template “%1”</source>
-        <translation type="unfinished">Un nuevo proyecto de la plantilla « %1 »</translation>
+        <translation type="unfinished">Un proyecto nuevo a partir de la plantilla «%1»</translation>
     </message>
     <message>
         <source>New Sequence from Template</source>
@@ -27364,11 +27380,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A template called “%1” exists. Replace it?</source>
-        <translation type="unfinished">Existe una plantilla llamada « %1 ». ¿Reemplazarla?</translation>
+        <translation type="unfinished">Ya existe una plantilla llamada «%1». ¿Reemplazarla?</translation>
     </message>
     <message>
         <source>Saved the template “%1”</source>
-        <translation type="unfinished">Guardado la plantilla « %1 »</translation>
+        <translation type="unfinished">Plantilla «%1» guardada</translation>
     </message>
     <message>
         <source>Making the sample project from Montage&apos;s own generators and music…</source>
@@ -27767,11 +27783,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Otherwise only this computer can send. Other computers send /montage/key with the key below first; then they can play, edit with menu commands and, if allowed, run agent tools</source>
-        <translation type="unfinished">De lo contrario, sólo este equipo puede enviar. Otros equipos envían /montage/key con la clave de abajo primero; entonces pueden reproducir, editar con comandos de menú y, si se permite, ejecutar herramientas de agente</translation>
+        <translation type="unfinished">Si no, solo este ordenador puede enviar. Los demás envían primero /montage/key con la clave de abajo; después pueden reproducir, editar con comandos de menú y, si se permite, ejecutar herramientas de agente</translation>
     </message>
     <message>
         <source>Senders on other computers send /montage/key with this first; nothing else they send is done until they have</source>
-        <translation type="unfinished">Los remitentes en otros ordenadores envían /montaje/clave con esto primero; nada más que enviar se hace hasta que tienen</translation>
+        <translation type="unfinished">Quienes envían desde otros ordenadores mandan primero /montage/key con esto; hasta entonces no se hace nada más de lo que envíen</translation>
     </message>
     <message>
         <source>Only for messages from other computers</source>
@@ -27779,7 +27795,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>&lt;p&gt;Beta. Build %1.&lt;/p&gt;</source>
-        <translation type="unfinished">&lt;p&gt;Beta. Construir %1.&lt;/p&gt;</translation>
+        <translation type="unfinished">&lt;p&gt;Beta. Compilación %1.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Grade</source>
@@ -27811,7 +27827,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A newer version of Montage saved this project, and what goes out from here is without what this version does not know of it.</source>
-        <translation type="unfinished">Una versión más reciente de Montage salvó este proyecto, y lo que sale de aquí es sin lo que esta versión no sabe de él.</translation>
+        <translation type="unfinished">Una versión más reciente de Montage guardó este proyecto, y lo que sale de aquí no lleva lo que esta versión no conoce de él.</translation>
     </message>
     <message>
         <source>Left out: %1</source>
@@ -27827,11 +27843,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A newer version of Montage closed unexpectedly, with unsaved changes to “%1” from %2.</source>
-        <translation type="unfinished">Una versión más reciente de Montage se cerró inesperadamente, con cambios no guardados a « %1 » desde %2.</translation>
+        <translation type="unfinished">Una versión más reciente de Montage se cerró inesperadamente con cambios sin guardar en «%1» del %2.</translation>
     </message>
     <message>
         <source>The newer version recovers all of it. This version can only open a copy, without what it does not know; the unsaved work stays for the newer version. Discard deletes it, for the newer version too.</source>
-        <translation type="unfinished">La versión más reciente recupera todo. Esta versión sólo puede abrir una copia, sin lo que no sabe; el trabajo no guardado permanece para la versión más reciente. Desechar la elimina, para la versión más reciente también.</translation>
+        <translation type="unfinished">La versión más reciente lo recupera todo. Esta versión solo puede abrir una copia, sin lo que no conoce; el trabajo sin guardar se conserva para la versión más reciente. Descartar lo borra, también para la versión más reciente.</translation>
     </message>
     <message>
         <source>Open a Copy</source>
@@ -27848,6 +27864,14 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     <message>
         <source>this computer has no graphics card Montage can use, and the stand-in for one is slower than the CPU; turn it on here to use it all the same</source>
         <translation type="unfinished">este ordenador no tiene una tarjeta gráfica que Montage pueda usar, y su sustituto por software es más lento que la CPU; actívalo aquí para usarlo de todos modos</translation>
+    </message>
+    <message>
+        <source>Its drive may have stopped answering. This closes by itself once it is saved. Or stop waiting, and use Save As to keep a copy on another drive. Unsaved changes are kept on this computer meanwhile.</source>
+        <translation type="unfinished">Puede que la unidad haya dejado de responder. Esta ventana se cierra sola en cuanto se guarde. O deja de esperar y usa Guardar como para conservar una copia en otra unidad. Mientras tanto, los cambios sin guardar se conservan en este ordenador.</translation>
+    </message>
+    <message>
+        <source>Stop Waiting</source>
+        <translation type="unfinished">Dejar de esperar</translation>
     </message>
 </context>
 <context>
@@ -28385,11 +28409,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Assemble %1 at Playhead</source>
-        <translation type="unfinished">Reúne %1 en Playhead</translation>
+        <translation type="unfinished">Montar %1 en el cabezal</translation>
     </message>
     <message>
         <source>Assemble %1 at Playhead (Insert)</source>
-        <translation type="unfinished">Reúne %1 en Playhead (Insertar)</translation>
+        <translation type="unfinished">Montar %1 en el cabezal (insertar)</translation>
     </message>
     <message>
         <source>Thumbnail Size</source>
@@ -28690,7 +28714,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>H.264 (fast seeking)</source>
-        <translation type="unfinished">H.264 (buscando rápidamente)</translation>
+        <translation type="unfinished">H.264 (acceso rápido a cualquier fotograma)</translation>
     </message>
     <message>
         <source>ProRes 422 Proxy (keeps HDR)</source>
@@ -29685,7 +29709,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Write the snapshot over In to Out, or from the playhead to each lane&apos;s next point</source>
-        <translation type="unfinished">Escriba la instantánea de entrada a salida, o desde el cabezal de juego hasta el siguiente punto de cada carril</translation>
+        <translation type="unfinished">Escribe la instantánea de entrada a salida, o desde el cabezal hasta el siguiente punto de cada línea de automatización</translation>
     </message>
     <message>
         <source>Copy Automation</source>
@@ -29800,7 +29824,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Find People, Face Refinement, Blemish Remover, Redact Faces, Nearest Face, Face Shape, Look at Lens and Lip Sync: finds faces, tells them apart and fits a mesh of 478 points to each.</source>
-        <translation type="unfinished">Buscar personas, Refinamiento facial, Blemish Remover, Rostros rojos, Rostros más cercanos, Forma facial, Mira la lente y labio Sync: encuentra caras, les dice aparte y encaja una malla de 478 puntos a cada uno.</translation>
+        <translation type="unfinished">Buscar personas, Retoque facial, Eliminar imperfecciones, Ocultar caras, Cara más cercana, Forma del rostro, Mirar a cámara y Sincronización labial: encuentra las caras, las distingue y ajusta a cada una una malla de 478 puntos.</translation>
     </message>
     <message>
         <source>Depth model (Depth Anything V2 Small)</source>
@@ -29892,11 +29916,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>%1-stem separation model (Spleeter)</source>
-        <translation type="unfinished">Modelo de separación de %1-stem (Spleeter)</translation>
+        <translation type="unfinished">Modelo de separación en %1 stems (Spleeter)</translation>
     </message>
     <message>
         <source>Separate Stems: music split into %1 parts.</source>
-        <translation type="unfinished">Separar los tallos: música dividida en %1 partes.</translation>
+        <translation type="unfinished">Separar stems: música dividida en %1 partes.</translation>
     </message>
     <message>
         <source>Two-speaker separation model (Conv-TasNet)</source>
@@ -29904,7 +29928,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Separate Stems: two voices speaking at once, each on its own.</source>
-        <translation type="unfinished">Separar los tallos: dos voces que hablan a la vez, cada una por su cuenta.</translation>
+        <translation type="unfinished">Separar stems: dos voces que hablan a la vez, cada una por separado.</translation>
     </message>
     <message>
         <source>Dialogue, music and effects model (Bandit v2, %1)</source>
@@ -29912,7 +29936,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Separate Stems: a mix split into its dialogue, music and effects.</source>
-        <translation type="unfinished">Separar los tallos: una mezcla dividida en diálogo, música y efectos.</translation>
+        <translation type="unfinished">Separar stems: una mezcla dividida en diálogo, música y efectos.</translation>
     </message>
     <message>
         <source>Speech bandwidth model (AP-BWE, %1 to %2 kHz)</source>
@@ -29980,7 +30004,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Translate Captions and Transcript (Opus-MT).</source>
-        <translation type="unfinished">Traduzca las subtítulos y la transcripción (Opus-MT).</translation>
+        <translation type="unfinished">Traducir subtítulos y transcripción (Opus-MT).</translation>
     </message>
     <message>
         <source>not stated</source>
@@ -30329,7 +30353,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>The viewers and full-screen output on this display (their Rec. 709 pictures)</source>
-        <translation type="unfinished">Los espectadores y la salida a pantalla completa en esta pantalla (sus imágenes Rec. 709)</translation>
+        <translation type="unfinished">Los visores y la salida a pantalla completa en esta pantalla (sus imágenes Rec. 709)</translation>
     </message>
     <message>
         <source>%1, HDR viewer</source>
@@ -30373,7 +30397,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Montage shows patches on the chosen screen and reads each through your measuring program (one that reads the probe once when run with -e -O and prints “Result is XYZ”), then makes a calibration LUT for Rec. 709, D65 and BT.1886 and sets it as the screen&apos;s.</source>
-        <translation type="unfinished">Montage muestra parches en la pantalla elegida y lee cada uno a través de su programa de medición (uno que lee la sonda una vez cuando se ejecuta con -e -O y se imprime “Result is XYZ”), luego hace una calibración LUT para Rec. 709, D65 y BT.1886 y lo establece como la pantalla.</translation>
+        <translation type="unfinished">Montage muestra parches en la pantalla elegida y lee cada uno con tu programa de medición (uno que lea la sonda una vez al ejecutarse con -e -O e imprima “Result is XYZ”); después crea una LUT de calibración para Rec. 709, D65 y BT.1886 y la asigna a la pantalla.</translation>
     </message>
     <message>
         <source>The measuring program, installed separately</source>
@@ -31182,7 +31206,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>devices needs a host (see &quot;get&quot;)</source>
-        <translation type="unfinished">dispositivos necesita un host (ver &quot;get&quot;)</translation>
+        <translation type="unfinished">devices necesita un host (ver «get»)</translation>
     </message>
     <message numerus="yes">
         <source>%n device(s)</source>
@@ -31526,7 +31550,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Options are name=value, apart by spaces</source>
-        <translation type="unfinished">Las opciones son nombre=valor, aparte de espacios</translation>
+        <translation type="unfinished">Las opciones se escriben como name=value, separadas por espacios</translation>
     </message>
     <message>
         <source>Not recorded: choose a folder to record into</source>
@@ -31604,7 +31628,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>name=value apart by spaces</source>
-        <translation type="unfinished">name=value aparte por espacios</translation>
+        <translation type="unfinished">name=value, separados por espacios</translation>
     </message>
     <message>
         <source>Options:</source>
@@ -31789,15 +31813,15 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>use /montage/undo</source>
-        <translation type="unfinished">uso /montaje/unde</translation>
+        <translation type="unfinished">usa /montage/undo</translation>
     </message>
     <message>
         <source>a tool&apos;s argument is a JSON object, like {&quot;text&quot;: &quot;Hi&quot;}</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">el argumento de una herramienta es un objeto JSON, como {&quot;text&quot;: &quot;Hi&quot;}</translation>
     </message>
     <message>
         <source>over OSC, tools work on the open project: leave out &quot;project&quot;</source>
-        <translation type="unfinished">sobre OSC, herramientas de trabajo en el proyecto abierto: omitir &quot;proyecto&quot;</translation>
+        <translation type="unfinished">por OSC, las herramientas actúan sobre el proyecto abierto: omite «project»</translation>
     </message>
     <message>
         <source>OSC: %1</source>
@@ -31809,19 +31833,19 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>/montage/shuttle takes -1, 0 or 1</source>
-        <translation type="unfinished">/montaje/shuttle toma -1, 0 o 1</translation>
+        <translation type="unfinished">/montage/shuttle admite -1, 0 o 1</translation>
     </message>
     <message>
         <source>/montage/step takes a number of frames</source>
-        <translation type="unfinished">/montage/step toma una serie de marcos</translation>
+        <translation type="unfinished">/montage/step admite un número de fotogramas</translation>
     </message>
     <message>
         <source>/montage/goto takes a timecode or seconds</source>
-        <translation type="unfinished">/montage/goto toma un código de tiempo o segundos</translation>
+        <translation type="unfinished">/montage/goto admite un código de tiempo o segundos</translation>
     </message>
     <message>
         <source>/montage/goto: &quot;%1&quot; is not a timecode</source>
-        <translation type="unfinished">/montage/goto: « %1» no es un código de tiempo</translation>
+        <translation type="unfinished">/montage/goto: «%1» no es un código de tiempo</translation>
     </message>
     <message>
         <source>Add Marker</source>
@@ -31837,7 +31861,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>/montage/tool/&lt;name&gt; names one tool</source>
-        <translation type="unfinished">/montaje/herramienta/&lt;name&gt; nombre una herramienta</translation>
+        <translation type="unfinished">/montage/tool/&lt;name&gt; nombra una herramienta</translation>
     </message>
     <message>
         <source>No audio track at %1</source>
@@ -31877,7 +31901,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Send /montage/key with this computer&apos;s OSC key first</source>
-        <translation type="unfinished">Enviar /montaje/clave con la tecla OSC de este ordenador primero</translation>
+        <translation type="unfinished">Envía primero /montage/key con la clave OSC de este ordenador</translation>
     </message>
     <message>
         <source>That is not this computer&apos;s OSC key</source>
@@ -31885,7 +31909,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Send /montage/key with this computer&apos;s OSC key again (nothing came from this address for four days)</source>
-        <translation type="unfinished">Enviar /montaje/clave con la tecla OSC de este ordenador de nuevo (nada vino de esta dirección durante cuatro días)</translation>
+        <translation type="unfinished">Envía de nuevo /montage/key con la clave OSC de este ordenador (no ha llegado nada de esta dirección en cuatro días)</translation>
     </message>
 </context>
 <context>
@@ -32002,7 +32026,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>The project is read-only: nothing can be written to it.</source>
-        <translation type="unfinished">El proyecto es de sólo lectura: nada se puede escribir a él.</translation>
+        <translation type="unfinished">El proyecto es de solo lectura: no se puede escribir nada en él.</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -32074,7 +32098,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Look for faces in the videos and stills not looked through yet, and group them into people</source>
-        <translation type="unfinished">Busque caras en los videos y fotogramas que todavía no han sido revisados, y agrupelos en personas</translation>
+        <translation type="unfinished">Busca caras en los vídeos e imágenes fijas aún sin revisar y las agrupa por personas</translation>
     </message>
     <message>
         <source>Name…</source>
@@ -33264,7 +33288,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Open Read-Only</source>
-        <translation type="unfinished">Abrir sólo lectura</translation>
+        <translation type="unfinished">Abrir en solo lectura</translation>
     </message>
     <message>
         <source>Import Sequences…</source>
@@ -33292,7 +33316,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Free (left open by %1)</source>
-        <translation type="unfinished">Libre (izquierda abierta por %1)</translation>
+        <translation type="unfinished">Libre (lo dejó abierto %1)</translation>
     </message>
     <message>
         <source>Free</source>
@@ -33300,7 +33324,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source> — open here read-only</source>
-        <translation type="unfinished"> — abrir aquí sólo de lectura</translation>
+        <translation type="unfinished"> — abierto aquí en solo lectura</translation>
     </message>
 </context>
 <context>
@@ -33419,7 +33443,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>with unsaved changes</source>
-        <translation type="unfinished">con cambios no guardados</translation>
+        <translation type="unfinished">con cambios sin guardar</translation>
     </message>
     <message>
         <source>before restoring the version of %1</source>
@@ -33487,7 +33511,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A newer version of Montage saved the version of %1: what this one does not know of it is not compared.</source>
-        <translation type="unfinished">Una versión más reciente de Montage guardó la versión de %1: lo que esta no sabe de ella no se compara.</translation>
+        <translation type="unfinished">Una versión más reciente de Montage guardó la versión del %1: lo que esta no conoce de ella no se compara.</translation>
     </message>
 </context>
 <context>
@@ -34206,7 +34230,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     <name>montage::RecoveryManager</name>
     <message>
         <source>There are no unsaved changes to recover.</source>
-        <translation type="unfinished">No hay cambios no guardados para recuperarse.</translation>
+        <translation type="unfinished">No hay cambios sin guardar que recuperar.</translation>
     </message>
     <message>
         <source>Saved</source>
@@ -34234,7 +34258,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>The project is open read-only</source>
-        <translation type="unfinished">El proyecto es abierto sólo de lectura</translation>
+        <translation type="unfinished">El proyecto está abierto en solo lectura</translation>
     </message>
     <message>
         <source>Restore Version of %1</source>
@@ -34457,11 +34481,11 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>audio_channels is 0, 2, 8 or 16</source>
-        <translation type="unfinished">audio_canales es 0, 2, 8 o 16</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>action is list, status, start or stop</source>
-        <translation type="unfinished">acción es lista, estado, iniciar o detener</translation>
+        <translation type="unfinished">action es list, status, start o stop</translation>
     </message>
     <message>
         <source>NMOS: %1</source>
@@ -34481,7 +34505,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>st2110.%1 is an IPv4 address and port, such as 239.100.0.1:5004</source>
-        <translation type="unfinished">st2110.%1 es una dirección IPv4 y puerto, como 239.100.0.1:5004</translation>
+        <translation type="unfinished">st2110.%1 es una dirección IPv4 y un puerto, como 239.100.0.1:5004</translation>
     </message>
     <message>
         <source>st2110.jpeg_xs_bpp is 0.5 to 24 bits a pixel, or 0 for uncompressed video</source>
@@ -34664,7 +34688,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>The PTP clock the SDP files name (ts-refclk): &quot;ptp=IEEE1588-2008:traceable&quot;, or the grandmaster&apos;s &quot;ptp=IEEE1588-2008:&lt;id&gt;:&lt;domain&gt;&quot;. Montage reads PTP time from the system clock, which linuxptp (ptp4l and phc2sys) or the operating system keeps in step.</source>
-        <translation type="unfinished">El PTP marca el nombre de los archivos SDP (ts-refclk): &quot;ptp=IEEE1588-2008:trazable&quot;, o el &quot;ptp=IEEE1588-2008 del gran maestro:&lt;id&gt;:&lt;domain&gt;&quot;. Montage lee el tiempo PTP del reloj del sistema, que linuxptp (ptp4l y phc2sys) o el sistema operativo mantiene en paso.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>PTP reference:</source>
@@ -34772,7 +34796,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Packets a slice at a time (RFC 9134&apos;s slice mode)</source>
-        <translation type="unfinished">Envasa una rebanada a la vez (modo de rebanada RFC 9134)</translation>
+        <translation type="unfinished">Paquetes por slice (el modo slice de RFC 9134)</translation>
     </message>
     <message>
         <source>Each slice of 16 lines in packets of its own, so a receiver can decode as the slices come and a lost packet damages only its slice</source>
@@ -34800,7 +34824,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>AES3 subframes with channel status, for equipment that takes AES3 over IP, in place of ST 2110-30&apos;s PCM</source>
-        <translation type="unfinished">Submarcos AES3 con estado de canal, para equipos que toman AES3 sobre IP, en lugar de PCM ST 2110-30</translation>
+        <translation type="unfinished">Subtramas AES3 con estado de canal, para equipos que reciben AES3 por IP, en lugar del PCM de ST 2110-30</translation>
     </message>
     <message>
         <source>Narrow pacing (ST 2110-21 narrow sender)</source>
@@ -34824,7 +34848,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Controllers used in a web browser from elsewhere, such as over a VPN or from another subnet, that may also change where the streams go: their pages&apos; addresses, apart by spaces, such as https://controller.example:8443. Any person or page at such an address can then do so.</source>
-        <translation type="unfinished">Los controladores utilizados en un navegador web desde otro lugar, como una VPN o otra subred, que también pueden cambiar donde van las secuencias: las direcciones de sus páginas, aparte de los espacios, como https://controller.ejemplo:8443. Cualquier persona o página en una dirección de este tipo puede hacerlo.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Allowed controllers:</source>
@@ -34835,7 +34859,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     <name>montage::RemoteGradeController</name>
     <message>
         <source>Save this project first (or start a new one): following replaces it with the colourist&apos;s</source>
-        <translation type="unfinished">Guardar este proyecto primero (o iniciar uno nuevo): a continuación lo reemplaza con el colorista</translation>
+        <translation type="unfinished">Guarda primero este proyecto (o empieza uno nuevo): al seguir, lo sustituye el del colorista</translation>
     </message>
     <message>
         <source>The stream for missing media: %1</source>
@@ -34939,15 +34963,15 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>action is status, host, join, note, take_theirs or stop</source>
-        <translation type="unfinished">acción es estado, host, unir, nota, take_theirs o detener</translation>
+        <translation type="unfinished">action es status, host, join, note, take_theirs o stop</translation>
     </message>
     <message>
         <source>The colourist&apos;s Montage is newer than this one, so what you see may differ from what they see%1</source>
-        <translation type="unfinished">Montage del colorista es más nuevo que éste, por lo que lo que ves puede diferir de lo que ven %1</translation>
+        <translation type="unfinished">El Montage del colorista es más reciente que este, así que lo que ves puede diferir de lo que ve%1</translation>
     </message>
     <message>
         <source>; a newer version of Montage saved this project, and what this one does not know of it is not sent</source>
-        <translation type="unfinished">; una versión más reciente de Montage salvó este proyecto, y lo que este no sabe de él no se envía</translation>
+        <translation type="unfinished">; una versión más reciente de Montage guardó este proyecto, y lo que esta no conoce de él no se envía</translation>
     </message>
 </context>
 <context>
@@ -35187,7 +35211,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>expiry goes with a TURN relay&apos;s secret</source>
-        <translation type="unfinished">la caducidad va con el secreto de un relé TURN</translation>
+        <translation type="unfinished">expiry va con el secreto de un relé TURN</translation>
     </message>
     <message>
         <source>%1: %2</source>
@@ -35225,7 +35249,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>action is status, start, stop or bring_back</source>
-        <translation type="unfinished">acción es estado, iniciar, detener o traer_de vuelta</translation>
+        <translation type="unfinished">action es status, start, stop o bring_back</translation>
     </message>
     <message numerus="yes">
         <source>%n viewer(s) subscribed over Media over QUIC: %1, %2 Mb/s</source>
@@ -35375,7 +35399,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>; with FFmpeg: ffplay -fflags nobuffer &quot;%1?passphrase=%2&quot;</source>
-        <translation type="unfinished">; with FFmpeg: ffplay -fflags nobuffer « %1?passfrase=%2»</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>. Notes come back as markers over TCP port %1.</source>
@@ -35427,7 +35451,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>STUN and TURN servers that help viewers on other networks reach this computer, separated by spaces: stun:host:3478, turn:user:password@host:3478. None is used unless named here.</source>
-        <translation type="unfinished">Servidores STUN y TURN que ayudan a los espectadores en otras redes a llegar a este equipo, separados por espacios: stun:host:3478, turn:user:password@host:3478. Ninguno se utiliza a menos que se nombre aquí.</translation>
+        <translation type="unfinished">Servidores STUN y TURN que ayudan a quienes ven desde otras redes a llegar a este ordenador, separados por espacios: stun:host:3478, turn:user:password@host:3478. No se usa ninguno que no se indique aquí.</translation>
     </message>
     <message>
         <source>ICE servers:</source>
@@ -35511,7 +35535,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>An HDR sequence (PQ or HLG) goes as 10-bit HDR to browsers that say they decode it, and tone mapped to Rec. 709 as the viewer shows it to the rest</source>
-        <translation type="unfinished">Una secuencia HDR (PQ o HLG) va como HDR de 10 bits a los navegadores que dicen que lo decodifican, y el tono mapeado a Rec. 709 como el espectador lo muestra al resto</translation>
+        <translation type="unfinished">Una secuencia HDR (PQ o HLG) va como HDR de 10 bits a los navegadores que dicen decodificarlo, y a los demás con mapeo de tonos a Rec. 709, como la muestra el visor</translation>
     </message>
     <message>
         <source>VP9, where the browser plays it</source>
@@ -35527,7 +35551,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source> From another network they need TCP and UDP port %1 forwarded here, or a TURN relay or ICE server named above.</source>
-        <translation type="unfinished"> Desde otra red necesitan el puerto TCP y UDP %1 reenviado aquí, o un relé TURN o servidor ICE mencionado anteriormente.</translation>
+        <translation type="unfinished"> Desde otra red necesitan que el puerto TCP y UDP %1 se reenvíe aquí, o un relé TURN o servidor ICE indicado arriba.</translation>
     </message>
     <message>
         <source>In place of a login</source>
@@ -35570,7 +35594,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>A TURN relay you run (turn:host:3478, turn:host:3478?transport=tcp over TCP, or turns:host:5349 over TLS; an IPv6 address goes in square brackets), for viewers whose networks let nothing through directly. Reviewers&apos; pages are given it, with its user name and password, once they give the passphrase.</source>
-        <translation type="unfinished">Un relé TURN que ejecutas (turn:host:3478, turn:host:3478?transport=tcp sobre TCP, o turns:host:5349 sobre TLS; una dirección IPv6 va entre corchetes), para los espectadores cuyas redes no dejan pasar nada directamente. Las páginas de los revisores se le dan, con su nombre de usuario y contraseña, una vez que dan la frase de paso.</translation>
+        <translation type="unfinished">Un relé TURN propio (turn:host:3478, turn:host:3478?transport=tcp por TCP, o turns:host:5349 por TLS; una dirección IPv6 va entre corchetes), para quienes ven desde redes que no dejan pasar nada directamente. Las páginas de los revisores lo reciben, con su nombre de usuario y contraseña, cuando dan la frase de contraseña.</translation>
     </message>
     <message>
         <source>Checked against this computer&apos;s trusted certificates</source>
@@ -35578,7 +35602,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>For a relay reached over TLS (turns:) with a certificate of its own making: the certificate&apos;s SHA-256 fingerprint. Montage then takes that certificate and no other, whoever signed it.</source>
-        <translation type="unfinished">Para un relé alcanzado sobre TLS (gira:) con un certificado de su propia fabricación: la huella del certificado SHA-256. Montage entonces toma ese certificado y no otro, quien lo firmó.</translation>
+        <translation type="unfinished">Para un relé al que se llega por TLS (turns:) con un certificado propio: la huella SHA-256 del certificado. Montage acepta entonces ese certificado y ningún otro, lo haya firmado quien lo haya firmado.</translation>
     </message>
     <message>
         <source>Relay certificate:</source>
@@ -35653,7 +35677,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>srt://0.0.0.0:9000 listens on every network address of this computer; srt://server:port?streamid=… calls a relay; udp://host:port sends unencrypted on a local network; moqt://0.0.0.0:4443/montage/review serves the stream over Media over QUIC to any number of viewers</source>
-        <translation type="unfinished">srt://0.0.0.0:9000 escucha en cada dirección de red de este equipo; srt://server:port?streamid=... llama a un relé; udp://host:port envía sin cifrar en una red local; moqt://0.0.0.0:4443/montage/review sirve a la transmisión sobre medios de comunicación sobre QUIC a cualquier número de espectadores</translation>
+        <translation type="unfinished">srt://0.0.0.0:9000 escucha en todas las direcciones de red de este ordenador; srt://server:port?streamid=… llama a un relé; udp://host:port envía sin cifrar en una red local; moqt://0.0.0.0:4443/montage/review sirve el flujo por Media over QUIC a cualquier número de visores</translation>
     </message>
 </context>
 <context>
@@ -35665,6 +35689,10 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     <message>
         <source>Rendering</source>
         <translation type="unfinished">Rendering</translation>
+    </message>
+    <message>
+        <source>The sound of %1 is left out from %2 on: its pauses are longer than can be kept</source>
+        <translation type="unfinished">El sonido de %1 se omite a partir de %2: sus pausas son más largas de lo que se puede conservar</translation>
     </message>
 </context>
 <context>
@@ -35715,7 +35743,7 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     </message>
     <message>
         <source>Send the job to the render farm, for its render nodes, and take it off this queue</source>
-        <translation type="unfinished">Enviar el trabajo a la granja de renderizado, para sus nodos de renderizado, y sacarlo de esta cola</translation>
+        <translation type="unfinished">Envía el trabajo a la granja de render, para sus nodos de render, y lo quita de esta cola</translation>
     </message>
     <message>
         <source>Farm Folder…</source>
@@ -35724,11 +35752,12 @@ Trust a root only once the cinema or the device&apos;s maker has confirmed its t
     <message>
         <source>A folder every computer reaches (a network share); start a render node on each with
 montage-cli node &lt;folder&gt;</source>
-        <translation type="unfinished">Una carpeta que cada ordenador alcanza (una red compartida); iniciar un nodo de renderización en cada uno con nodo de montaje-cli &lt;folder&gt;</translation>
+        <translation type="unfinished">Una carpeta a la que llegan todos los ordenadores (un recurso de red); inicia un nodo de render en cada uno con
+montage-cli node &lt;folder&gt;</translation>
     </message>
     <message>
         <source>Farm Job</source>
-        <translation type="unfinished">Trabajo agrícola</translation>
+        <translation type="unfinished">Trabajo de la granja</translation>
     </message>
     <message>
         <source>Node</source>
@@ -35744,7 +35773,7 @@ montage-cli node &lt;folder&gt;</source>
     </message>
     <message>
         <source>Render Farm</source>
-        <translation type="unfinished">Granja de renderización</translation>
+        <translation type="unfinished">Granja de render</translation>
     </message>
     <message>
         <source>No render farm folder</source>
@@ -35756,7 +35785,7 @@ montage-cli node &lt;folder&gt;</source>
     </message>
     <message>
         <source>Not sent to the render farm: %1</source>
-        <translation type="unfinished">No se envía a la granja de renderización: %1</translation>
+        <translation type="unfinished">No se envió a la granja de render: %1</translation>
     </message>
     <message>
         <source>%1, sent by %2</source>
@@ -35829,7 +35858,9 @@ montage-cli node &lt;folder&gt;</source>
         <source>Split a job sent to the farm into segments (at cuts near equal lengths) that several nodes
 render at once, then one joins: ProRes, DNxHR and FFV1 frame for frame, H.264, H.265 and AV1
 with rate control per segment, and image sequences. The sound is rendered once, by the node that joins.</source>
-        <translation type="unfinished">Dividir un trabajo enviado a la granja en segmentos (a cortes cercanos a longitudes iguales) que varios nodos representan a la vez, luego uno se une: ProRes, DNxHR y FFV1 marco para marco, H.264, H.265 y AV1 con control de velocidad por segmento, y secuencias de imagen. El sonido se representa una vez, por el nodo que se une.</translation>
+        <translation type="unfinished">Divide un trabajo enviado a la granja en segmentos (en cortes que den duraciones parecidas) que varios nodos
+renderizan a la vez y uno une después: ProRes, DNxHR y FFV1 fotograma a fotograma, H.264, H.265 y AV1
+con control de tasa por segmento, y secuencias de imágenes. El sonido se renderiza una vez, en el nodo que une.</translation>
     </message>
     <message>
         <source>Cancel Job</source>
@@ -35927,23 +35958,24 @@ background calls MCP runs at once</source>
     <message>
         <source>A farm server&apos;s job database on the local network, started on one computer with
 montage-cli farm-server --database FILE, which prints its address with its key</source>
-        <translation type="unfinished">La base de datos de trabajo de un servidor agrícola en la red local, comenzó en un ordenador con montage-cli farm-server --database FILE, que imprime su dirección con su clave</translation>
+        <translation type="unfinished">La base de datos de trabajos de un servidor de granja en la red local, iniciado en un ordenador con
+montage-cli farm-server --database FILE, que muestra su dirección con su clave</translation>
     </message>
     <message>
         <source>Render Farm Server</source>
-        <translation type="unfinished">Servidor de granja de renderización</translation>
+        <translation type="unfinished">Servidor de la granja de render</translation>
     </message>
     <message>
         <source>The farm server&apos;s address (montage-farm://KEY@host:port):</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Dirección del servidor de la granja (montage-farm://KEY@host:port):</translation>
     </message>
     <message>
         <source>A farm server&apos;s address starts with montage-farm://</source>
-        <translation type="unfinished">La dirección de un servidor agrícola comienza con montage-farm://</translation>
+        <translation type="unfinished">La dirección de un servidor de granja empieza por montage-farm://</translation>
     </message>
     <message>
         <source>Farm server: %1</source>
-        <translation type="unfinished">Servidor de granja: %1</translation>
+        <translation type="unfinished">Servidor de la granja: %1</translation>
     </message>
     <message>
         <source>Waiting: %1</source>
@@ -35951,7 +35983,7 @@ montage-cli farm-server --database FILE, which prints its address with its key</
     </message>
     <message>
         <source>The farm server&apos;s key could not be kept for next time: %1</source>
-        <translation type="unfinished">La clave del servidor de la granja no se pudo conservar para la próxima vez: %1</translation>
+        <translation type="unfinished">No se pudo conservar la clave del servidor de la granja para la próxima vez: %1</translation>
     </message>
 </context>
 <context>
@@ -36080,7 +36112,7 @@ montage-cli farm-server --database FILE, which prints its address with its key</
     </message>
     <message>
         <source>srt://editor&apos;s-address:9000</source>
-        <translation type="unfinished">dirección: srt://editor:9000</translation>
+        <translation type="unfinished">srt://editor&apos;s-address:9000</translation>
     </message>
     <message>
         <source>Passphrase</source>
@@ -36140,7 +36172,7 @@ montage-cli farm-server --database FILE, which prints its address with its key</
     </message>
     <message>
         <source>Markers to is host:port</source>
-        <translation type="unfinished">Marcadores a host:port</translation>
+        <translation type="unfinished">La dirección para los marcadores es host:port</translation>
     </message>
 </context>
 <context>
@@ -36179,7 +36211,7 @@ montage-cli farm-server --database FILE, which prints its address with its key</
     </message>
     <message>
         <source>Music bed</source>
-        <translation type="unfinished">Cama de música</translation>
+        <translation type="unfinished">Fondo musical</translation>
     </message>
     <message>
         <source>Sample cut</source>
@@ -36689,7 +36721,7 @@ wheel of the colours pressed. Escape gives a drag up.</source>
     <name>montage::ScriptConsole</name>
     <message>
         <source>No Python 3.8 or later was found (set MONTAGE_PYTHON to one), so Python scripts cannot run.</source>
-        <translation type="unfinished">No se encontró Python 3.8 o posterior (configura MONTAGE_PYTHON en uno), por lo que los scripts Python no pueden ejecutarse.</translation>
+        <translation type="unfinished">No se encontró Python 3.8 o posterior (define MONTAGE_PYTHON con su ruta), así que los scripts de Python no pueden ejecutarse.</translation>
     </message>
     <message>
         <source>This build of Montage has no Lua, so Lua scripts cannot run.</source>
@@ -36777,7 +36809,7 @@ wheel of the colours pressed. Escape gives a drag up.</source>
     </message>
     <message>
         <source>call it after montage.panel, from a press of the panel&apos;s button</source>
-        <translation type="unfinished">llamar después de montaje.panel, desde una pulsación del botón del panel</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>a panel opening again runs no tools: call montage.panel before any</source>
@@ -37297,19 +37329,19 @@ ACES 2.0 through OpenColorIO (2.5 and later)</source>
     </message>
     <message>
         <source>5.1.2 immersive (5.1 and two overhead)</source>
-        <translation type="unfinished">5.1.2 Inmersivo (5,1 y 2 sobre los gastos generales)</translation>
+        <translation type="unfinished">5.1.2 inmersivo (5.1 y dos canales de altura)</translation>
     </message>
     <message>
         <source>5.1.4 immersive (5.1 and four overhead)</source>
-        <translation type="unfinished">5.1.4 Inmersivo (5,1 y 4 sobre los gastos generales)</translation>
+        <translation type="unfinished">5.1.4 inmersivo (5.1 y cuatro canales de altura)</translation>
     </message>
     <message>
         <source>7.1.2 immersive (7.1 and two overhead at the sides)</source>
-        <translation type="unfinished">7.1.2 Inmersivo (7.1 y 2 sobre los costados)</translation>
+        <translation type="unfinished">7.1.2 inmersivo (7.1 y dos canales de altura a los lados)</translation>
     </message>
     <message>
         <source>7.1.4 immersive (7.1 and four overhead)</source>
-        <translation type="unfinished">7.1.4 Inmersivo (7.1 y 4 sobre los gastos generales)</translation>
+        <translation type="unfinished">7.1.4 inmersivo (7.1 y cuatro canales de altura)</translation>
     </message>
     <message>
         <source>Ambisonics (first order AmbiX, for 360° video)</source>
@@ -37514,7 +37546,7 @@ exports tell decoders to (with the downmix a decoder should prefer)</source>
     </message>
     <message>
         <source>Stated in AC-3 and E-AC-3 exports: the peak level the mix was monitored at, and the room it was mixed in</source>
-        <translation type="unfinished">En el caso de las exportaciones de CA-3 y E-AC-3, se observó el nivel máximo de la mezcla y la sala en la que se mezclaba</translation>
+        <translation type="unfinished">Se indica en las exportaciones AC-3 y E-AC-3: el nivel de pico con el que se monitorizó la mezcla y la sala en que se mezcló</translation>
     </message>
     <message>
         <source>Production:</source>
@@ -37745,11 +37777,11 @@ of a frame (180° is open for half of it)</source>
     </message>
     <message>
         <source>The video could not be saved</source>
-        <translation type="unfinished">El vídeo no se pudo guardar</translation>
+        <translation type="unfinished">No se pudo guardar el vídeo</translation>
     </message>
     <message>
         <source>The video could not be saved: %1</source>
-        <translation type="unfinished">El vídeo no se pudo guardar: %1</translation>
+        <translation type="unfinished">No se pudo guardar el vídeo: %1</translation>
     </message>
     <message>
         <source>Saved %1</source>
@@ -38389,7 +38421,7 @@ Sounds Like: what it sounds like (&quot;a heavy wooden door creaking&quot;), by 
     </message>
     <message>
         <source>Speak:</source>
-        <translation type="unfinished">Habla:</translation>
+        <translation type="unfinished">Leer:</translation>
     </message>
     <message>
         <source>Type or paste what the voice should say.</source>
@@ -38906,19 +38938,19 @@ Sounds Like: what it sounds like (&quot;a heavy wooden door creaking&quot;), by 
     <name>montage::StemsDialog</name>
     <message>
         <source>Separate Stems</source>
-        <translation type="unfinished">Tallos separados</translation>
+        <translation type="unfinished">Separar stems</translation>
     </message>
     <message>
         <source>Vocals, drums, bass and other (4 stems)</source>
-        <translation type="unfinished">Vocales, tambores, bajos y otros (4 tallos)</translation>
+        <translation type="unfinished">Voces, batería, bajo y otros (4 stems)</translation>
     </message>
     <message>
         <source>Vocals, piano, drums, bass and other (5 stems)</source>
-        <translation type="unfinished">Vocales, piano, batería, bajo y otros (5 tallos)</translation>
+        <translation type="unfinished">Voces, piano, batería, bajo y otros (5 stems)</translation>
     </message>
     <message>
         <source>Vocals and accompaniment (2 stems)</source>
-        <translation type="unfinished">Vocales y acompañamiento (2 tallos)</translation>
+        <translation type="unfinished">Voces y acompañamiento (2 stems)</translation>
     </message>
     <message>
         <source>Dialogue, music and effects (a film&apos;s mix)</source>
@@ -38934,7 +38966,7 @@ Sounds Like: what it sounds like (&quot;a heavy wooden door creaking&quot;), by 
     </message>
     <message>
         <source>Each stem goes on its own track, linked with the clip. Spleeter (Deezer Research) runs on this computer; the model is downloaded the first time (73 to 183 MB).</source>
-        <translation type="unfinished">Cada vástago va en su propia pista, vinculado con el clip. Spleeter (Deezer Research) se ejecuta en este ordenador; el modelo se descarga por primera vez (73 a 183 MB).</translation>
+        <translation type="unfinished">Cada stem va a su propia pista, vinculado con el clip. Spleeter (Deezer Research) funciona en este ordenador; el modelo se descarga la primera vez (de 73 a 183 MB).</translation>
     </message>
     <message>
         <source>Separate</source>
@@ -39366,7 +39398,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>Exported as an object of its own, at this position, instead of in the bed</source>
-        <translation type="unfinished">Exportado como objeto propio, en esta posición, en lugar de en la cama</translation>
+        <translation type="unfinished">Se exporta como objeto propio, en esta posición, en lugar de en la cama</translation>
     </message>
     <message>
         <source>Animate Position</source>
@@ -39390,7 +39422,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>Feeds the LFE alone, at the level above, and no other speaker (a bed&apos;s LFE channel)</source>
-        <translation type="unfinished">Alimenta la LFE solo, en el nivel superior, y no hay otro altavoz (un canal LFE de la cama)</translation>
+        <translation type="unfinished">Alimenta solo el LFE, con el nivel de arriba, y ningún otro altavoz (el canal LFE de una cama)</translation>
     </message>
 </context>
 <context>
@@ -39520,7 +39552,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>%1 was saved by a newer version of Montage: update Montage to use it</source>
-        <translation type="unfinished">%1 fue guardado por una versión más reciente de Montage: actualizar Montage para usarlo</translation>
+        <translation type="unfinished">%1 se guardó con una versión más reciente de Montage: actualiza Montage para usarlo</translation>
     </message>
 </context>
 <context>
@@ -39567,11 +39599,11 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>Delete the template “%1”?</source>
-        <translation type="unfinished">¿Borrar la plantilla « %1 »?</translation>
+        <translation type="unfinished">¿Eliminar la plantilla «%1»?</translation>
     </message>
     <message>
         <source>A newer version of Montage saved this template: update Montage to use it.</source>
-        <translation type="unfinished">Una versión más reciente de Montage guardó esta plantilla: actualizar Montage para usarla.</translation>
+        <translation type="unfinished">Una versión más reciente de Montage guardó esta plantilla: actualiza Montage para usarla.</translation>
     </message>
 </context>
 <context>
@@ -39699,7 +39731,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>No tethered session is running (see &quot;start&quot;)</source>
-        <translation type="unfinished">No hay sesión atada (ver &quot;start&quot;)</translation>
+        <translation type="unfinished">No hay ninguna sesión con cámara conectada en marcha (ver «start»)</translation>
     </message>
     <message>
         <source>Shot asked for</source>
@@ -40803,7 +40835,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>“%1” is not in any transcript</source>
-        <translation type="unfinished">« %1 » no está en ninguna transcripción</translation>
+        <translation type="unfinished">«%1» no aparece en ninguna transcripción</translation>
     </message>
     <message>
         <source>Vocabulary…</source>
@@ -40847,7 +40879,7 @@ Right-click: width, LFE, height and audio object.</source>
     </message>
     <message>
         <source>Say:</source>
-        <translation type="unfinished">Di:</translation>
+        <translation type="unfinished">Texto hablado:</translation>
     </message>
     <message>
         <source>Language:</source>
@@ -40976,7 +41008,7 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>Rename Speaker “%1”…</source>
-        <translation type="unfinished">Renombrar altavoz « %1 »…</translation>
+        <translation type="unfinished">Cambiar nombre del hablante «%1»…</translation>
     </message>
     <message>
         <source>Name:</source>
@@ -41097,7 +41129,7 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>Translate Transcript…</source>
-        <translation type="unfinished">Traduce la transcripción…</translation>
+        <translation type="unfinished">Traducir transcripción…</translation>
     </message>
     <message>
         <source>There is no translation from %1</source>
@@ -41105,11 +41137,11 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>Translate Transcript</source>
-        <translation type="unfinished">Traduce la transcripción</translation>
+        <translation type="unfinished">Traducir transcripción</translation>
     </message>
     <message>
         <source>Translate what is said (%1) into:</source>
-        <translation type="unfinished">Traducir lo que se dice (%1) en:</translation>
+        <translation type="unfinished">Traducir lo que se dice (%1) a:</translation>
     </message>
     <message>
         <source>Translation runs on this computer with Opus-MT (University of Helsinki, CC-BY-4.0), one model per language pair.</source>
@@ -41634,7 +41666,7 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>Count down 3 seconds</source>
-        <translation type="unfinished">Cuenta regresiva 3 segundos</translation>
+        <translation type="unfinished">Cuenta atrás de 3 segundos</translation>
     </message>
     <message>
         <source>Punch in: record from In to Out</source>
@@ -41926,7 +41958,7 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>“%1” no longer has a shortcut.</source>
-        <translation type="unfinished">« %1 » ya no tiene un acceso directo.</translation>
+        <translation type="unfinished">«%1» ya no tiene atajo.</translation>
     </message>
     <message>
         <source>Also Used</source>
@@ -41938,7 +41970,7 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>Take It Over</source>
-        <translation type="unfinished"># Acéptalo #</translation>
+        <translation type="unfinished">Quedárselo</translation>
     </message>
     <message>
         <source>Give the key to this command, taking it from the command that has it</source>
@@ -41954,7 +41986,7 @@ so the jump in the picture morphs across instead of cutting</source>
     </message>
     <message>
         <source>%1 is already the shortcut for “%2”: choose another key, or Take It Over.</source>
-        <translation type="unfinished">%1 ya es el acceso directo para « %2 »: elija otra clave o tómela.</translation>
+        <translation type="unfinished">%1 ya es el atajo de «%2»: elige otra tecla o Quedárselo.</translation>
     </message>
     <message>
         <source>%1 is kept for %2: choose another key.</source>

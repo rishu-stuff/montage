@@ -5,5 +5,6 @@ EXPORTS
     fake_decklink_register
     fake_decklink_signal
     fake_decklink_lose
+    fake_decklink_sound
     fake_decklink_reset
     fake_decklink_info

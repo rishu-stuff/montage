@@ -11,11 +11,22 @@
 #include "core/CrashReport.h"
 #include "core/StartupTimes.h"
 #include "core/ThreadStacks.h"
+#include "core/WideRegisters.h"
 #include "Language.h"
 #include "MainWindow.h"
 #include "Theme.h"
 
 namespace {
+
+// (Drawing the window can leave the wide registers as a thread started afterwards would take them over.)
+class Application : public QApplication {
+public:
+    using QApplication::QApplication;
+    bool notify(QObject* receiver, QEvent* event) override {
+        montage::clearWideRegisters();
+        return QApplication::notify(receiver, event);
+    }
+};
 
 // Tells when the window answers: it has been drawn, and everything asked for as it was shown has been done.
 class Answers : public QObject {
@@ -40,7 +51,7 @@ int main(int argc, char** argv) {
     montage::startup::begin(argc, argv);
     montage::threadstacks::install();  // (before any thread is started: a crash's own stack on every one)
     std::optional<montage::startup::Part> part(std::in_place, "Qt");
-    QApplication app(argc, argv);
+    Application app(argc, argv);
     part.emplace("Appearance and language");
     // QApplication takes the C library's locale from the environment; numbers in files must not follow it (a German
     // system's printf writes 1,5 and its atof reads "0.5" as 0).

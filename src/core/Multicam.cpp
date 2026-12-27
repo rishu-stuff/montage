@@ -372,10 +372,8 @@ Result flattenMulticam(Project& p, Sequence& s, const std::vector<Id>& clips) {
             if (!defaultParams(own.motion)) piece.motion = own.motion;
             if (!defaultParams(own.audio)) piece.audio = own.audio;
             // (its colour nodes as a stack: the angle's clip has nodes of its own, or none)
-            for (Effect e : flattenedEffects(s, own)) {
-                e.id = p.newId();
-                piece.effects.push_back(e);
-            }
+            for (const Effect& e : flattenedEffects(s, own)) piece.effects.push_back(e);
+            freshClipIds(p, piece);
             pieces.push_back({loc->track, piece});
         }
         replaced.push_back(id);

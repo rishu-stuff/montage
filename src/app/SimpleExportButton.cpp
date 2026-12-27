@@ -11,8 +11,10 @@
 
 #include "EditorState.h"
 #include "ExportPath.h"
+#include "RenderQueue.h"
 #include "Settings.h"
 #include "WorkProgress.h"
+#include "media/MediaPool.h"
 
 namespace montage {
 
@@ -102,14 +104,19 @@ bool SimpleExportButton::exportTo(ExportShape shape, const QString& path, QStrin
     const Id cut = s->id;
     const std::string file = path.toStdString();
     std::string why;
+    QString note;
     auto cancelled = std::make_shared<std::atomic<bool>>(false);
-    const bool ok = withProgress<bool>(window(), tr("Saving the video..."), [&project, cut, shape, file, &why, cancelled](const auto& progress) {
-        return simpleExport(project, cut, shape, file, [&](double f) { *cancelled = !progress(f, QString()); }, cancelled.get(), &why);
+    const bool ok = withProgress<bool>(window(), tr("Saving the video..."), [&project, cut, shape, file, &why, &note, cancelled](const auto& progress) {
+        const UnreadFootage watch;
+        const bool made = simpleExport(project, cut, shape, file, [&](double f) { *cancelled = !progress(f, QString()); }, cancelled.get(), &why);
+        note = soundLeftOutNote(watch);
+        return made;
     });
     if (!ok && cancelled->load()) return fail(tr("The export was cancelled"));
     if (!ok)
         return fail(why.empty() ? tr("The video could not be saved") : tr("The video could not be saved: %1").arg(QString::fromStdString(why)));
-    state_->message(tr("Saved %1").arg(QDir::toNativeSeparators(path)), 8000);
+    if (!note.isEmpty()) note.prepend(QStringLiteral("  ·  "));
+    state_->message(tr("Saved %1").arg(QDir::toNativeSeparators(path)) + note, note.isEmpty() ? 8000 : 20000);
     emit exported(path);
     return true;
 }

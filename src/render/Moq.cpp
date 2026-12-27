@@ -228,14 +228,14 @@ constexpr auto kTakesNothingTime = std::chrono::seconds(60);
 // Subscriptions in one session: a viewer has one, and another while it changes over.
 constexpr size_t kMaxSubscriptions = 4;
 // Wrong passphrases: a few cost nothing (a typing error, tried again every half second by a viewer left open). After
-// those, that address's answers come one each kGuessEvery, right or wrong, so a guesser gets 4 a second however many
-// connections it opens, and somebody else behind the same address waits a moment and is still let in. Past kMaxWaiting
-// answers waiting (3 s of them: less than a viewer's own patience) the next are told to come back. Forgotten after a
-// while without a wrong one.
+// those, that address's answers (all of an IPv6 site's: guessersOf) come one each kGuessEvery, right or wrong, so a
+// guesser gets 4 a second however many connections it opens, and somebody else there waits a moment and is still let
+// in. Past kMaxWaiting answers waiting (3 s of them: less than a viewer's own patience) the next are told to come back.
+// Forgotten after a while without a wrong one.
 constexpr int kFreeGuesses = 10, kMaxGuessesPerSession = 3, kMaxWaiting = 12;
 constexpr auto kGuessEvery = std::chrono::milliseconds(250);
 constexpr auto kGuessesForgotten = std::chrono::minutes(10);
-constexpr size_t kMaxGuessers = 4096;  // addresses remembered
+constexpr size_t kMaxGuessers = 4096;  // addresses and sites remembered
 // QUIC's own windows. A publisher is sent only control messages; a viewer up to 200 Mb/s, the most Montage streams,
 // which at a round trip of 300 ms is 7.5 MB on its way, twice that with losses sent again.
 constexpr uint64_t kPublisherWindow = 65536, kSubscriberWindow = uint64_t(16) << 20, kMaxInFlight = uint64_t(16) << 20;
@@ -246,6 +246,12 @@ constexpr uint64_t kPublisherRequests = 16, kPublisherStreams = 8, kSubscriberSt
 constexpr uint64_t kMaxObject = uint64_t(32) << 20, kMaxExtensions = 65536;
 constexpr size_t kMaxHeld = size_t(96) << 20, kMaxHeldTogether = size_t(256) << 20;
 std::atomic<size_t> heldTogether{0};
+// ...but a little of its own (a group at an ordinary bit rate, or what a reader that keeps up has waiting at the highest)
+// each of the first kMaxAssured subscribers may always hold, so that others whose readers have stopped, holding all of
+// that, do not keep it from showing anything. That adds 64 MB at most.
+constexpr size_t kAssured = size_t(4) << 20;
+constexpr int kMaxAssured = 16;
+std::atomic<int> assuredTaken{0};
 
 void putBytes(std::vector<uint8_t>& o, const std::string& s) {
     putVarint(o, s.size());
@@ -368,8 +374,8 @@ std::string hexOf(const unsigned char* p, size_t n) {
     return s;
 }
 
-// Whom an address stands for when connections and guesses are counted: an IPv4 address, or the /64 of an IPv6 one (one
-// computer has all of that to choose from).
+// Whom an address stands for when connections are counted: an IPv4 address, or the /64 of an IPv6 one (one computer has
+// all of that to choose from).
 std::string hostOf(const sockaddr* a) {
     if (a && a->sa_family == AF_INET) return std::string(reinterpret_cast<const char*>(&reinterpret_cast<const sockaddr_in*>(a)->sin_addr), 4);
     if (a && a->sa_family == AF_INET6) {
@@ -379,6 +385,10 @@ std::string hostOf(const sockaddr* a) {
     }
     return {};
 }
+
+// ...and when wrong passphrases are: the /48 of an IPv6 one, as one customer is often given that many networks and would
+// have 4 guesses a second in each of 65536. (Those guesses only wait their turn: nobody else there is kept out.)
+std::string guessersOf(const std::string& host) { return host.substr(0, host.size() == 8 ? 6 : host.size()); }
 
 std::string hostOf(picoquic_cnx_t* cnx) {
     sockaddr* a = nullptr;
@@ -666,7 +676,7 @@ struct Publisher::Impl {
                 ++it;
                 continue;
             }
-            if (const auto g = guessers.find(s.host); g != guessers.end()) --g->second.waiting;
+            if (const auto g = guessers.find(guessersOf(s.host)); g != guessers.end()) --g->second.waiting;
             it = s.waiting.erase(it);
         }
     }
@@ -674,7 +684,7 @@ struct Publisher::Impl {
     // Whether a passphrase from this session can be looked at now. When too many wrong ones came from its address, it
     // waits its turn (or is told to come back).
     bool mayGuess(Session& s, uint64_t stream, const std::vector<uint8_t>& body) {
-        const auto it = guessers.find(s.host);
+        const auto it = guessers.find(guessersOf(s.host));
         if (it == guessers.end() || it->second.wrong < kFreeGuesses) return true;
         Guesser& g = it->second;
         if (g.waiting >= kMaxWaiting) {
@@ -693,13 +703,14 @@ struct Publisher::Impl {
     void wrongGuess(Session& s) {
         ++s.wrong;
         const auto now = Clock::now();
-        if (guessers.size() >= kMaxGuessers && !guessers.count(s.host)) {
+        const std::string from = guessersOf(s.host);
+        if (guessers.size() >= kMaxGuessers && !guessers.count(from)) {
             auto oldest = guessers.begin();
             for (auto it = guessers.begin(); it != guessers.end(); ++it)
                 if (it->second.waiting == 0 && (oldest->second.waiting > 0 || it->second.last < oldest->second.last)) oldest = it;
             guessers.erase(oldest);
         }
-        Guesser& g = guessers[s.host];
+        Guesser& g = guessers[from];
         g.wrong = std::min(g.wrong + 1, kFreeGuesses);
         g.last = now;
         std::lock_guard lock(m);
@@ -909,7 +920,7 @@ struct Publisher::Impl {
             while (!s.waiting.empty() && s.waiting.front().when <= now) {
                 const Waiting w = std::move(s.waiting.front());
                 s.waiting.pop_front();
-                if (const auto g = guessers.find(s.host); g != guessers.end()) --g->second.waiting;
+                if (const auto g = guessers.find(guessersOf(s.host)); g != guessers.end()) --g->second.waiting;
                 subscribe(s, w.stream, w.body, true);
                 countHeld();
             }
@@ -1281,6 +1292,7 @@ struct Subscriber::Impl {
     std::vector<uint8_t> out;  // for read()
     size_t outAt = 0;
     size_t accounted = 0;  // of heldTogether
+    bool assured = false;  // of kMaxAssured (from start to stop)
 
     // The network thread's
     bool setupSent = false, setupIn = false, subscribed = false;
@@ -1343,6 +1355,14 @@ struct Subscriber::Impl {
 
     // The bytes given out and not read yet. (Locked.)
     size_t unread() const { return out.size() - outAt; }
+    // Whether this subscriber may hold `all`, with `together` held by all of them.
+    bool within(size_t all, size_t together) const { return all <= kMaxHeld && (together <= kMaxHeldTogether || (assured && all <= kAssured)); }
+    // Whether these can be given out too, within what may be held.
+    bool room(size_t bytes) const {
+        std::lock_guard lock(m);
+        const size_t all = unread() + bytes;
+        return within(all, heldTogether - accounted + all);
+    }
 
     void giveOut(std::vector<uint8_t>& bytes) {
         if (bytes.empty()) return;
@@ -1370,7 +1390,8 @@ struct Subscriber::Impl {
     }
 
     // Gives out the groups' bytes in order: the group being given out, then the next to come; one left unfinished
-    // when two later ones have come is skipped.
+    // when two later ones have come is skipped, as is one there is no room for (a group that comes whole at once is
+    // given out before keepWithin could pass it over).
     void flush() {
         for (;;) {
             if (currentDone) {
@@ -1380,7 +1401,8 @@ struct Subscriber::Impl {
                 currentDone = false;
             }
             const auto it = groups.find(current);
-            if (it != groups.end()) {
+            const bool fits = it == groups.end() || it->second.bytes.empty() || room(it->second.bytes.size());
+            if (it != groups.end() && fits) {
                 giveOut(it->second.bytes);
                 if (it->second.done) {
                     groups.erase(it);
@@ -1392,7 +1414,7 @@ struct Subscriber::Impl {
             }
             size_t later = 0;
             for (const auto& [g, _] : groups) later += g > current ? 1 : 0;
-            if (later < 2) return;
+            if (later < 2 && fits) return;
             if (it != groups.end()) groups.erase(it);
             stopGroups(current);
             currentDone = true;
@@ -1434,7 +1456,7 @@ struct Subscriber::Impl {
         const size_t together = heldTogether += all - accounted;
         accounted = all;
         st.heldBytes = int64_t(all);
-        return all <= kMaxHeld && together <= kMaxHeldTogether;
+        return within(all, together);
     }
 
     void readData(uint64_t stream, bool fin) {
@@ -1499,11 +1521,14 @@ struct Subscriber::Impl {
     // A group cut short can have bytes on the way that never come. The room given to the publisher, in bytes and in
     // streams, moves with what came whole, so without this each such group would narrow both, until after enough of
     // them (a slow line on a long stream; 128 of them were enough) nothing more could be sent to here at all.
-    // (picoquic v2026.11.30 leaves them out of both counts.)
+    // (picoquic v2026.11.30 leaves them out of both counts, and takes them off what it holds the publisher to, though the
+    // publisher counts them as sent: the room given for them would so be given twice, to one that does not keep its own
+    // count. Counted there again too, but for a stream that is all that ever came, which picoquic does not take off.)
     void creditCut(uint64_t stream) {
         picoquic_stream_head_t* s = picoquic_find_stream(cnx, stream);
         if (!s || s->fin_offset <= s->consumed_offset) return;
         const uint64_t came = s->consumed_offset;
+        if (cnx->data_received > 0) cnx->offset_received += s->fin_offset - came;
         cnx->data_received += s->fin_offset - came;
         s->consumed_offset = s->fin_offset;  // (as over, for the count of streams)
         picoquic_update_max_stream_ID_local(cnx, s);
@@ -1759,6 +1784,7 @@ bool Subscriber::start(const SubscriberSettings& s, std::string* error) {
     d.current = 0;
     d.began = false;
     d.currentDone = true;
+    for (int taken = assuredTaken; taken < kMaxAssured && !d.assured;) d.assured = assuredTaken.compare_exchange_weak(taken, taken + 1);
     d.quic = picoquic_create(1, nullptr, nullptr, nullptr, kAlpn, nullptr, nullptr, nullptr, nullptr, nullptr, picoquic_current_time(), nullptr,
                              nullptr, nullptr, 0);
     if (!d.quic) return fail("Cannot start QUIC");
@@ -1816,6 +1842,8 @@ void Subscriber::stop() {
     d.closed = true;
     heldTogether -= d.accounted;
     d.accounted = 0;
+    if (d.assured) --assuredTaken;
+    d.assured = false;
     d.cv.notify_all();
 }
 

@@ -285,8 +285,11 @@ struct NetProgram {
     std::vector<size_t> buffers;  // the working buffers' sizes, in floats
     std::vector<NetStep> steps;
 };
+// `noRoom` tells that last apart: a buffer larger than the device lets a shader read, or one it would not make (a
+// device's limit for one resource can be lower, and is not always told: Direct3D 11's is a share of the card's memory),
+// so a run with smaller buffers may do.
 bool runNet(const NetProgram& program, const std::vector<std::pair<int, const float*>>& inputs,
-            const std::vector<std::pair<int, float*>>& outputs, std::string* why = nullptr);
+            const std::vector<std::pair<int, float*>>& outputs, std::string* why = nullptr, bool* noRoom = nullptr);
 // Whether the device in scope runs them (it has compute).
 bool runsNets(std::string* why = nullptr);
 // Whether the device in scope is no GPU but a renderer on the computer's processor (Windows' own where there is no
@@ -358,6 +361,8 @@ bool startedFromKeptShaders();
 void setPrepareForTesting(std::function<bool(const std::atomic<bool>& stop)> stand);
 // Tests: the most bytes of a storage buffer a network's step may bind, as though the device said so (0: what it says).
 void setStorageBufferLimitForTesting(size_t bytes);
+// Tests: the most bytes of a network's buffer the device makes, without its saying so (0: what it makes).
+void setBufferRefusedForTesting(size_t bytes);
 void refuseHardwareFramesForTesting(bool refuse);
 // Tests: how many bytes of textures the last frame did not use are kept for later ones (0: the compositor's own
 // budget).

@@ -1,6 +1,7 @@
 // Montage tests — what an export is said to come to before and while it is made (render/ExportEstimate.h): the file's
 // size, exact where the settings fix it and within what it says elsewhere, and the time left when an export's parts
 // take unlike times.
+#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QTemporaryDir>
@@ -195,6 +196,110 @@ private slots:
         QVERIFY2(worst < 0.35 && nearEnd < 0.05, qPrintable(QStringLiteral("off by %1, near the end by %2").arg(worst).arg(nearEnd)));
         run(2, &worst, &plain, &nearEnd);
         QVERIFY2(worst < 0.35 && nearEnd < 0.05, qPrintable(QStringLiteral("two passes: off by %1, near the end by %2").arg(worst).arg(nearEnd)));
+    }
+
+    // Each stretch weighs what a frame in its middle does: layers, gaps, a clip switched off, transitions at a cut and at
+    // a clip's ends, two at once, and nothing for a muted track; and the range can start inside any of them.
+    void stretchesWeighAsTheirFrames() {
+        Project p;
+        p.sequences.push_back(makeSequence(p, "s", 1920, 1080, Rational{25, 1}, 3, 1));
+        p.activeSequence = p.sequences.back().id;
+        Sequence& s = p.sequences.back();
+        auto put = [&](int track, FrameTime start, FrameTime length, int effects) {
+            Clip c = makeGeneratorClip(p, "color", length);
+            c.start = start;
+            for (int k = 0; k < effects; ++k) c.effects.push_back(makeEffect(p, "gaussian_blur"));
+            s.videoTracks[size_t(track)].clips.push_back(c);
+            return c.id;
+        };
+        auto mix = [&](int track, Id a, Id b, FrameTime length) {
+            Transition x;
+            x.id = p.newId();
+            x.clipA = a, x.clipB = b, x.duration = length;
+            s.videoTracks[size_t(track)].transitions.push_back(x);
+        };
+        const Id a = put(0, 0, 100, 0), b = put(0, 100, 100, 1), c = put(0, 250, 100, 2);
+        mix(0, a, b, 20), mix(0, 0, c, 30), mix(0, c, 0, 10);
+        const Id d = put(1, 50, 55, 3), e = put(1, 105, 45, 0);
+        mix(1, d, e, 20), mix(1, 0, 4711, 20);  // (the last to a clip that is not there)
+        const Id m = put(2, 20, 300, 4);
+        mix(2, 0, m, 40);
+        s.videoTracks[2].muted = true;
+        s.videoTracks[1].clips[1].enabled = false;
+        for (const FrameTime in : {0, 5, 95, 97, 260, 345}) {
+            ExportTimeLeft left;
+            left.start(p, s, in, 350);
+            QVERIFY(!left.stretches().empty());
+            QCOMPARE(left.stretches().front().start, in);
+            QCOMPARE(left.stretches().back().end, FrameTime(350));
+            FrameTime last = in;
+            bool two = false;
+            for (const ExportTimeLeft::Stretch& x : left.stretches()) {
+                QCOMPARE(x.start, last);
+                last = x.end;
+                const double middle = exportFrameWeight(p, s, x.start + (x.end - x.start) / 2);
+                QVERIFY2(std::abs(x.weight - middle) < 1e-9, qPrintable(QStringLiteral("from %1, at %2: %3, a frame %4").arg(in).arg(x.start).arg(x.weight).arg(middle)));
+                two = two || (x.start >= 95 && x.end <= 110 && x.weight > 4);  // (without the two, 2.9 at most)
+            }
+            QVERIFY(two || in > 97);
+        }
+    }
+
+    // A long programme's export starts, and says how long it has left, without the window waiting: thirty thousand clips
+    // with a dissolve at every second cut, and a bin with as many files.
+    void longProgrammesAreQuicklyWeighed() {
+        Project p;
+        p.sequences.push_back(makeSequence(p, "s", 1920, 1080, Rational{25, 1}, 2, 1));
+        p.activeSequence = p.sequences.back().id;
+        Track& track = p.sequences.back().videoTracks[0];
+        constexpr int kClips = 30000;
+        constexpr FrameTime kLong = 20;
+        const Clip one = makeGeneratorClip(p, "color", kLong);
+        track.clips.reserve(size_t(kClips));
+        for (int i = 0; i < kClips; ++i) {
+            Clip c = one;
+            c.id = p.newId();
+            c.start = i * kLong;
+            track.clips.push_back(std::move(c));
+            if (i % 2 == 0) continue;
+            Transition x;
+            x.id = p.newId();
+            x.clipA = track.clips[size_t(i) - 1].id, x.clipB = track.clips[size_t(i)].id, x.duration = 6;
+            track.transitions.push_back(x);
+        }
+        QElapsedTimer clock;
+        clock.start();
+        ExportTimeLeft left;
+        left.start(p, p.sequences.back(), 0, kClips * kLong);
+        QVERIFY(left.stretches().size() > size_t(kClips));
+        for (int i = 1; i <= 20; ++i) {
+            left.at(i / 100.0, kClips * kLong / 100 * i - 1, i * 10.0);
+            QVERIFY(left.left() >= 0);
+        }
+        // (a fifth of it made in 200 seconds, all of it alike)
+        QVERIFY2(std::abs(left.left() - 800) < 80, qPrintable(QString::number(left.left())));
+        // (looking through all of it for each stretch took minutes)
+        QVERIFY2(clock.elapsed() < 5000, qPrintable(QStringLiteral("%1 ms").arg(clock.elapsed())));
+
+        // (each of twice the size of the sequence's: that much more to decode, whichever file it is)
+        p.media.reserve(size_t(kClips));
+        for (int i = 0; i < kClips; ++i) {
+            MediaItem m;
+            m.id = p.newId();
+            m.width = 3840, m.height = 1080;
+            p.media.push_back(std::move(m));
+        }
+        for (Clip& c : p.sequences.back().videoTracks[0].clips) {
+            c.mediaId = p.media[p.media.size() - 1 - size_t(c.start / kLong % 1000)].id;
+            c.generator = Effect{};
+        }
+        clock.start();
+        left.start(p, p.sequences.back(), 0, kClips * kLong);
+        const qint64 took = clock.elapsed();
+        QVERIFY(left.stretches().size() > size_t(kClips));
+        for (const ExportTimeLeft::Stretch& x : left.stretches())  // (1 to code it, 0.6 for the clip, 0.6 for its size, 0.8 for a mix)
+            QVERIFY2(std::abs(x.weight - 2.2) < 1e-9 || std::abs(x.weight - 3.0) < 1e-9, qPrintable(QString::number(x.weight)));
+        QVERIFY2(took < 1500, qPrintable(QStringLiteral("%1 ms").arg(took)));
     }
 };
 

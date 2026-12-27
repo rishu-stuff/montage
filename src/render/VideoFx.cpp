@@ -11,26 +11,27 @@
 #include "TransferTables.h"
 #include "core/LensProfile.h"
 #include "core/Numbers.h"
+#include "media/Sample4.h"
 
 namespace montage::vfx {
 
 namespace {
 
 // Bilinear sample at (x, y) (pixel centres at +0.5); transparent outside the frame.
-void sample(const Image& img, double x, double y, float out[4]) {
+inline Float4 sample4(const Image& img, double x, double y) {
     x -= 0.5;
     y -= 0.5;
-    const int x0 = int(std::floor(x)), y0 = int(std::floor(y));
+    const int x0 = floorToInt(x), y0 = floorToInt(y);
     const float fx = float(x - x0), fy = float(y - y0);
-    auto px = [&](int xi, int yi, int k) -> float {
-        return xi < 0 || yi < 0 || xi >= img.width || yi >= img.height ? 0.f : img.at(xi, yi)[k];
-    };
-    for (int k = 0; k < 4; ++k) {
-        const float top = px(x0, y0, k) + (px(x0 + 1, y0, k) - px(x0, y0, k)) * fx;
-        const float bottom = px(x0, y0 + 1, k) + (px(x0 + 1, y0 + 1, k) - px(x0, y0 + 1, k)) * fx;
-        out[k] = top + (bottom - top) * fy;
+    if (x0 >= 0 && y0 >= 0 && x0 < img.width - 1 && y0 < img.height - 1) {
+        const float *a = img.at(x0, y0), *c = img.at(x0, y0 + 1);
+        return between4(a, a + 4, c, c + 4, fx, fy);
     }
+    static constexpr float kNothing[4] = {0, 0, 0, 0};
+    auto px = [&](int xi, int yi) { return xi < 0 || yi < 0 || xi >= img.width || yi >= img.height ? kNothing : img.at(xi, yi); };
+    return between4(px(x0, y0), px(x0 + 1, y0), px(x0, y0 + 1), px(x0 + 1, y0 + 1), fx, fy);
 }
+inline void sample(const Image& img, double x, double y, float out[4]) { store4(out, sample4(img, x, y)); }
 
 // Each pixel from wherever `from` says, in parallel rows.
 template <class F>
@@ -157,21 +158,21 @@ void directionalBlur(const Effect& e, FrameTime t, Image& img, double pixelScale
     const double ang = e.p("angle", t, 0) * M_PI / 180;
     const double dx = std::cos(ang), dy = std::sin(ang);
     const int taps = std::clamp(int(std::ceil(length)), 2, 96);
+    double ways[96][2];
+    for (int k = 0; k < taps; ++k) {
+        const double s = (double(k) / (taps - 1) - 0.5) * length;
+        ways[k][0] = dx * s, ways[k][1] = dy * s;
+    }
     const Image src = img;
     parallelRows(img.height, [&](int y0, int y1) {
-        for (int y = y0; y < y1; ++y) {
-            float* p = img.row(y);
-            for (int x = 0; x < img.width; ++x, p += 4) {
-                float acc[4] = {0, 0, 0, 0};
-                for (int k = 0; k < taps; ++k) {
-                    const double s = (double(k) / (taps - 1) - 0.5) * length;
-                    float v[4];
-                    sample(src, x + 0.5 + dx * s, y + 0.5 + dy * s, v);
-                    for (int c = 0; c < 4; ++c) acc[c] += v[c];
-                }
-                for (int c = 0; c < 4; ++c) p[c] = acc[c] / float(taps);
+        inStretches(img.width, y0, y1, [&](int x0, int x1, int y) {
+            float* p = img.at(x0, y);
+            for (int x = x0; x < x1; ++x, p += 4) {
+                Float4 acc = all4(0);
+                for (int k = 0; k < taps; ++k) acc += sample4(src, x + 0.5 + ways[k][0], y + 0.5 + ways[k][1]);
+                store4(p, acc / all4(float(taps)));
             }
-        }
+        });
     });
 }
 

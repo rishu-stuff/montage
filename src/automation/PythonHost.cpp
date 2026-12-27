@@ -344,55 +344,92 @@ if _init.get("file"):
     sys.path.insert(0, os.path.dirname(_file))  # (as `python script.py`: modules beside it)
 
 if _init.get("quiet"):
-    # A panel opening again by itself: nothing run, written, moved or removed (the user did not ask). (A guard against
-    # a script doing so unawares, as Lua's, and no sandbox: a script written to get round it still can. The ways found
-    # that take only a call or two are closed below; writing memory through ctypes is not, as a Union of a number and a
-    # pointer does it with no audit event, and refusing pointer types would break libraries that define them as they are
-    # imported.)
-    def _refuse_afresh(name):
-        # A module whose calls that raise no event were taken away below, imported again once it is taken out of
-        # sys.modules: a fresh one would have them back.
-        if name in ("ctypes", "_ctypes"):
-            # (refused as a module that is not there, which libraries that can do without it catch)
-            raise ModuleNotFoundError("import %s: ctypes is not available while a panel opens" % name, name=name)
-        if name == "_posixsubprocess":
-            raise PermissionError("import _posixsubprocess: starting programs is not available while a panel opens")
-
-    def _quiet_hook():
-        write = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
-        blocked = frozenset({
+    # A panel opening again by itself: nothing run, written, moved or removed (the user did not ask). What this promises:
+    # - No program is started, whatever the script does, on Linux (x86-64 and ARM64) and macOS: the system itself is told
+    #   to start none for this process (_no_programs), which cannot be taken back and which no Python object holds.
+    # - The rest (writing files, the network), and programs on Windows or where the system would not take that, is a guard
+    #   in the same interpreter as the script, against a script doing so unawares, as Lua's. It is no sandbox: a script
+    #   written to get round it still can (through the memory it shares with the guard, or a library of its own in C). The
+    #   ways found that take only a call or two are closed below; writing memory through ctypes is not, as a Union of a
+    #   number and a pointer does it with no audit event, and refusing pointer types would break libraries that define
+    #   them as they are imported.
+    def _quiet_hook(event, args, blocked=frozenset({
             "subprocess.Popen", "os.system", "os.posix_spawn", "os.fork", "os.forkpty", "os.remove", "os.rmdir",
             "os.rename", "os.mkdir", "os.chmod", "os.chown", "os.truncate", "os.link", "os.symlink", "os.utime",
             "os.startfile", "os.kill", "os.killpg", "os.setxattr", "os.removexattr", "os.chflags", "os.lchflags",
             "signal.pthread_kill", "shutil.rmtree", "shutil.move", "shutil.copyfile", "shutil.copytree",
             "shutil.chown", "shutil.make_archive", "shutil.unpack_archive", "_winapi.CreateProcess",
             "_winapi.CreateJunction", "_winapi.CreateNamedPipe", "winreg.SetValue", "winreg.SetValueEx",
-            "winreg.CreateKey", "winreg.DeleteKey", "winreg.DeleteValue"})
-        # (_winapi.CreateFile: only opening a file that is there, for nothing that changes it: generic write and all,
-        # delete, write DAC and owner, and the file's own write, append, attribute and extended attribute rights)
-        writes, open_existing = 0x40000000 | 0x10000000 | 0x10000 | 0x40000 | 0x80000 | 0x2 | 0x4 | 0x10 | 0x100, 3
+            "winreg.CreateKey", "winreg.DeleteKey", "winreg.DeleteValue",
+            # (another interpreter in this process has no such hook, and the garbage collector's lists find this one)
+            "cpython.PyInterpreterState_New", "gc.get_objects", "gc.get_referrers", "gc.get_referents"}),
+            write=os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND,
+            # (_winapi.CreateFile: only opening a file that is there, for nothing that changes it: generic write and all,
+            # delete, write DAC and owner, and the file's own write, append, attribute and extended attribute rights)
+            writes=0x40000000 | 0x10000000 | 0x10000 | 0x40000 | 0x80000 | 0x2 | 0x4 | 0x10 | 0x100, open_existing=3):
+        # (What it goes by is in its defaults, none of them changeable: a global or a built-in function, or a variable of
+        # a function around it, which the traceback of its own refusal gives from Python 3.13 on, the script could change.)
+        if event in blocked or event.startswith(("os.exec", "os.spawn", "ctypes.", "_ctypes", "socket.")):
+            raise PermissionError(event + " is not available while a panel opens")
+        if event == "import":
+            # A module whose calls that raise no event were taken away below, imported again once it is taken out of
+            # sys.modules: a fresh one would have them back. (The name as a plain string, whatever the script made it.)
+            name = "".join((args[0],))
+            last = name.rpartition(".")[2]  # (one in C is found by the last part of its name)
+            if name == "ctypes" or last == "_ctypes":
+                # (refused as a module that is not there, which libraries that can do without it catch)
+                raise ModuleNotFoundError("import " + name + ": ctypes is not available while a panel opens", name=name)
+            if last == "_posixsubprocess":
+                raise PermissionError("import _posixsubprocess: starting programs is not available while a panel opens")
+            if last in {"_interpreters", "_xxsubinterpreters"}:
+                # (other interpreters in this process, which Python from 3.12 on makes without telling this hook)
+                raise ModuleNotFoundError("import " + name + ": not available while a panel opens", name=name)
+            if name == "_imp":
+                raise ImportError("import _imp: not made again while a panel opens")
+        if event == "_winapi.CreateFile" and (args[1] & writes or args[3] != open_existing):
+            raise PermissionError("_winapi.CreateFile: only reading while a panel opens")
+        if event == "open":
+            mode, flags = args[1], args[2]
+            if (flags & write) if mode is None else ("w" in mode or "a" in mode or "x" in mode or "+" in mode):
+                raise PermissionError("open: only reading while a panel opens")
+        if event == "sqlite3.connect" and ":memory:".__eq__(args[0]) is not True and "".__eq__(args[0]) is not True:
+            raise PermissionError("sqlite3.connect: only in memory while a panel opens")
 
-        def hook(event, args):
-            if event in blocked or event.startswith(("os.exec", "os.spawn", "ctypes.", "_ctypes", "socket.")):
-                raise PermissionError(event + " is not available while a panel opens")
-            if event == "import":
-                _refuse_afresh(args[0])
-            if event == "_winapi.CreateFile" and (args[1] & writes or args[3] != open_existing):
-                raise PermissionError("_winapi.CreateFile: only reading while a panel opens")
-            if event == "open":
-                mode, flags = args[1], args[2]
-                if (mode is not None and any(c in str(mode) for c in "wax+")) or (mode is None and flags & write):
-                    raise PermissionError("open: only reading while a panel opens")
-            if event == "sqlite3.connect" and str(args[0]) not in (":memory:", ""):
-                raise PermissionError("sqlite3.connect: only in memory while a panel opens")
+    def _no_programs(ctypes):
+        if sys.platform == "darwin":
+            ctypes.CDLL(None).sandbox_init(b"(version 1) (allow default) (deny process-exec*) (deny process-fork)",
+                                           ctypes.c_uint64(0), ctypes.byref(ctypes.c_char_p()))
+            return
+        # Linux's filter of system calls: execve and execveat refused (EPERM), by their numbers on this processor; any call
+        # by another processor's numbers (32-bit x86's, x32's) with them.
+        calls = {"x86_64": (0xC000003E, 59, 322), "aarch64": (0xC00000B7, 221, 281)}.get(os.uname().machine)
+        if not sys.platform.startswith("linux") or calls is None or sys.maxsize < 2 ** 32:
+            return
+        import struct
+        load, equal, atleast, give = 0x20, 0x15, 0x35, 0x06
+        steps = [(load, 0, 0, 4), (equal, 0, 5, calls[0]), (load, 0, 0, 0), (atleast, 3, 0, 0x40000000), (equal, 2, 0, calls[1]),
+                 (equal, 1, 0, calls[2]), (give, 0, 0, 0x7FFF0000), (give, 0, 0, 0x00050001)]
+        code = ctypes.create_string_buffer(b"".join(struct.pack("=HBBI", *s) for s in steps))
 
-        return hook
+        class Filter(ctypes.Structure):
+            _fields_ = [("count", ctypes.c_ushort), ("steps", ctypes.c_void_p)]
+
+        prctl = ctypes.CDLL(None).prctl
+        zero, one = ctypes.c_ulong(0), ctypes.c_ulong(1)
+        prctl(38, one, zero, zero, zero)  # (PR_SET_NO_NEW_PRIVS, which a filter needs without privileges)
+        prctl(22, ctypes.c_ulong(2), ctypes.byref(Filter(len(steps), ctypes.addressof(code))), zero, zero)  # (PR_SET_SECCOMP)
 
     try:
         # Imported before the guard, as libraries import it (pandas does, whether or not it uses it): what it is then
         # asked to do raises its events and is refused, and its functions that raise none (writing memory, a pointer made
         # another type) are taken away, by their private names too.
         import ctypes
+
+        try:
+            if os.name == "posix":
+                _no_programs(ctypes)
+        except Exception:
+            pass  # (the guard below, then)
 
         def _no_ctypes(*args, **kw):
             raise PermissionError("ctypes is not available while a panel opens")
@@ -407,30 +444,30 @@ if _init.get("quiet"):
             raise PermissionError("starting programs is not available while a panel opens")
 
         _posixsubprocess.fork_exec = _refused
+        if hasattr(sys.modules.get("subprocess"), "_fork_exec"):  # (imported already, by the computer's own set-up of Python)
+            sys.modules["subprocess"]._fork_exec = _refused
     except ImportError:
         pass
     # importlib.import_module, or a loader asked itself, raises no import event for a module built into Python: they make
-    # it by these two, which refuse as the event does. (A fresh ctypes, Python source, takes what it calls from _ctypes.)
+    # it by these two, which raise it here. (A fresh ctypes, Python source, takes what it calls from _ctypes.)
     import _imp
 
-    def _refusing(make):
+    def _telling(make, audit=sys.audit):
         def made(spec, *more):
-            _refuse_afresh(spec.name)
-            if spec.name == "_imp":
-                raise ImportError("import _imp: not made again while a panel opens")
+            audit("import", spec.name, None, None, None, None)
             return make(spec, *more)
 
         return made
 
-    _imp.create_builtin = _refusing(_imp.create_builtin)
+    _imp.create_builtin = _telling(_imp.create_builtin)
     if hasattr(_imp, "create_dynamic"):
-        _imp.create_dynamic = _refusing(_imp.create_dynamic)
+        _imp.create_dynamic = _telling(_imp.create_dynamic)
     for _module in ("ctypes", "_ctypes"):  # (ctypes keeps the addresses it took from _ctypes)
         for _addr in ("_memmove_addr", "_memset_addr", "_cast_addr"):
             if hasattr(sys.modules.get(_module), _addr):
                 delattr(sys.modules[_module], _addr)
-    sys.addaudithook(_quiet_hook())
-    del _quiet_hook, _refusing
+    sys.addaudithook(_quiet_hook)
+    del _quiet_hook, _telling, _no_programs
 
 _code = _init["code"]
 if _code.startswith("\ufeff"):

@@ -21,6 +21,7 @@
 #include "EditorState.h"
 #include "InspectorWidget.h"
 #include "Language.h"
+#include "RenderQueue.h"
 #include "core/CaptionTools.h"
 #include "core/Adr.h"
 #include "core/EditOps.h"
@@ -33,6 +34,7 @@
 #include "media/Analysis.h"
 #include "media/AutoDuck.h"
 #include "media/LensCalibration.h"
+#include "media/MediaPool.h"
 #include "render/RenderFarm.h"
 #include "render/SegmentedExport.h"
 #include "render/VfxPull.h"
@@ -578,6 +580,7 @@ bool runDcp(TaskRun& t) {
     QJsonObject before;
     const bool already = madeBefore(t, &before);
     if (already) made = dcpResultFromJson(before);
+    QString leftOut = before.value("leftOut").toString();  // (soundLeftOutNote)
     const bool apart = !already && !pictures.isEmpty() && !settings.encrypt && settings.codestreams.empty() && frames > 0 &&
                        (QFileInfo::exists(pictures) ||
                         roomFor(parent, double(frames) * 1.4e6 * (settings.resolution == "4k" ? 2 : 1) * (settings.stereo ? 2 : 1)));
@@ -595,12 +598,15 @@ bool runDcp(TaskRun& t) {
         settings.codestreams = pictures.toStdString();
     }
     if (!already) {
+        const UnreadFootage watch;
         if (!exportDcp(*t.project, *s, settings, parent.toStdString(), &made, [&](double f) {
                 t.progress(share + (0.85 - share) * f);
                 return !t.cancelled();
             }, &t.error))
             return false;
+        leftOut = soundLeftOutNote(watch);
         QJsonObject kept = dcpResultToJson(made);
+        kept["leftOut"] = leftOut;
         kept["pictures"] = stretches;
         t.keepPart(QStringLiteral("package"), kept);
     }
@@ -613,6 +619,7 @@ bool runDcp(TaskRun& t) {
     }, &advice);
     t.result = dcpResultToJson(made);
     t.result["issues"] = stringsJson(issues);
+    t.result["leftOut"] = leftOut;
     t.result["advice"] = stringsJson(advice);
     t.result["pictures"] = stretches;
     if (t.cancelled()) {
@@ -635,6 +642,7 @@ bool runImf(TaskRun& t) {
     QJsonObject before;
     const bool already = madeBefore(t, &before);
     if (already) made = imfResultFromJson(before);
+    QString leftOut = before.value("leftOut").toString();  // (soundLeftOutNote)
     // (a generous guess: half the uncompressed picture)
     const bool apart = !already && !pictures.isEmpty() && settings.codestreams.empty() && frames > 0 &&
                        (QFileInfo::exists(pictures) || roomFor(parent, double(frames) * double(s->width) * double(s->height) * 2.25));
@@ -652,12 +660,15 @@ bool runImf(TaskRun& t) {
         settings.codestreams = pictures.toStdString();
     }
     if (!already) {
+        const UnreadFootage watch;
         if (!exportImf(*t.project, *s, settings, parent.toStdString(), &made, [&](double f) {
                 t.progress(share + (0.85 - share) * f);
                 return !t.cancelled();
             }, &t.error))
             return false;
+        leftOut = soundLeftOutNote(watch);
         QJsonObject kept = imfResultToJson(made);
+        kept["leftOut"] = leftOut;
         kept["pictures"] = stretches;
         t.keepPart(QStringLiteral("package"), kept);
     }
@@ -669,6 +680,7 @@ bool runImf(TaskRun& t) {
     }, &advice);
     t.result = imfResultToJson(made);
     t.result["issues"] = stringsJson(issues);
+    t.result["leftOut"] = leftOut;
     t.result["advice"] = stringsJson(advice);
     t.result["pictures"] = stretches;
     if (t.cancelled()) t.result["stopped"] = true;

@@ -16,6 +16,7 @@
 namespace montage {
 
 struct RenderOptions;
+class UnreadFootage;
 
 // Review-copy overlays burned into the picture (after captions), as an
 // editor sends out for notes: timecode, the clip's name, any text, a logo.
@@ -347,6 +348,18 @@ bool adaptiveHdrCarried(const Sequence& seq, const ExportSettings& s);
 std::string exportSidecarStem(const std::string& path, bool frames);
 // Where an export's loudness report goes, without the extension: the sidecar stem + ".loudness".
 std::string loudnessReportBase(const std::string& path, bool frames);
+
+// Every export watches what it reads (media/MediaPool.h UnreadFootage): a file, a package or a still with a frame repeated,
+// or silent, where a drive went away is no export to call finished.
+// As an export begins: what could not be read whole before is read again.
+void readFootageAgain();
+// Whether something could not be read while `watch` stood, said in `error`.
+bool footageUnread(const UnreadFootage& watch, std::string* error);
+// What an export left out of the sound of files that pause for longer than can be kept, a sentence a file: the export is
+// good, and who asked for it is told (a watch of their own round it; the window says it in the person's language,
+// app/RenderQueue.h soundLeftOutNote). Where nobody watches it is a warning on the console (warnLeftOut).
+std::vector<std::string> soundLeftOut(const UnreadFootage& watch);
+void warnLeftOut(const UnreadFootage& watch);
 
 // HDR exports measure their light levels as they render (`light`, when given); PQ files to MP4 and MOV carry the
 // measured MaxCLL and MaxFALL. Encoders that state them before the first frame (x265) use the sequence's analysed

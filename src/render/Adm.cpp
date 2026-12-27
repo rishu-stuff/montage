@@ -12,8 +12,10 @@
 #include <set>
 
 #include "Compositor.h"
+#include "Exporter.h"
 #include "core/Automation.h"
 #include "core/Surround.h"
+#include "media/MediaPool.h"
 
 namespace montage {
 
@@ -982,6 +984,8 @@ bool exportAdmBwf(const Project& p, const Sequence& s, const AdmSettings& settin
     AdmScene scene;
     std::string why;
     if (!admSceneOf(p, s, first, end, settings.title, scene, &why)) return fail(why);
+    readFootageAgain();
+    const UnreadFootage unread;  // (a master silent where a file could not be read is none to deliver)
     ImmersiveMix mix;
     if (!mix.open(p, s, kRate, &why)) return fail(why);
     const int bedN = mix.bedChannels();
@@ -1048,6 +1052,7 @@ bool exportAdmBwf(const Project& p, const Sequence& s, const AdmSettings& settin
     for (int64_t done = 0; done < total; done += chunk) {
         const int n = int(std::min<int64_t>(chunk, total - done));
         mix.mix(firstSample + done, n, bedBuf.data(), objPtrs.data());
+        if (footageUnread(unread, error)) return false;
         for (int i = 0; i < n; ++i) {
             for (int c = 0; c < bedN; ++c) frame[size_t(i) * size_t(channels) + size_t(c)] = bedBuf[size_t(i) * size_t(bedN) + size_t(c)];
             for (size_t k = 0; k < objects.size(); ++k) frame[size_t(i) * size_t(channels) + size_t(bedN) + k] = objPtrs[k][i];

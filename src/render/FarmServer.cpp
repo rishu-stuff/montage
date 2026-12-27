@@ -33,18 +33,12 @@ namespace {
 
 int64_t clockMs() { return QDateTime::currentMSecsSinceEpoch(); }
 
-// Whom the connections not let in yet are counted to: an IPv4 address, or an IPv6 one's network (/64: one computer can
-// have many addresses in it).
-QString peerNetwork(const QHostAddress& address) {
-    bool v4 = false;
-    const quint32 ip4 = address.toIPv4Address(&v4);
-    if (v4) return QHostAddress(ip4).toString();
-    if (address.protocol() == QAbstractSocket::IPv6Protocol) {
-        Q_IPV6ADDR ip = address.toIPv6Address();
-        for (int i = 8; i < 16; ++i) ip[i] = 0;
-        return QHostAddress(ip).toString() + QStringLiteral("/64");
-    }
-    return address.toString();
+// Whether a key is one made here (farmServerKey: 32 random bytes as base64url), which nobody guesses however often they
+// try. Any other a person may have chosen, and a phrase, however long, can be guessed.
+bool madeKey(const QByteArray& key) {
+    constexpr auto form = QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals;
+    auto has = [&](char from, char to) { return std::any_of(key.begin(), key.end(), [&](char c) { return c >= from && c <= to; }); };
+    return key.size() == 43 && QByteArray::fromBase64(key, form).toBase64(form) == key && has('A', 'Z') && has('a', 'z') && has('0', '9');
 }
 
 // A prepared statement, finalised when it goes.
@@ -139,6 +133,7 @@ public:
             bool made = false;
             if (!farmServerKey(keyFile, &key_, error, &made)) return false;
             if (made) log("Made the farm's key in " + keyFile + ": give it to each controller and node (montage-farm://KEY@host:port)");
+            guessable_ = !madeKey(QByteArray::fromStdString(key_));
         }
         QDir().mkpath(QFileInfo(QString::fromStdString(o_.database)).absolutePath());
         if (sqlite3_open_v2(o_.database.c_str(), &db_, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nullptr) != SQLITE_OK) {
@@ -183,14 +178,14 @@ private:
     static constexpr size_t kMaxAuthRateEntries = 4096;
     static constexpr int kMaxAuthFailures = 10;
     static constexpr int64_t kAuthWindowMs = 60000;
-    // A key this long is not guessed (16 bytes in base64; the ones made here are 32).
-    static constexpr qsizetype kStrongKey = 22;
+    // (The same from all the addresses of an IPv6 network, and from all the networks of a site: farmPeerNetwork.)
+    static constexpr int kMaxNetworkAuthFailures = 100, kMaxSiteAuthFailures = 300;
     static constexpr int64_t kAnswersKeptMs = 24 * 3600000;  // (far longer than a client asks again for)
 
     struct Client {
         QByteArray buffer, nonce, id;
-        QString peer, network;  // (failed keys and waiting connections are counted by these)
-        uint64_t order = 0;     // (when it came, among the others)
+        QString peer, network, site;  // (failed keys and waiting connections are counted by these)
+        uint64_t order = 0;           // (when it came, among the others)
         QTimer* idle = nullptr;
         bool in = false;
         bool closing = false;  // refused: what it sends from now on is dropped unread
@@ -215,14 +210,25 @@ private:
             authFailures_.erase(oldest);
         }
     }
-    bool authBlocked(const QString& peer, int64_t now) {
+    bool authBlocked(const QString& peer, int64_t now, int most = kMaxAuthFailures) {
         const auto it = authFailures_.find(peer);
         if (it == authFailures_.end()) return false;
         if (now - it->second.windowStart > kAuthWindowMs) {
             authFailures_.erase(it);
             return false;
         }
-        return it->second.count >= kMaxAuthFailures;
+        return it->second.count >= most;
+    }
+    // Whether a client was let in before, by this server or the one before it on the same database: this one, or another
+    // connection of the same program (its ids start alike, up to the "-", with a random number: farmwire.h).
+    bool letInBefore(const QByteArray& id) {
+        const qsizetype dash = id.indexOf('-');
+        const QByteArray from = dash < 0 ? id : id.left(dash + 1);
+        auto same = [&](const QByteArray& other) { return dash < 0 ? other == id : other.startsWith(from); };
+        if (const auto it = last_.lower_bound(from); it != last_.end() && same(it->first)) return true;
+        Stmt q(db_, "SELECT client FROM answers WHERE client >= ? ORDER BY client LIMIT 1");
+        q.text(1, QString::fromLatin1(from));
+        return q.row() && same(q.str(0).toLatin1());
     }
     void recordAuthFailure(const QString& peer, int64_t now) {
         if (authFailures_.size() >= kMaxAuthRateEntries) pruneAuthFailures(now);
@@ -282,7 +288,8 @@ private:
             s->setReadBufferSize(kMaxPreAuthBuffer);  // (until it is let in)
             Client& c = clients_[s];
             c.peer = farmPeerAddress(s->peerAddress());
-            c.network = peerNetwork(s->peerAddress());
+            c.network = farmPeerNetwork(s->peerAddress());
+            c.site = farmPeerNetwork(s->peerAddress(), 48);
             c.order = ++arrivals_;
             // A client that has not proved it holds the key in time, or is silent long after, is let go.
             c.idle = new QTimer(s);
@@ -335,8 +342,14 @@ private:
                 // (A Montage from before the proof's "|": it has the farm's key, and only updating it lets it in.)
                 const bool early = asks && !right && farmwire::sameProof(proof, farmwire::earlyProof(farmKey, c.nonce, id));
                 // Wrong keys from an address keep out the next ones, not a client there that proves the key: nodes behind
-                // one router share its address. (Only a key short enough to be guessed is not looked at meanwhile.)
-                if (!o_.open && !((right || early) && farmKey.size() >= kStrongKey) && authBlocked(c.peer, now)) {
+                // one router share its address. A key a person chose may be guessed, so while an address (or the IPv6
+                // network or site it is in: whoever guesses may have all of that) is kept out, no answer there says
+                // whether a key was right, but to a client let in before, whose id nobody else knows.
+                bool blocked = !o_.open && authBlocked(c.peer, now);
+                if (!o_.open && guessable_ && !blocked && c.network != c.peer)
+                    blocked = authBlocked(c.network, now, kMaxNetworkAuthFailures) || authBlocked(c.site, now, kMaxSiteAuthFailures);
+                const bool known = blocked && guessable_ && letInBefore(id);
+                if (blocked && !((right || early) && (!guessable_ || known))) {
                     log("Rate-limited a client at " + s->peerAddress().toString().toStdString() + ": too many failed key attempts");
                     c.closing = true;
                     c.buffer.clear();
@@ -355,7 +368,10 @@ private:
                     return;
                 }
                 if (!right) {
-                    if (!o_.open) recordAuthFailure(c.peer, now);
+                    if (!o_.open) {
+                        recordAuthFailure(c.peer, now);
+                        if (guessable_ && c.network != c.peer) recordAuthFailure(c.network, now), recordAuthFailure(c.site, now);
+                    }
                     log("Refused a client at " + s->peerAddress().toString().toStdString() + ": its key is not the farm's");
                     c.closing = true;
                     c.buffer.clear();
@@ -634,6 +650,7 @@ private:
     sqlite3* db_ = nullptr;
     std::unique_ptr<QTcpServer> server_;
     std::string key_;
+    bool guessable_ = false;  // the key is not one made here
     std::map<QTcpSocket*, Client> clients_;
     std::map<QByteArray, Last> last_;
     std::pair<QByteArray, qint64> asking_;  // the client whose request is being answered, and the request's number
@@ -652,6 +669,15 @@ QString farmPeerAddress(const QHostAddress& address) {
     bool v4 = false;
     const quint32 ip4 = address.toIPv4Address(&v4);
     return v4 ? QHostAddress(ip4).toString() : address.toString();
+}
+
+QString farmPeerNetwork(const QHostAddress& address, int bits) {
+    bool v4 = false;
+    address.toIPv4Address(&v4);
+    if (v4 || address.protocol() != QAbstractSocket::IPv6Protocol) return farmPeerAddress(address);
+    Q_IPV6ADDR ip = address.toIPv6Address();
+    for (int i = bits / 8; i < 16; ++i) ip[i] = 0;
+    return QHostAddress(ip).toString() + '/' + QString::number(bits);
 }
 
 QByteArray farmKeyText(QByteArray text) {
@@ -676,9 +702,11 @@ bool farmServerKey(const std::string& file, std::string* key, std::string* error
         if (error) *error = "Cannot read the farm's key file " + file;
         return false;
     }
-    QByteArray bytes(32, 0);
-    QRandomGenerator::system()->generate(reinterpret_cast<quint32*>(bytes.data()), reinterpret_cast<quint32*>(bytes.data() + bytes.size()));
-    const QByteArray k = bytes.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals);
+    QByteArray bytes(32, 0), k;
+    do {  // (again when it does not look made: one in 1500 has no digit)
+        QRandomGenerator::system()->generate(reinterpret_cast<quint32*>(bytes.data()), reinterpret_cast<quint32*>(bytes.data() + bytes.size()));
+        k = bytes.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals);
+    } while (!madeKey(k));
     // (Readable by its owner only from the moment it exists.)
     std::string why;
     if (!writePrivateFile(file, k + '\n', true, false, &why)) {

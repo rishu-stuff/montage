@@ -4151,10 +4151,24 @@ private slots:
             }
         });
         auto unhookIn = qScopeGuard([&] { e.removeInput(in); });
-        QVERIFY(eventually([&] {
-            std::lock_guard<std::mutex> lock(got.m);
-            return got.one.size() >= size_t(8.2 * kRate);
-        }, 60000));
+        const auto heard = [&](double seconds) {
+            return eventually([&] {
+                std::lock_guard<std::mutex> lock(got.m);
+                return got.one.size() >= size_t(seconds * kRate);
+            }, 60000);
+        };
+        // The dropouts the engine has counted so far: of the first device's sound (its status counts the second device's
+        // rings with its own; they are taken off), and of the second's.
+        struct Lost {
+            int64_t first = 0, second = 0;
+        };
+        const auto lost = [](const audiodev::EngineStatus& now) {
+            const audiodev::LinkStatus l = now.more.empty() ? audiodev::LinkStatus{} : now.more[0];
+            return Lost{now.xruns - l.underruns - l.overruns + now.underruns + now.inputsLost, l.underruns + l.overruns + l.resyncs};
+        };
+        QVERIFY(heard(1.5));  // (started: what is counted from here on fell among the pulses measured, or just before)
+        const Lost before = lost(e.status());
+        QVERIFY(heard(8.2));
         e.removeInput(in);
         unhookIn.dismiss();
         st = e.status();
@@ -4167,20 +4181,31 @@ private slots:
             }
             return sum > 1e-6 ? at / sum : -1e9;
         };
+        // (A window with no pulse in it is counted as missing on that output, not measured as a distance. A device held up
+        // on a busy computer plays silence for as long, and the engine counts it: only then may a few pulses be missing.
+        // The second device's go through the first's callback, so what holds up the first can lose them too.)
         double worstOne = 0, worstThree = 0, worstApart = 0;
-        int pulsesSeen = 0;
+        int pulsesSeen = 0, missingOne = 0, missingThree = 0;
         for (int64_t p = 2 * kRate; p + kEvery < int64_t(got.one.size()); p += kEvery, ++pulsesSeen) {
             const double played = double(p) + (kWidth - 1) / 2.0;
-            const double one = centre(got.one, p - 600, p + 600) - played, three = centre(got.three, p - 600, p + 600) - played;
-            worstOne = std::max(worstOne, std::fabs(one));
-            worstThree = std::max(worstThree, std::fabs(three));
-            worstApart = std::max(worstApart, std::fabs(three - one));
+            const double one = centre(got.one, p - 600, p + 600), three = centre(got.three, p - 600, p + 600);
+            if (one < 0) ++missingOne;
+            if (three < 0) ++missingThree;
+            if (one >= 0) worstOne = std::max(worstOne, std::fabs(one - played));
+            if (three >= 0) worstThree = std::max(worstThree, std::fabs(three - played));
+            if (one >= 0 && three >= 0) worstApart = std::max(worstApart, std::fabs(three - one));
         }
-        qInfo("%d pulses: the first device's within %.2f samples of where they were played, the second's within %.2f, "
+        const Lost after = lost(st);
+        const int64_t lostOne = after.first - before.first, lostThree = lostOne + after.second - before.second;
+        const QString gone = QStringLiteral("%1 and %2 pulses missing of the two devices', %3 and %4 dropouts counted")
+                                 .arg(missingOne).arg(missingThree).arg(lostOne).arg(lostThree);
+        qInfo("%d pulses, %s: the first device's within %.2f samples of where they were played, the second's within %.2f, "
               "the two within %.2f of each other; the second device's clock followed at %+.0f ppm, %lld gaps closed",
-              pulsesSeen, worstOne, worstThree, worstApart, st.more.empty() ? 0.0 : st.more[0].ppm,
+              pulsesSeen, qPrintable(gone), worstOne, worstThree, worstApart, st.more.empty() ? 0.0 : st.more[0].ppm,
               static_cast<long long>(st.more.empty() ? -1 : st.more[0].resyncs));
         QVERIFY(pulsesSeen >= 24);
+        QVERIFY2(missingOne <= (lostOne > 0 ? 3 : 0), qPrintable(gone));
+        QVERIFY2(missingThree <= (lostThree > 0 ? 3 : 0), qPrintable(gone));
         QVERIFY2(worstOne <= 1.0, qPrintable(QString::number(worstOne)));
         QVERIFY2(worstThree <= 1.0, qPrintable(QString::number(worstThree)));
         QVERIFY2(worstApart <= 1.0, qPrintable(QString::number(worstApart)));

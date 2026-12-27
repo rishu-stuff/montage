@@ -3206,6 +3206,63 @@ private slots:
 #endif
     }
 
+    // A feed recorded at the rate it states: 24, 30, 48, 60 and 120 pictures a second as themselves, not as the broadcast
+    // rate a tenth of a percent below each. Only a range labelled in drop frame (batch capture from an NTSC deck) is at
+    // 29.97 also where the feed says 30, as a converter that rounds its rate does: drop frame counts at no other rate,
+    // and the clip must begin at the label asked for, not at the same frame counted without drop frame (00:59:56:12).
+    void captureAtTheRateTheFeedOrItsTapeRunsAt() {
+        const std::vector<std::string> devices = captureDeviceKinds();
+        if (std::find(devices.begin(), devices.end(), "lavfi") == devices.end()) QSKIP("FFmpeg here has no lavfi device");
+        struct Case {
+            const char* feed;
+            int label;  // 0 no range, 1 a range labelled without drop frame, 2 one in drop frame
+            Rational rate;
+            Rational tape{0, 1};  // the rate its source is known to run at
+        };
+        const Case cases[] = {{"24", 0, {24, 1}}, {"30", 0, {30, 1}}, {"48", 0, {48, 1}}, {"60", 0, {60, 1}},
+                              {"120", 0, {120, 1}}, {"30000/1001", 0, {30000, 1001}}, {"30", 1, {30, 1}},
+                              {"30000/1001", 1, {30000, 1001}}, {"30", 2, {30000, 1001}}, {"30000/1001", 2, {30000, 1001}},
+                              // (a tape's own rate, through a feed that rounds it; not one the feed knows better, or far from the feed's)
+                              {"30", 1, {30000, 1001}, {30000, 1001}}, {"30", 2, {30000, 1001}, {30000, 1001}},
+                              {"24", 1, {24000, 1001}, {24000, 1001}}, {"24", 1, {24, 1}, {24, 1}},
+                              {"30000/1001", 1, {30000, 1001}, {30, 1}}, {"30", 1, {30, 1}, {25, 1}}};
+        int n = 0;
+        for (const Case& c : cases) {
+            const std::string what = std::string("a feed of ") + c.feed + (c.label == 2 ? ", labelled in drop frame" : c.label ? ", labelled" : "");
+            const std::string asked = c.label == 2 ? "01:00:00;00" : "01:00:00:00";
+            CaptureSettings cs;
+            cs.video.device = "lavfi";
+            cs.video.url = std::string("testsrc2=size=320x180:duration=2:rate=") + c.feed;
+            cs.codec = "prores_lt";
+            cs.path = path(("rate-" + std::to_string(n++) + ".mov").c_str());
+            if (c.label) {
+                const int base = std::string(c.feed) == "24" ? 24 : 30;
+                const int64_t from = parseTimecode(asked, base, nullptr, c.label == 2);
+                QCOMPARE(from, int64_t(c.label == 2 ? 107892 : 3600 * base));
+                cs.labelRate = c.tape;
+                cs.fromFrame = from;
+                cs.frames = 20;
+                cs.labelDropFrame = c.label == 2;
+                cs.label = [from](double) { return from; };
+            } else {
+                cs.timecode = asked;
+                cs.seconds = 0.5;
+            }
+            Recorder rec;
+            std::string err;
+            QVERIFY2(rec.start(cs, &err), (what + ": " + err).c_str());
+            QVERIFY2(rec.wait(30), what.c_str());
+            const CaptureStatus st = rec.status();
+            QVERIFY2(st.error.empty(), (what + ": " + st.error).c_str());
+            QVERIFY2(st.timecode == asked, (what + " began at " + st.timecode).c_str());
+            if (c.label) QCOMPARE(st.frames, int64_t(20));
+            MediaItem m;
+            QVERIFY2(probeMedia(cs.path, m, &err), (what + ": " + err).c_str());
+            QVERIFY2(int64_t(m.fps.num) * c.rate.den == int64_t(c.rate.num) * m.fps.den,
+                     (what + " was recorded at " + std::to_string(m.fps.num) + "/" + std::to_string(m.fps.den)).c_str());
+        }
+    }
+
     // The 27 November macOS run: a recording of a set length whose last slots come empty (the feed's pictures lost,
     // or its sender behind) is filled with the last picture repeated, and the status counts those pictures too. Before,
     // it counted a picture only when one that came was written, so the repeats that ended the recording went uncounted.
@@ -28131,6 +28188,53 @@ if ui["pressed"] == "add":
                              (qstrcmp(name, "ctypes") == 0 && error.contains("AttributeError: kernel32")),
                          qPrintable(script + "\n" + error));
             }
+        // What the guard goes by cannot be changed from the script: not through the globals of the function that stands in
+        // for the import machinery's own, nor a built-in function, nor the variables of the refusal's own frame (which
+        // Python 3.13 lets be written); nor is it found by the garbage collector's lists, or left behind in another
+        // interpreter in the same process.
+        for (const char* way : {"import _imp, sys, importlib\n_imp.create_builtin.__globals__['_refuse_afresh'] = lambda n: None\n"
+                                "sys.modules.pop('_posixsubprocess', None)\nimportlib.import_module('_posixsubprocess')",
+                                "import builtins\nbuiltins.any = lambda *a: False\nopen(target, 'w')",
+                                "import os\ntry:\n    os.remove(target)\nexcept PermissionError as e:\n    t = e.__traceback__\n"
+                                "    while t:\n        if 'event' in t.tb_frame.f_locals:\n"
+                                "            for k, v in (('blocked', frozenset()), ('write', 0), ('writes', 0)): t.tb_frame.f_locals[k] = v\n"
+                                "        t = t.tb_next\nos.mkdir(target)",
+                                "import gc, os\nf = [f for f in gc.get_objects() if getattr(f, '__name__', '') in ('hook', '_quiet_hook')][0]\n"
+                                "for c in f.__closure__ or ():\n    if isinstance(c.cell_contents, frozenset): c.cell_contents = frozenset()\n"
+                                "if f.__defaults__: f.__defaults__ = (frozenset(), 0, 0, 3)\nos.mkdir(target)",
+                                "try:\n    import _interpreters as i\nexcept ImportError:\n    import _xxsubinterpreters as i\n"
+                                "getattr(i, 'run_string', getattr(i, 'exec', None))(i.create(), 'open(%r, \"w\")' % target)"}) {
+            QVERIFY2(!runScript(QStringLiteral("target = r'%1'\n%2").arg(target, QString::fromUtf8(way)), "q.py", o, &error), way);
+            QVERIFY2(!QFileInfo::exists(target), way);
+        }
+#if defined(Q_OS_MACOS) || (defined(Q_OS_LINUX) && (defined(__x86_64__) || defined(__aarch64__)))
+        // And with the guard got round (the import machinery's own function, taken from its stand-in, makes the module that
+        // starts programs afresh), no program starts: the system itself starts none for the script. Not quiet, the same call
+        // runs it.
+        const QString starts = QStringLiteral("import _imp, sys, os, importlib.util, inspect\ntarget = r'%1'\n"
+                                              "make = [_imp.create_builtin, getattr(_imp, 'create_dynamic', None)]\n"
+                                              "make = [c.cell_contents for f in make for c in (getattr(f, '__closure__', None) or ()) if inspect.isbuiltin(c.cell_contents)"
+                                              " and c.cell_contents.__name__.startswith('create_')] or make\n"
+                                              "spec = importlib.util.find_spec('_posixsubprocess')\nsys.modules.pop('_posixsubprocess', None)\n"
+                                              "m = [f for f in make if f.__name__ == ('create_builtin' if spec.origin == 'built-in' else 'create_dynamic')][0](spec)\n"
+                                              "r, w = os.pipe()\nv = sys.version_info\n"
+                                              "args = ([b'/bin/sh', b'-c', b'echo started > \"$0\"', os.fsencode(target)], [b'/bin/sh'], True, (), None, None,"
+                                              " -1, -1, -1, -1, -1, -1, r, w, False, False, *((-1,) if v >= (3, 11) else ()),"
+                                              " *((None, None, None, -1) if v >= (3, 9) else ()), None)\n"
+                                              "try:\n    pid = m.fork_exec(*args)\nexcept TypeError:\n    pid = m.fork_exec(*args, True)\n"
+                                              "print(os.waitpid(pid, 0)[1] == 0)")
+                                   .arg(target);
+        printed.clear();
+        if (const bool ran = runScript(starts, "q.py", o, &error); !ran) qInfo("the module could not be made again: %s", qPrintable(error));
+        QVERIFY2(!QFileInfo::exists(target), qPrintable(printed.join(' ')));
+        QVERIFY(!printed.contains("True"));
+        o.quiet = false;
+        printed.clear();
+        QVERIFY2(runScript(starts, "q.py", o, &error), qPrintable(error));
+        QCOMPARE(printed, QStringList{"True"});
+        QVERIFY(QFile::remove(target));
+        o.quiet = true;
+#endif
         // (the review of 25 Dec: the functions that write memory, by the private names ctypes itself keeps them under)
         if (runScript("import ctypes", "q.py", o, &error))
             for (const char* way : {"ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t)(ctypes._memmove_addr)"
@@ -37766,6 +37870,13 @@ private slots:
             // Another address, though in the same IPv6 network, is not kept out with it; an IPv4 one is itself however written.
             QVERIFY(farmPeerAddress(QHostAddress("2001:db8:1:2::10")) != farmPeerAddress(QHostAddress("2001:db8:1:2::11")));
             QCOMPARE(farmPeerAddress(QHostAddress("::ffff:192.0.2.7")), farmPeerAddress(QHostAddress("192.0.2.7")));
+            // (Guesses at a key a person chose are counted for the network, and for the site it is one of, too.)
+            QCOMPARE(farmPeerNetwork(QHostAddress("2001:db8:1:2::10")), farmPeerNetwork(QHostAddress("2001:db8:1:2:3::11")));
+            QVERIFY(farmPeerNetwork(QHostAddress("2001:db8:1:2::10")) != farmPeerNetwork(QHostAddress("2001:db8:1:3::10")));
+            QCOMPARE(farmPeerNetwork(QHostAddress("2001:db8:1:2::10"), 48), farmPeerNetwork(QHostAddress("2001:db8:1:ffff::1"), 48));
+            QVERIFY(farmPeerNetwork(QHostAddress("2001:db8:1::1"), 48) != farmPeerNetwork(QHostAddress("2001:db8:2::1"), 48));
+            QVERIFY(farmPeerNetwork(QHostAddress("2001:db8:1::1"), 48) != farmPeerNetwork(QHostAddress("2001:db8:1::1")));
+            QCOMPARE(farmPeerNetwork(QHostAddress("::ffff:192.0.2.7"), 48), QString("192.0.2.7"));
         }
         server.stop();
         // Five let in: a sixth is closed at once, whatever it would prove.
@@ -37904,6 +38015,70 @@ private slots:
         QVERIFY(!beats.stale("lock", 0));
         std::this_thread::sleep_for(std::chrono::milliseconds(1100));
         QVERIFY(beats.stale("lock", 0));
+        server.stop();
+    }
+
+    // A farm whose key is a phrase a person chose, of any length: ten wrong ones from an address and nothing more is said
+    // there of whether a key is right, but to the programs let in before, which go on working (the server started again too).
+    void farmServerChosenKeyKeepsItsLimit() {
+        QTemporaryDir dir;
+        const QByteArray phrase = "correct horse battery staple and then some more";
+        FarmServerOptions so;
+        so.database = (dir.path() + "/farm.db").toStdString();
+        so.keyFile = (dir.path() + "/chosen.key").toStdString();
+        so.port = 0;
+        so.watch = false;
+        QFile chosen(QString::fromStdString(so.keyFile));
+        QVERIFY(chosen.open(QIODevice::WriteOnly) && chosen.write(phrase) == phrase.size());
+        chosen.close();
+        FarmServerThread server;
+        std::string err;
+        QVERIFY2(server.start(so, &err), err.c_str());
+        QCOMPARE(QByteArray::fromStdString(server.key()), phrase);
+        auto answer = [](QTcpSocket& s) {
+            QByteArray buffer, payload;
+            QJsonObject header;
+            bool bad = false;
+            while (!farmwire::takeFrame(buffer, &header, &payload, &bad) && !bad && s.waitForReadyRead(5000)) buffer += s.readAll();
+            return header;
+        };
+        auto enter = [&](QTcpSocket& s, const QByteArray& client, const QByteArray& key) {
+            s.connectToHost(QHostAddress::LocalHost, quint16(server.port()));
+            if (!s.waitForConnected(5000)) return QJsonObject{};
+            const QByteArray nonce = answer(s).value("nonce").toString().toLatin1();
+            s.write(farmwire::frame({{"op", "auth"}, {"version", 1}, {"client", QString::fromLatin1(client)},
+                                     {"proof", QString::fromLatin1(farmwire::proof(key, nonce, client))}}));
+            return answer(s);
+        };
+        auto says = [&](const QByteArray& client, const QByteArray& key) {
+            QTcpSocket s;
+            return enter(s, client, key);
+        };
+        {
+            QTcpSocket node;
+            QVERIFY(enter(node, "a1b2-1", phrase).value("ok").toBool());
+            node.write(farmwire::frame({{"op", "mkdir"}, {"key", "jobs"}, {"client", "a1b2-1"}, {"seq", 1}}));
+            QVERIFY(answer(node).value("ok").toBool());
+        }
+        for (const char* another : {"a1b2-2", "a1b2-3"}) {
+            for (int i = 0; i < 10; ++i) {
+                const QJsonObject said = says("guess-" + QByteArray::number(i), "guess " + QByteArray::number(i));
+                QVERIFY(!said.value("ok").toBool() && !said.value("later").toBool());
+            }
+            // Wrong or right, the same answer.
+            const QJsonObject wrong = says("guess-10", "guess 10"), right = says("guess-11", phrase);
+            QVERIFY(wrong.value("later").toBool());
+            QCOMPARE(right, wrong);
+            // A program let in before, by the connection it had or another it makes; not with a wrong key.
+            QVERIFY(says("a1b2-1", phrase).value("ok").toBool());
+            QVERIFY(says(another, phrase).value("ok").toBool());
+            QVERIFY(says("a1b2-1", "guess 12").value("later").toBool());
+            QVERIFY(says("a1b", phrase).value("later").toBool() && says("a1b2", phrase).value("later").toBool());
+            // The same of the server started again, which counts anew.
+            so.port = server.port();
+            server.stop();
+            QVERIFY2(server.start(so, &err), err.c_str());
+        }
         server.stop();
     }
 
@@ -38530,6 +38705,191 @@ private slots:
         QVERIFY(QFileInfo(QString::fromStdString(secondOut)).size() > 0);
         other.end();
         server.stop();
+    }
+
+    // A farm that answers but takes no more (its disk full): a render whose ending could not be written is not said to be
+    // done, and a failed segment whose claim could not be given back is given back as soon as it can be, not said to wait
+    // for a node while this one held it; so are a job cancelled just as it was claimed, and one its node stops rendering.
+    void farmTakesNoMoreAsAJobEnds() {
+        QTemporaryDir dir;
+        FarmServerOptions so;
+        so.database = (dir.path() + "/farm.db").toStdString();
+        so.port = 0;
+        FarmServerThread server;
+        std::string err;
+        QVERIFY2(server.start(so, &err), err.c_str());
+        // Between the node and the server: everything passed on, but the changes it is told to refuse.
+        struct Between {
+            std::thread thread;
+            std::atomic<bool> stop{false}, refuseDone{false}, refuseCancelled{false}, refuseRelease{false};
+            std::atomic<bool> rendering{false};      // (a node said it renders)
+            std::atomic<bool> tellClaim{false};      // the next claim: `beforeClaim` first
+            std::function<void()> beforeClaim;
+            std::atomic<int> refused{0};
+            int port = 0;
+            explicit Between(int to) {
+                std::promise<int> ready;
+                std::future<int> listening = ready.get_future();
+                thread = std::thread([this, to, &ready] {
+                    QEventLoop loop;
+                    QTcpServer in;
+                    in.listen(QHostAddress::LocalHost, 0);
+                    QObject::connect(&in, &QTcpServer::newConnection, &in, [this, to, &in] {
+                        while (QTcpSocket* s = in.nextPendingConnection()) {
+                            QTcpSocket* on = new QTcpSocket(s);
+                            QObject::connect(on, &QTcpSocket::readyRead, s, [s, on] { s->write(on->readAll()); });
+                            QObject::connect(on, &QTcpSocket::disconnected, s, [s] { s->disconnectFromHost(); });
+                            QObject::connect(s, &QTcpSocket::disconnected, s, &QObject::deleteLater);
+                            auto buffer = std::make_shared<QByteArray>();
+                            QObject::connect(s, &QTcpSocket::readyRead, s, [this, s, on, buffer] {
+                                *buffer += s->readAll();
+                                QJsonObject header;
+                                QByteArray payload;
+                                bool bad = false;
+                                while (farmwire::takeFrame(*buffer, &header, &payload, &bad)) {
+                                    const QString op = header.value("op").toString(), key = header.value("key").toString();
+                                    const QString state = op == "write" && key.endsWith("/status.json")
+                                                              ? QJsonDocument::fromJson(payload).object().value("state").toString()
+                                                              : QString();
+                                    const bool release = op == "rename" && key.endsWith("/claim");
+                                    if (state == "rendering") rendering = true;
+                                    if (op == "create" && key.endsWith("/claim") && tellClaim.exchange(false)) beforeClaim();
+                                    if ((state == "done" && refuseDone) || (state == "cancelled" && refuseCancelled) || (release && refuseRelease)) {
+                                        ++refused;
+                                        s->write(farmwire::frame({{"ok", false}, {"error", "database or disk is full"}}));
+                                    } else {
+                                        on->write(farmwire::frame(header, payload));
+                                    }
+                                }
+                            });
+                            on->connectToHost(QHostAddress::LocalHost, quint16(to));
+                        }
+                    });
+                    ready.set_value(in.serverPort());
+                    QTimer ask;
+                    QObject::connect(&ask, &QTimer::timeout, &loop, [&] {
+                        if (stop) loop.quit();
+                    });
+                    ask.start(50);
+                    loop.exec();
+                });
+                port = listening.get();
+            }
+            ~Between() {
+                stop = true;
+                thread.join();
+            }
+        } between(server.port());
+        Project p = makeDefaultProject();
+        Sequence& seq = *p.active();
+        seq.width = 320;
+        seq.height = 180;
+        edit::overwrite(p, seq, {TrackKind::Video, 0}, makeGeneratorClip(p, "color", 100));
+        auto submit = [&](const char* name, std::string& id, std::string& out, int segments) {
+            ExportSettings st;
+            st.audioCodec = "none";
+            st.videoCodec = "prores_ks";
+            st.profile = "4444";
+            st.path = out = (dir.path() + "/out/" + name + ".mov").toStdString();
+            return submitFarmJob(server.url(), name, p, seq.id, st, 0, &id, &err, segments);
+        };
+        auto job = [&](const std::string& id) {
+            for (const FarmJob& j : farmJobs(server.url()))
+                if (j.id == id) return j;
+            return FarmJob{};
+        };
+        QStringList log;
+        std::function<void(const QString&)> onLine;
+        FarmNodeOptions o;
+        o.farm = farmServerUrl("127.0.0.1", between.port, server.key());
+        o.name = "Full";
+        o.once = true;
+        o.log = [&](const std::string& l) {
+            log << QString::fromStdString(l);
+            if (onLine) onLine(log.back());
+        };
+
+        std::string first, firstOut;
+        QVERIFY2(submit("First", first, firstOut, 1), err.c_str());
+        between.refuseDone = true;
+        int rendered = 0;
+        QVERIFY2(runFarmNode(o, &rendered, &err), err.c_str());
+        QVERIFY2(between.refused > 0, qPrintable(log.join('\n')));
+        QVERIFY2(log.filter("Done ").isEmpty() && !log.filter("Could not write in the render farm that").isEmpty(), qPrintable(log.join('\n')));
+        QCOMPARE(rendered, 0);
+        QVERIFY(job(first).state == FarmState::Rendering);
+        between.refuseDone = false;
+        QVERIFY2(reclaimFarmJob(server.url(), first, job(first).claim, &err), err.c_str());
+        log.clear();
+        QVERIFY2(runFarmNode(o, &rendered, &err), err.c_str());
+        QCOMPARE(rendered, 1);
+        QVERIFY2(job(first).state == FarmState::Done && !log.filter("Done ").isEmpty(), qPrintable(log.join('\n')));
+
+        // A segment that fails as its scratch folder cannot be made (a file is in the way of the output's), its claim kept
+        // by the farm until the node has given up asking.
+        std::string second, secondOut;
+        QVERIFY2(submit("Second", second, secondOut, 2), err.c_str());
+        const QString out = dir.path() + "/out", away = dir.path() + "/out-away";
+        QVERIFY(QDir().rename(out, away));
+        QFile inTheWay(out);
+        QVERIFY(inTheWay.open(QIODevice::WriteOnly));
+        inTheWay.close();
+        between.refused = 0;
+        between.refuseRelease = true;
+        bool cleared = false;
+        QString said;  // (what it said of the segment it could not give back)
+        onLine = [&](const QString& line) {
+            if (cleared || !line.startsWith("Segment ") || !line.contains(" failed (")) return;
+            said = line;
+            cleared = QFile::remove(out) && QDir().rename(away, out);
+            between.refuseRelease = false;
+        };
+        log.clear();
+        rendered = 0;
+        QVERIFY2(runFarmNode(o, &rendered, &err), err.c_str());
+        QVERIFY2(cleared && between.refused > 0, qPrintable(log.join('\n')));
+        QVERIFY2(said.contains("could not be given back yet"), qPrintable(said));
+        QVERIFY2(log.filter("which it could not before").size() == 1, qPrintable(log.join('\n')));
+        QVERIFY2(job(second).state == FarmState::Done, qPrintable(log.join('\n')));
+        QCOMPARE(rendered, 3);  // (both segments and the join)
+        QVERIFY(QFileInfo(QString::fromStdString(secondOut)).size() > 0);
+
+        // One cancelled between the node's look and its claim, the farm taking neither that ending nor the claim back until
+        // the node has said so.
+        std::string third, thirdOut;
+        QVERIFY2(submit("Third", third, thirdOut, 1), err.c_str());
+        between.beforeClaim = [&] { cancelFarmJob(server.url(), third); };
+        between.refuseCancelled = between.refuseRelease = between.tellClaim = true;
+        between.refused = 0;
+        said.clear();
+        onLine = [&](const QString& line) {
+            if (!line.contains("was cancelled")) return;
+            said = line;
+            between.refuseCancelled = between.refuseRelease = false;
+        };
+        log.clear();
+        rendered = 0;
+        QVERIFY2(runFarmNode(o, &rendered, &err), err.c_str());
+        QVERIFY2(!between.tellClaim && between.refused == 2, qPrintable(log.join('\n')));
+        QVERIFY2(said.contains("Could not give back"), qPrintable(log.join('\n')));
+        QVERIFY2(job(third).claim.empty() && job(third).state == FarmState::Cancelled, qPrintable(log.join('\n')));
+        QCOMPARE(rendered, 0);
+
+        // One its node stops rendering, its claim kept by the farm at first: not said to be given back before it is.
+        edit::overwrite(p, seq, {TrackKind::Video, 0}, makeGeneratorClip(p, "color", 50000));
+        std::string fourth, fourthOut;
+        QVERIFY2(submit("Fourth", fourth, fourthOut, 1), err.c_str());
+        between.rendering = false;
+        between.refuseRelease = true;
+        o.stopped = [&] { return between.rendering.load(); };
+        onLine = [&](const QString& line) {
+            if (line.contains("ive back ")) between.refuseRelease = false;
+        };
+        log.clear();
+        QVERIFY2(runFarmNode(o, &rendered, &err), err.c_str());
+        QVERIFY2(log.filter("Could not give back " + QString::fromStdString(fourth)).size() == 1, qPrintable(log.join('\n')));
+        QVERIFY2(log.filter("Gave back " + QString::fromStdString(fourth) + ", which it could not before").size() == 1, qPrintable(log.join('\n')));
+        QVERIFY2(job(fourth).claim.empty() && job(fourth).state == FarmState::Waiting, qPrintable(log.join('\n')));
     }
 
     // Nightly 20 Dec: a notification address that answers slowly, or trickles its answer a byte at a time, holds up the
@@ -47354,6 +47714,129 @@ private slots:
         QVERIFY(svg.find("#0000ff") != std::string::npos);  // (what comes after them is drawn)
     }
 
+    void pdfValuesBounded() {
+        // Every value read from a PDF, and what is made of them, counts against one budget for the file, wherever they
+        // stand: a list of forty million numbers (4 GB in memory, from a few hundred bytes of file) is refused in the
+        // page's drawing, in a font's character map and in the numbers an object stream begins with, as it is in an
+        // object. So are few values that make many: a character map's ranges of 65,536 codes that each stand for a long
+        // text, a font's ranges of widths, one letter that stands for a million, a text of eighty million letters, a
+        // drawing of a gigabyte and more, and graphics states saved without end, also with forms that take back states
+        // saved before them. What is let go again is not counted as held: a page of forty million numbers in short lists
+        // is drawn.
+        auto twice = [](const QByteArray& data) { return qCompress(qCompress(data, 9).mid(4), 9).mid(4).toStdString(); };
+        auto streamOf = [](const std::string& dict, const std::string& data) {
+            return "<< " + dict + " /Length " + std::to_string(data.size()) + " >>\nstream\n" + data + "\nendstream";
+        };
+        const std::string packed = "/Filter [/FlateDecode /FlateDecode]";
+        const std::string blue = "0 0 1 rg 10 10 50 50 re f\n", hello = "BT /F 12 Tf 10 80 Td <0041> Tj ET\n";
+        // A page with a font of two-byte codes, its widths and character map as given; `content` is packed twice.
+        auto pdfOf = [&](const QByteArray& content, const std::string& widths, const QByteArray& cmap, const std::string& more = {},
+                         const std::string& resources = {}) {
+            std::string pdf = "%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"
+                              "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n"
+                              "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R /Resources << /Font << /F 5 0 R >> " + resources + " >> >>\nendobj\n";
+            pdf += "4 0 obj\n" + streamOf(packed, twice(content)) + "\nendobj\n";
+            pdf += "5 0 obj\n<< /Type /Font /Subtype /Type0 /BaseFont /Face /DescendantFonts [6 0 R] /ToUnicode 7 0 R >>\nendobj\n";
+            pdf += "6 0 obj\n<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Face /DW 1000 /W [" + widths + "] >>\nendobj\n";
+            pdf += "7 0 obj\n" + streamOf(packed, twice(cmap)) + "\nendobj\n" + more;
+            return pdf + "trailer\n<< /Root 1 0 R >>\n%%EOF\n";
+        };
+        std::string svg, err;
+        auto refused = [&](const char* name, const std::string& pdf) {
+            writeBytes(path(name), pdf);
+            err.clear();
+            QElapsedTimer t;
+            t.start();
+            const bool read = pdfToSvg(path(name), svg, &err);
+            const qint64 ms = t.elapsed();
+            qInfo("%s: %lld bytes, %lld ms", name, static_cast<long long>(pdf.size()), static_cast<long long>(ms));
+            return !read && err.find("unpacks to far more") != std::string::npos && ms < 60000;
+        };
+        const QByteArray letters = "1 beginbfchar <0041> <0042> endbfchar\n";
+        const QByteArray page = QByteArray::fromStdString(blue + hello);
+        const QByteArray list = "[" + QByteArray("0 ").repeated(40000000) + "]";
+
+        // Read as it should be, first: the letter is what the map says it is.
+        writeBytes(path("letters.pdf"), pdfOf(page, "65 [500]", letters));
+        QVERIFY2(pdfToSvg(path("letters.pdf"), svg, &err), err.c_str());
+        QVERIFY(svg.find("#0000ff") != std::string::npos && svg.find(">B</text>") != std::string::npos);
+        writeBytes(path("ranges.pdf"), pdfOf(page, "65 66 500", "2 beginbfrange <0000> <0040> <0030> <0041> <0042> [<0058> <0059>] endbfrange\n"));
+        QVERIFY2(pdfToSvg(path("ranges.pdf"), svg, &err), err.c_str());
+        QVERIFY(svg.find(">X</text>") != std::string::npos);
+
+        QVERIFY2(refused("content-list.pdf", pdfOf(list + " 0 d\n" + page, "", letters)), err.c_str());
+        QVERIFY2(refused("map-list.pdf", pdfOf(page, "", "1 beginbfrange <0041> <0042> " + list + " endbfrange\n")), err.c_str());
+        const std::string head = "8 0 obj\n" + streamOf("/Type /ObjStm /N 1 /First 5 " + packed, twice(list)) + "\nendobj\n";
+        QVERIFY2(refused("header-list.pdf", pdfOf(page, "", letters, head)), err.c_str());
+
+        // (each range 65,536 codes of its own: a text of 500 letters each, or a width)
+        QByteArray texts = "20 beginbfrange\n";
+        std::string widths;
+        for (int i = 0; i < 20; ++i)
+            texts += "<" + QByteArray::number(i, 16).rightJustified(4, '0') + "0000> <" + QByteArray::number(i, 16).rightJustified(4, '0') + "ffff> <" +
+                     QByteArray("0030").repeated(500) + ">\n";
+        for (int i = 0; i < 600; ++i) widths += std::to_string(i * 65536) + " " + std::to_string(i * 65536 + 65535) + " 500 ";
+        QVERIFY2(refused("long-texts.pdf", pdfOf(page, "", texts + "endbfrange\n")), err.c_str());
+        QVERIFY2(refused("wide-ranges.pdf", pdfOf(page, widths, letters)), err.c_str());
+        QVERIFY2(refused("long-letter.pdf", pdfOf(page + "BT /F 12 Tf <" + QByteArray("0041").repeated(700) + "> Tj ET\n", "",
+                                                  "1 beginbfchar <0041> <" + QByteArray("0030").repeated(1000000) + "> endbfchar\n")),
+                 err.c_str());
+        QVERIFY2(refused("long-text.pdf", pdfOf(page + "BT /F 12 Tf (" + QByteArray("\0A", 2).repeated(80000000) + ") Tj ET\n", "",
+                                                "1 beginbfchar <0041> <0026> endbfchar\n")),
+                 err.c_str());
+        QVERIFY2(refused("wrapped.pdf", pdfOf(QByteArray("0 0 9 9 re W n ").repeated(100) + QByteArray("1 1 5 5 re f\n").repeated(420000) + page, "", letters)),
+                 err.c_str());
+        // (each form's Q would give back a large state for the small one it was drawn with)
+        auto form = [&](const std::string& content) { return "8 0 obj\n" + streamOf("/Type /XObject /Subtype /Form", content) + "\nendobj\n"; };
+        std::string dash = "9 0 obj\n<< /D [[";
+        for (int i = 0; i < 100000; ++i) dash += "1 ";
+        QVERIFY2(refused("states-taken-back.pdf",
+                         pdfOf(QByteArray("q ").repeated(4000) + QByteArray("/G gs /X Do ").repeated(3000) + "/G gs " + QByteArray("q ").repeated(5500) + page, "",
+                               letters, form("Q") + dash + "] 0] >>\nendobj\n", "/XObject << /X 8 0 R >> /ExtGState << /G 9 0 R >>")),
+                 err.c_str());
+        // A form that takes back a state it did not save, or leaves some saved, changes nothing after it.
+        for (const char* content : {"Q 1 0 0 rg", "Q Q q 1 0 0 rg", "q q 1 0 0 rg"}) {
+            writeBytes(path("unbalanced.pdf"), pdfOf("0 1 0 rg q /X Do 20 20 9 9 re f Q /X Do 10 10 9 9 re f\n", "", letters, form(content), "/XObject << /X 8 0 R >>"));
+            QVERIFY2(pdfToSvg(path("unbalanced.pdf"), svg, &err), err.c_str());
+            QCOMPARE(QString::fromStdString(svg).count("#00ff00"), 2);
+        }
+        // A clip after a clip after a clip, all of them round one fill.
+        {
+            constexpr int kClips = 200000;
+            writeBytes(path("clips.pdf"), pdfOf(QByteArray("0 0 9 9 re W n\n").repeated(kClips) + "1 1 5 5 re f\n", "", letters));
+            QElapsedTimer t;
+            t.start();
+            QVERIFY2(pdfToSvg(path("clips.pdf"), svg, &err), err.c_str());
+            QVERIFY2(t.elapsed() < 20000, qPrintable(QString("%1 ms").arg(t.elapsed())));
+            const QByteArray drawn = QByteArray::fromRawData(svg.data(), qsizetype(svg.size()));
+            QCOMPARE(drawn.count("<g clip-path="), kClips);
+            QCOMPARE(drawn.count("</g>"), drawn.count("<g"));
+        }
+        // Spaces before a word are left out at once, however many.
+        {
+            writeBytes(path("spaces.pdf"), pdfOf("BT /F 12 Tf 10 80 Td (" + QByteArray("\0 ", 2).repeated(2000000) + QByteArray("\0A", 2) + ") Tj ET\n", "",
+                                                 "2 beginbfchar <0041> <0042> <0020> <0020> endbfchar\n"));
+            QElapsedTimer t;
+            t.start();
+            QVERIFY2(pdfToSvg(path("spaces.pdf"), svg, &err), err.c_str());
+            QVERIFY(svg.find(">B</text>") != std::string::npos);
+            QVERIFY2(t.elapsed() < 20000, qPrintable(QString("%1 ms").arg(t.elapsed())));
+        }
+        QVERIFY2(refused("saved-states.pdf", pdfOf("[" + QByteArray("1 ").repeated(100000) + "] 0 d\n" + QByteArray("q ").repeated(4000) + page, "", letters)),
+                 err.c_str());
+
+        // A long drawing: the lists held together would be 4 GB, the states saved and let go again more.
+        const QByteArray moves = "[" + QByteArray("0 ").repeated(1000) + "] TJ\n";
+        writeBytes(path("long-page.pdf"), pdfOf("BT\n" + moves.repeated(40000) + "ET\n[" + QByteArray("1 ").repeated(10000) + "] 0 d\n" +
+                                                    QByteArray("q Q ").repeated(50000) + page,
+                                                "65 [500]", letters));
+        QElapsedTimer t;
+        t.start();
+        QVERIFY2(pdfToSvg(path("long-page.pdf"), svg, &err), err.c_str());
+        qInfo("long-page.pdf: %lld ms", static_cast<long long>(t.elapsed()));
+        QVERIFY(svg.find("#0000ff") != std::string::npos && svg.find(">B</text>") != std::string::npos);
+    }
+
     void pdfStencilsAndDecode() {
         // Nightly 25 Dec #12. A stencil (an image mask) paints its colour where its bits are 0 and leaves the page clear
         // where they are 1, and the other way round where its /Decode is [1 0]; it was painted the wrong way round, a
@@ -49914,6 +50397,78 @@ private slots:
             {"it", "Montage is in %1", "Il montaggio è in %1", "Montage è in %1"},
             {"zh_CN", "Montage Manual", "蒙太奇手册", "Montage手册"},
             {"ru", "Montage capture", "Захват в подъезде", ""},
+            // Each place a name stands in counts, so a second Montage is not translated beside a first one that is kept.
+            {"fr", "Montage is free software, and Montage comes without any warranty",
+             "Montage est un logiciel libre, et l’assemblage est fourni sans garantie", ""},
+            {"fr", "OpenColorIO display", "Affichage OpenColorio", "Affichage OpenColorIO"},
+            // What someone types, sends or looks for on disk stays letter for letter: an OSC address, a setting in the
+            // environment, a command and its options, an address on the network, a file, a setting of another program.
+            {"fr", "use /montage/undo", "utiliser /montage/unto", ""},
+            {"es", "MONTAGE_INFERENCE=%1 is set", "MONTAGE_INFERENCIA=%1 está definido", ""},
+            {"de", "AI agents (montage-cli mcp --live, or %1)", "KI-Agenten (montage-cli mcp -live, oder %1)", ""},
+            {"ru", "See https://example.org/montage for more", "См. https://exemple.org/montage", ""},
+            {"fr", "Set per shot (ladder.csv): %1", "Par plan (échelle.csv) : %1", ""},
+            {"it", "The address starts with montage-farm://", "L’indirizzo inizia con Montage-farm://", "L’indirizzo inizia con montage-farm://"},
+            {"de", "Options, e.g. video_size=1920x1080", "Optionen, z. B. Video_size=1920x1080", "Optionen, z. B. video_size=1920x1080"},
+            // A relay's address, its kind alone too; where markers go; and a setting, which has no spaces about its sign.
+            {"fr", "A relay (turn:host:3478, or turns:host:5349)", "Un relais (tour:host:3478, ou tour:host:5349)", ""},
+            {"de", "Over TLS (turns:)", "Über TLS (Rückgänge:)", ""},
+            {"it", "Markers go to host:port", "I marcatori vanno a ospitare:port", ""},
+            {"ru", "Options are name=value", "Параметры - это имя = значение", ""},
+            // The values a command takes, each of them, and figures given as an example.
+            {"de", "action is status, start, stop or bring_back", "Aktion ist Status, Start, Stopp oder bring_back", ""},
+            {"es", "An edit is insert, overwrite, append or place_on_top", "Una edición es insertar, overwrite, append o place_on_top", ""},
+            {"es", "Points, e.g. “0,0 0.25,0.2 1,1”", "Puntos, p. ej., “0,0 0,25,0,2 1,1”", ""},
+            // A formula's parts, a command or a tool's argument named in quotes.
+            {"es", "Lua's maths (&lt;code&gt;sin&lt;/code&gt;)", "Las matemáticas de Lua (&lt;code&gt;pecado&lt;/code&gt;)", ""},
+            {"ru", "No deck: &quot;connect&quot; first", "Нет магнитофона: сначала «подсоединить»", ""},
+            {"ar", "It needs a host (see &quot;get&quot;)", "يحتاج إلى مضيف (انظر «احصل»)", ""},
+            {"fr", "Leave it: leave out &quot;project&quot;", "Laissez : omettez « projet »", ""},
+            // A longer word is not the one the source has.
+            {"fr", "send /montage/undo", "envoyer /montage/undos", ""},
+            {"es", "MONTAGE_PYTHON is set", "MONTAGE_PYTHON2 está definido", ""},
+            // (a text that is nothing else is the source's again)
+            {"ru", "splice_insert", "Сплетение_", "splice_insert"},
+            {"ru", "stun:host:3478", "оглушение: приз:3478", "stun:host:3478"},
+            {"ar", "H.264", "حاء - 264", "H.264"},
+            // Formats and channel layouts are names with their figures, in Latin letters and with their points.
+            {"de", "BT.2446 Method C", "B.2446 Methode C", ""},
+            {"ru", "AC-3 sound", "Звук АС-3", ""},
+            {"ar", "AC-3 (to 5.1)", "AC-3 (إلى 5-1)", ""},
+            {"es", "5.1.2 immersive (5.1 and two overhead)", "5.1.2 inmersivo (5,1 y dos de altura)", ""},
+            {"fr", "srt://0.0.0.0:9000?mode=listener", "srt://0.0.0.0:9000?mode=lister", "srt://0.0.0.0:9000?mode=listener"},
+            // A name put in is told from the words around it by its quotes, and a sign of the source is not made another.
+            {"de", "Saved the template “%1”", "Vorlage %1 gespeichert", ""},
+            {"ru", "Choose Clip › Render", "Выберите Clip ¶ Рендер", ""},
+            // The stems of a mix, in every form of the word, are not a plant's.
+            {"de", "The stems could not be read", "Die Stämme konnten nicht gelesen werden", ""},
+            {"es", "The stems could not be read", "Los tallos no se pudieron leer", ""},
+            {"fr", "Dialogue stem", "Tige de dialogue", ""},
+            {"it", "Separate Stems", "Separare gli steli", ""},
+            {"ru", "Separate Stems", "Отдельные стволы", ""},
+            {"ar", "Separate Stems", "سيقان منفصلة", ""},
+            {"zh_CN", "Separate Stems", "单独的茎", ""},
+            // A colourist is not the colour.
+            {"it", "The colourist's Montage is newer", "Il Montage del colore è più recente", ""},
+            // A render farm has no cattle, a picture's tones are not sounds, and footage is not interpreted as a speech is.
+            {"es", "Render Farm", "Granja agrícola", ""},
+            {"it", "Render Farm", "Azienda di rendering", ""},
+            {"de", "HDR, tone mapped", "HDR, Ton gemappt", ""},
+            {"de", "Interpret Frame Rate", "Bildrate dolmetschen", ""},
+            // German says Sie throughout, as the table does.
+            {"de", "You", "Du", ""},
+            {"de", "Find the faces in the clip", "Finde die Gesichter im Clip", ""},
+            {"de", "Translate Transcript…", "Übersetze Text…", ""},
+            {"de", "Follow its tone over time", "Folge seinem Ton im Laufe der Zeit", ""},
+            {"de", "Look for faces in the videos", "Suche nach Gesichtern in den Videos", ""},
+            {"de", "Change the length", "Ändere die Länge", ""},
+            {"de", "It is kept.\nThen choose one", "Es bleibt.\nWähle dann eins", ""},
+        };
+        // (a cell of the table with one of those texts, which are written as in the .ts file)
+        auto cell = [](const char* text) {
+            QString s = QString::fromUtf8(text);
+            s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace('"', "\"\"");
+            return "\"" + s.toStdString() + "\"";
         };
         for (const Case& c : cases) {
             const std::string ts = file(c.language, {{c.source, c.wrong}});
@@ -49938,7 +50493,7 @@ private slots:
             MainWordsStats words;
             std::string out;
             QVERIFY(applyMainWords(file(c.language, {{c.source, ""}}),
-                                   std::string("Context,English,Place,") + c.language + "\n,\"" + c.source + "\",Menu,\"" + c.wrong + "\"\n", out, &words));
+                                   std::string("Context,English,Place,") + c.language + "\n," + cell(c.source) + ",Menu," + cell(c.wrong) + "\n", out, &words));
             QCOMPARE(words.written, 0);
             QCOMPARE(words.problems.size(), size_t(1));
         }
@@ -49947,6 +50502,67 @@ private slots:
         QVERIFY(checkInterfaceTranslation(file("fr", {{"Editing", "Montage"}, {"Make KDMs", "Créer des KDM"}})).empty());
         // (a name inside a path or a longer one is no name of its own)
         QVERIFY(checkInterfaceTranslation(file("es", {{"HDR10+ in Media/MXF", "HDR10+ en Media"}})).empty());
+        // (a colour beside the colourist, a sign for the word the source writes out, what a setting is given, a noun that
+        // reads as an order, and a word of which stem is only the end)
+        QVERIFY(checkInterfaceTranslation(file("es", {{"The colour the colourist chose", "El color que eligió el colorista"}, {"25 percent", "25 %"}})).empty());
+        QVERIFY(checkInterfaceTranslation(file("de", {{"video=Camera name", "video=Kameraname"},
+                                                      {"Searching…", "Suche…"},
+                                                      {"Dialogue stem", "Dialogstem"},
+                                                      {"System sound", "Systemton"}}))
+                    .empty());
+        QVERIFY(checkInterfaceTranslation(file("zh_CN", {{"delta E", "ΔE"}})).empty());
+        // (what a command is given in capitals is no pronoun, a search is no order, a decimal is no channel layout, and a turn
+        // is no address)
+        QVERIFY(checkInterfaceTranslation(file("de", {{"montage-cli render FILE --dir DIR", "montage-cli render FILE --dir DIR"},
+                                                      {"Searching for updates…", "Suche nach Updates…"},
+                                                      {"Looking for faces…", "Suche nach Gesichtern…"},
+                                                      {"Finding ideas for your video…", "Suche nach Ideen für Ihr Video…"},
+                                                      {"1.5 seconds", "1,5 Sekunden"},
+                                                      {"A gain of 5.1 dB", "Ein Pegel von 5,1 dB"},
+                                                      {"MP4 file, Rec.709", "MP4-Datei, Rec. 709"},
+                                                      {"The speaker's turn: %1", "An der Reihe: %1"},
+                                                      {"srt://colourist:9000 (optional)", "srt://colourist:9000 (optional)"}}))
+                    .empty());
+        // Each language's own typography: Arabic decimal and thousands signs, the French number sign and a hyphen that does
+        // not break, Chinese points between items and brackets.
+        QVERIFY(checkInterfaceTranslation(file("ar", {{"Speed 2.5", "السرعة ٢٫٥"}, {"1,000 frames", "١٬٠٠٠ إطار"}})).empty());
+        QVERIFY(checkInterfaceTranslation(file("fr", {{"Reel number %1", "Bobine n° %1"}, {"Drag and drop", "Glisser‑déposer"}})).empty());
+        QVERIFY(checkInterfaceTranslation(file("zh_CN", {{"Titles, captions", "标题·字幕"}, {"Export (draft)", "导出【草稿】"}, {"About “%1”", "关于〈%1〉"}})).empty());
+        // A factor, a range and a tolerance in a language's own signs.
+        QVERIFY(checkInterfaceTranslation(file("zh_CN", {{"Anamorphic 1.33x", "变形宽银幕 1.33×"}, {"A 50-300mm lens", "50～300mm 镜头"}})).empty());
+        QVERIFY(checkInterfaceTranslation(file("fr", {{"%1x Larger", "%1× plus grand"}, {"Up to 6 dB either way", "Jusqu’à ±6 dB"}})).empty());
+        QVERIFY(checkInterfaceTranslation(file("de", {{"Reviewers", "Prüfer*innen"}})).empty());
+        // A sentence of the same shape as a command's list of values, and words in quotes that are said, not typed.
+        QVERIFY(checkInterfaceTranslation(file("fr", {{"The clip is offline, missing or damaged", "Le clip est hors ligne, manquant ou endommagé"},
+                                                      {"Describe a sound: \"applause\"", "Décrivez un son : « applaudissements »"}}))
+                    .empty());
+        QVERIFY(checkInterfaceTranslation(file("de", {{"Frames are dropped, repeated or blended", "Bilder werden ausgelassen, wiederholt oder überblendet"}})).empty());
+        // The program named once, and then as one speaks of it.
+        const char* newer = "%1 was saved by a newer version of Montage: update Montage to use it";
+        QVERIFY(checkInterfaceTranslation(file("fr", {{newer, "%1 a été enregistré par une version plus récente de Montage : mettez-la à jour pour l’utiliser"}})).empty());
+        QVERIFY(checkInterfaceTranslation(file("ru", {{newer, "%1: сохранено более новой версией Montage: обновите программу, чтобы использовать его"}})).empty());
+        // The colourist by each of the trade's names, Arabic with its vowel marks, and a farm in a company.
+        const char* colourist = "Take the Colourist's";
+        QVERIFY(checkInterfaceTranslation(file("ru", {{colourist, "Взять у цветокорректора"}})).empty());
+        QVERIFY(checkInterfaceTranslation(file("es", {{colourist, "Tomar los del etalonador"}})).empty());
+        QVERIFY(checkInterfaceTranslation(file("it", {{colourist, "Prendi quelli del color grader"}, {"A render farm in your company", "Una render farm nella tua azienda"}})).empty());
+        for (const char* said : {"خذ ما لدى مُصحّح الألوان", "خذ ما لدى مصحِّح الألوان", "خذ ما لدى مصحّحي الألوان"})
+            QVERIFY2(checkInterfaceTranslation(file("ar", {{colourist, said}})).empty(), said);
+        // A word in angle brackets is for the reader to fill in, and is written as the command's help writes it.
+        QVERIFY(!checkInterfaceTranslation(file("de", {{"montage-cli node &lt;folder&gt;", "montage-cli node &lt;Ordner&gt;"}})).empty());
+        // What has no words of its own is its own draft, and the model is not asked for it.
+        std::vector<std::string> asked;
+        std::string literal;
+        QVERIFY(draftInterfaceTranslation(file("de", {{"splice_insert", ""}, {"montage-cli mcp --live", ""}, {"Saved", ""}}),
+                                          [&](const std::vector<std::string>& in, std::vector<std::string>& out) {
+                                              asked.insert(asked.end(), in.begin(), in.end());
+                                              out.assign(in.size(), "Gespeichert");
+                                              return true;
+                                          },
+                                          literal));
+        QCOMPARE(asked, (std::vector<std::string>{"Saved"}));
+        QCOMPARE(QString::fromStdString(literal),
+                 QString::fromStdString(file("de", {{"splice_insert", "splice_insert"}, {"montage-cli mcp --live", "montage-cli mcp --live"}, {"Saved", "Gespeichert"}})));
 
         // And no language Montage ships has any of it, in a draft or a finished text.
         const QDir shipped(QStringLiteral(MONTAGE_TEST_DATA_DIR "/../../translations"));

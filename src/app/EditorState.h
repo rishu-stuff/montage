@@ -8,6 +8,7 @@
 #include <QStringList>
 #include <atomic>
 #include <functional>
+#include <future>
 #include <map>
 #include <memory>
 #include <set>
@@ -269,14 +270,34 @@ public:
     // Whether a save is being written, and the file the last one asked for goes to (the project's own when none is).
     bool saving() const { return !saves_.empty(); }
     QString savingTo() const;
+    // Whether any file is still to be written, also one a later save has taken the place of, or a drive may have stopped
+    // answering (a version kept, or a lock renewed, is held up).
+    bool filesPending() const;
+    // Whether this folder may be on a drive that has stopped answering, as what is held up shows: not to be looked into here.
+    bool heldUpIn(const QString& folder) const;
+    // Where a file is, links followed: this project's, or one still being written, as it was found when it was named (its
+    // drive is not asked again); any other is looked up now.
+    QString realPath(const QString& path) const;
     // Whether what is being written is the project as it is now (nothing changed since the last save was asked for).
     bool savingAsItIs() const;
     // How long ago the last save still being written was asked for, in milliseconds (0 when none is).
     qint64 savingFor() const;
-    // Waits for the saves being written (and recovery copies and versions) and tells what became of them. Opening or
-    // making another project does by itself.
-    void finishSaving();
-    // Writes this project's files, one at a time (app/Recovery.h writes its copies through it too).
+    // Waits for the saves being written (and versions) and tells what became of them. Opening or making another project
+    // does by itself. False when the wait was given up (waitForWriter): they are written still, whenever that is.
+    bool finishSaving();
+    // Before Montage closes: waits once for each writer of a save that a later one, or another project, has taken the place
+    // of. One whose wait is given up is not written, unless it still is while Montage closes.
+    void finishBehind();
+    // Waits for the writer: the window's, which says so, and once it is held up lets the wait be given up (false). It may
+    // run events. Unset, it is waited for as long as it takes.
+    std::function<bool(ProjectWriter&)> waitForWriter;
+    // The file whose save that is waiting for ("" when it is for a version kept).
+    QString waitedFor() const { return !waitedFor_.isEmpty() || saves_.empty() ? waitedFor_ : savingTo(); }
+    // "reel.montage is still being saved": why what waited was not done, after that. (`path`: "" for the file being saved.)
+    QString stillSaving(const QString& path = QString()) const;
+    // Writes this project's files, one at a time (app/Recovery.h writes its versions through it too). Another one from
+    // when a save is asked for, or another project taken up, while this one is held up by another file (its drive does not
+    // answer): ask each time.
     const std::shared_ptr<ProjectWriter>& writer() const { return writer_; }
     // Shared projects (core/ProjectLock.h): Auto takes the project's lock, or opens it read-only when someone else is
     // editing it; Edit refuses then (a stale lock is taken over either way); ReadOnly opens it without the lock.
@@ -302,8 +323,11 @@ public:
     // here before it became read-only (taken over while this machine slept) are not thrown away unless asked.
     bool takeEdit(QString* error = nullptr, bool discardChanges = false);
     // Renews this editor's lock (every half minute); for a read-only project, reloads it when it was saved (unless
-    // it holds changes of this editor's not yet saved) and notices when its lock is let go. Runs every few seconds.
-    void checkSharedState(bool renewNow = false);  // renewNow: the lock renewed now, not on the half minute
+    // it holds changes of this editor's not yet saved) and notices when its lock is let go. Runs every few seconds, and
+    // looks on another thread, as the project's drive may have stopped answering. (`now`, for tests: not on the half
+    // minute, and what it finds is waited for.)
+    void checkSharedState(bool now = false);
+    void setLockRenewal(int seconds) { renewSeconds_ = seconds; }  // (for tests: the half minute)
     // Opens a recovered copy as if it were `originalPath` (empty = untitled),
     // marked modified so the user decides whether to save it.
     bool recover(const QString& copy, const QString& originalPath, QString* error = nullptr);
@@ -372,6 +396,9 @@ signals:
     void growingRefreshed(bool changed);       // lengths read again (refreshGrowingMedia, or a growing file's turn)
     void statusMessage(const QString& text, int timeoutMs);
     void fileStateChanged();          // path or modified flag changed
+    // A save asked for: the project as it will be saved (nothing changes that any more), and ready once it is written, or
+    // could not be.
+    void savingBegun(const std::shared_ptr<const montage::Project>& project, const std::shared_future<void>& written);
     // Its file written: the project as it was saved (changed since, perhaps), and when that save was asked for.
     void projectSaved(const std::shared_ptr<const montage::Project>& project, const QDateTime& asked);
     void lockStateChanged();          // read-only, who holds the lock, or whether it is free changed
@@ -399,8 +426,33 @@ private:
     struct Save;
     std::shared_ptr<Save> beginSave(const QString& path, SaveTold told, QString* error);
     void settleSave(const std::shared_ptr<Save>& save, const SaveTold& told);  // (what became of it, on this thread)
+    bool finishWriter(const std::shared_ptr<ProjectWriter>& writer, const QString& file = QString());  // (file: waitedFor)
+    // The writer a save of this file goes to made the current one.
+    void chooseWriter(const QString& realPath);
+    // The last asked for of the saves of this file not yet settled (null when there is none).
+    std::shared_ptr<Save> pendingSave(const QString& realPath) const;
+    void leaveSaves();       // another project is taken up: what is held up of this one is no longer waited for
+    void setWriterAside(std::shared_ptr<ProjectWriter> next);
+    // The locks held renewed, and a read-only project's file and lock looked at, on threads of their own.
+    void renewLocks(bool now);
+    void lookAtShared(bool now);
+    struct SharedFile;
+    void followShared(const SharedFile& found);
+    void lockLost(const QString& holder);
+    void letGoOf(const QString& file);  // of its lock, there too: not waited for once it is held up
+    ProjectWriter& beatOf(const QString& file);
     std::shared_ptr<ProjectWriter> writer_;
-    std::vector<std::shared_ptr<Save>> saves_;
+    struct Aside {
+        std::shared_ptr<ProjectWriter> writer;
+        QString folder;  // of the project whose files it writes
+    };
+    std::vector<Aside> aside_;  // those held up before it
+    std::vector<std::shared_ptr<Save>> saves_;   // in the order asked for
+    std::vector<std::shared_ptr<Save>> behind_;  // held up, and a later one has been written or the project left
+    std::map<QString, std::shared_ptr<ProjectWriter>> beats_;  // what reads and writes the locks, by project file
+    bool asking_ = false;    // (in waitForWriter)
+    QString waitedFor_;
+    int renewSeconds_ = 30;
     bool closing_ = false;  // (being destroyed)
     bool readOnly_ = false;
     bool newer_ = false;
@@ -462,6 +514,7 @@ private:
     History history_;
     uint64_t savedRevision_ = 0;
     QString path_;
+    QString realPath_;  // where that is, links followed (found when it was named, not by asking its drive again)
     std::vector<Id> selection_;
     Id primary_ = 0;
     Id selectedTransition_ = 0;

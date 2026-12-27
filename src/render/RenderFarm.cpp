@@ -1910,7 +1910,19 @@ struct Node {
     // restarted), handed back at once rather than once a watcher finds them silent. A claim is this node's when its
     // token is this node's name and a number; only those whose heartbeat stays still for two seconds go, so a second
     // node wrongly given the same name keeps the job it is rendering.
+    // The same for a job of this run it could not hand back when it meant to (giveBack).
     std::vector<FarmJob> leftovers;  // those still to hand back
+    // Hands back the job this node holds: at once, else each time this node looks for work until it is (or is another's).
+    bool giveBack(const std::string& id) {
+        if (releaseClaim(fs, jobDir(id), token)) return true;
+        FarmJob held;
+        held.id = id;
+        held.claim = token;
+        leftovers.push_back(held);
+        return false;
+    }
+    // The same, as the log says it.
+    std::string gaveBack(const std::string& id) { return giveBack(id) ? "Gave back " + id : "Could not give back " + id + " yet"; }
     void findLeftovers() {
         auto leftover = [&](const std::string& claim) {
             const std::string mine = name + "-";
@@ -1930,10 +1942,16 @@ struct Node {
         std::vector<FarmJob> still;
         for (const FarmJob& j : leftovers) {
             const FarmJob now = readJob(fs, j.id);
-            if (now.claim.empty() ? !jobExists(fs, j.id) || !fs.exists(in(jobDir(j.id), "claim")) : now.claim != j.claim) continue;  // (given back, or another's)
-            if (now.beat > j.beat || ended(now.state)) continue;  // (a node of this name renders it, or it ended)
-            if (now.claim == j.claim && now.beat == j.beat && releaseClaim(fs, jobDir(j.id), j.claim))
-                log("Gave back " + j.id + ", left rendering by this node's last run");
+            const bool gone = now.claim.empty() ? !jobExists(fs, j.id) || !fs.exists(in(jobDir(j.id), "claim")) : now.claim != j.claim;
+            if (gone && fs.lost()) {  // (not seen: the farm out of reach)
+                still.push_back(j);
+                continue;
+            }
+            if (gone) continue;  // (given back, or another's)
+            const bool own = j.claim == token;  // (this run's, which renders nothing while it looks for work)
+            if ((!own && now.beat > j.beat) || ended(now.state)) continue;  // (a node of this name renders it, or it ended)
+            if (now.claim == j.claim && (own || now.beat == j.beat) && releaseClaim(fs, jobDir(j.id), j.claim))
+                log("Gave back " + j.id + (own ? ", which it could not before" : ", left rendering by this node's last run"));
             else
                 still.push_back(j);
         }
@@ -1963,21 +1981,28 @@ struct Node {
             if (!mayCodeSegment(j, &stranded, &pinned) && stranded.empty()) continue;
             const QString d = jobDir(j.id);
             if (!fs.create(in(d, "claim"), QByteArray::fromStdString(token))) continue;  // (another node's)
+            // Ends the job as it is. When the farm takes no more, it is given back, or it would stay this node's, silent.
+            auto end = [&](const char* state, const std::string& why, const std::string& how) {
+                if (writeJson(fs, in(d, "status.json"), QJsonObject{{"state", state}, {"node", qs(name)}, {"error", qs(why)}, {"finished", qs(nowIso())}})) return true;
+                const std::string back = gaveBack(j.id);
+                tellOnce("not ended|" + back, "Could not write in the render farm that " + j.id + " " + how + ". " + back);
+                return false;
+            };
             // (A hardware-encoded segment, claimed: given back when the pin was taken over meanwhile.)
             if (stranded.empty() && !pinned.empty() && !pinHolds(j.group, pinned)) {
-                releaseClaim(fs, d, token);
-                tellOnce("gave back|" + j.group, "Gave back " + j.id + ": the encoder its export is coded with was being changed");
+                const bool back = giveBack(j.id);
+                tellOnce((back ? "gave back|" : "not given back|") + j.group, (back ? "Gave back " + j.id : "Could not give back " + j.id + " yet") +
+                                                                                  ": the encoder its export is coded with was being changed");
                 continue;
             }
             // (A segment no node can code to match the others: it fails, and so its join, saying why.)
             if (!stranded.empty()) {
-                writeJson(fs, in(d, "status.json"), QJsonObject{{"state", "failed"}, {"node", qs(name)}, {"error", qs(stranded)}, {"finished", qs(nowIso())}});
-                log("Failed " + j.id + ": " + stranded);
+                if (end("failed", stranded, "failed (" + stranded + ")")) log("Failed " + j.id + ": " + stranded);
                 continue;
             }
             // (Cancelled between the look and the claim: ended here.)
             if (fs.exists(in(d, "cancel"))) {
-                writeJson(fs, in(d, "status.json"), QJsonObject{{"state", "cancelled"}, {"node", qs(name)}, {"error", "Cancelled"}, {"finished", qs(nowIso())}});
+                end("cancelled", "Cancelled", "was cancelled");
                 continue;
             }
             return j.id;
@@ -2039,6 +2064,13 @@ struct Node {
             log("Lost " + id + " (taken back by another node)");
             return false;
         };
+        // An ending that could not be written, with the farm answering: the job is another node's by now, or the farm takes
+        // no more (its disk full) and it stays this node's until it is taken back for its silence, and is rendered again.
+        auto untold = [&](const std::string& how) {
+            if (!holds(d)) return lostIt();
+            log("Could not write in the render farm that " + id + " " + how + ": it is taken up again once it is taken back from this node");
+            return false;
+        };
         int segment = 0;
         // Its ending told to those the farm and the job name (a segment's through its join), once.
         auto told = [&](const char* event, const std::string& error = {}) {
@@ -2048,7 +2080,7 @@ struct Node {
         auto failJob = [&](const std::string& e) {
             // A segment is tried again on its own (twice), by whichever node is free. (All of it with the farm answering:
             // while it does not, no cancel and no failure is seen, and the claim stays.)
-            bool again = segment > 0, counted = false;
+            bool again = segment > 0, counted = false, released = false;
             for (int tries = 0; again && tries < 20; ++tries) {
                 bool away = false;
                 if (!mayPlace(d, "how " + id + " failed", &away)) return away ? leftUnsaid("which failed (" + e + ")") : lostIt();
@@ -2060,20 +2092,23 @@ struct Node {
                 if (fs.lost()) continue;
                 if (!counted && !(counted = setJobCount(fs, d, "failures", failures + 1)) && fs.lost()) continue;
                 counted = true;
-                if (releaseClaim(fs, d, token)) break;
+                if ((released = releaseClaim(fs, d, token))) break;
                 std::this_thread::sleep_for(std::chrono::milliseconds(100));
             }
             if (again) {
+                released = released || giveBack(id);
                 // (Left a while for another node, as the failure may be this computer's: a node working alone, or
                 // ending when out of work, tries it again itself.)
                 if (!o.once) leftFor[id] = nowMs() + std::max<int64_t>(4 * o.pollMs, 15000);
-                log("Segment " + id + " failed (" + e + "): it waits to be rendered again");
+                log("Segment " + id + " failed (" + e + "): " +
+                    (released ? "it waits to be rendered again" : "it could not be given back yet, and waits to be rendered again once it is"));
                 return false;
             }
             const bool said = finish("failed", 0, e);
             if (unsaid) return leftUnsaid("which failed (" + e + ")");
+            if (!said) return untold("failed (" + e + ")");
             log("Failed " + id + ": " + e);
-            if (said) told("failed", e);
+            told("failed", e);
             return true;
         };
         // What the job needs of the farm, looked for (Node::look). When it had to be waited for, the job is gone on with only
@@ -2096,8 +2131,7 @@ struct Node {
         };
         // (A join or a second pass taken while what it waits for could not be seen: it waits on.)
         auto tooSoon = [&](const std::string& which) {
-            releaseClaim(fs, d, token);
-            log("Gave back " + id + ": " + which + " has not ended");
+            log(gaveBack(id) + ": " + which + " has not ended");
             return false;
         };
         auto findJson = [&](const QString& key, QJsonObject& o) {
@@ -2492,8 +2526,8 @@ struct Node {
         if (lost || (ok && !holds(d))) return lostIt();
         if (givenBack && !ok) {
             // Left for another node: no status, no claim (unless another has it by now).
-            releaseClaim(fs, d, token);
-            log("Gave back " + id);
+            // (Not yet: tried a little longer as the node ends, and else as a silent node's, or by its next run.)
+            log(gaveBack(id));
             return false;
         }
         if (!bad.empty() && !cancelled && !givenBack) {
@@ -2505,7 +2539,7 @@ struct Node {
             if (jobCount(fs, d, "rechecks") >= 2) return failJob("Segment " + which + " does not check out (its frames or bytes are not what its node wrote)");
             setJobCount(fs, d, "rechecks", jobCount(fs, d, "rechecks") + 1);
             for (size_t k : bad) retryFarmJob(o.farm, segs[k]);
-            releaseClaim(fs, d, token);
+            giveBack(id);
             log("Segment " + which + " of " + id + " did not check out: rendered again before the join");
             return false;
         }
@@ -2513,17 +2547,19 @@ struct Node {
             // The segments' files, joined, go once the join is done (an image sequence's frames are the output).
             const bool finished = finish("done", 1, {}, encoder);
             if (unsaid) return leftUnsaid("rendered");
-            if (finished && join && !package.empty()) {
+            if (!finished) return untold("is rendered");
+            if (join && !package.empty()) {
                 if (QFileInfo(qs(codestreams)).fileName().startsWith(QStringLiteral(".montage-segments-"))) QDir(qs(codestreams)).removeRecursively();
-            } else if (finished && join && !exportIsImageSequence(st) && !segSettings.empty()) {
+            } else if (join && !exportIsImageSequence(st) && !segSettings.empty()) {
                 const QFileInfo first(qs(segSettings.front().path));
                 if (first.dir().dirName().startsWith(QStringLiteral(".montage-segments-"))) QDir(first.absolutePath()).removeRecursively();
             }
             log("Done " + id + " -> " + finalPath);
-            if (finished) told("done");
+            told("done");
         } else if (cancelled) {
-            finish("cancelled", progress, "Cancelled");
+            const bool said = finish("cancelled", progress, "Cancelled");
             if (unsaid) return leftUnsaid("which was cancelled");
+            if (!said) return untold("was cancelled");
             log("Cancelled " + id);
         } else {
             return failJob(err);
@@ -2562,6 +2598,11 @@ bool runFarmNode(const FarmNodeOptions& options, int* rendered, std::string* err
         if (options.once) break;
         // (Looking now and then for work, ready to stop.)
         for (int waited = 0; waited < options.pollMs && !n.stopped(); waited += 100) std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    // (What it could not give back: no other chance comes before a watcher finds it silent.)
+    for (int tries = 0; tries < 10 && !n.leftovers.empty() && !n.fs.lost(); ++tries) {
+        if (tries > 0) std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        n.giveBackLeftovers();
     }
     n.heartbeat("stopped");
     return true;

@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <functional>
+#include <limits>
 #include <map>
 #include <mutex>
 #include <utility>
@@ -134,6 +136,33 @@ public:
     }
 
     bool encode(const float* frames, int n, int h, int w, std::vector<float> (&layers)[4], std::string* error) override {
+        const size_t grid = size_t(h) * size_t(w);
+        return inBatches(encodeMost_, n, grid, error, [&](int i, int k) {
+            if (k == n) return encodeAtOnce(frames, n, h, w, layers, error);
+            std::vector<float> some[4];
+            if (!encodeAtOnce(frames + size_t(i) * 3 * 196 * grid, k, h, w, some, error)) return false;
+            for (int l = 0; l < 4; ++l) {
+                if (i == 0) layers[l].clear();
+                layers[l].insert(layers[l].end(), some[l].begin(), some[l].end());
+            }
+            return true;
+        });
+    }
+    bool decode(const float* path3, const float* layer2, const float* layer1, int n, int h, int w, std::vector<float>& depth,
+                std::string* error) override {
+        const size_t grid = size_t(h) * size_t(w);
+        return inBatches(decodeMost_, n, grid, error, [&](int i, int k) {
+            if (k == n) return decodeAtOnce(path3, layer2, layer1, n, h, w, depth, error);
+            std::vector<float> some;
+            const size_t at = size_t(i) * grid;
+            if (!decodeAtOnce(path3 + at * kFeatures * 4, layer2 + at * kChannels[1], layer1 + at * kChannels[0], k, h, w, some, error)) return false;
+            if (i == 0) depth.clear();
+            depth.insert(depth.end(), some.begin(), some.end());
+            return true;
+        });
+    }
+
+    bool encodeAtOnce(const float* frames, int n, int h, int w, std::vector<float> (&layers)[4], std::string* error) {
         std::string why;
         Builder b;
         const int hw = h * w, tokens = 1 + hw;
@@ -250,8 +279,8 @@ public:
         return run(program, {{a, layer3}, {c, layer4}}, {{o, path3.data()}}, error);
     }
 
-    bool decode(const float* path3, const float* layer2, const float* layer1, int n, int h, int w, std::vector<float>& depth,
-                std::string* error) override {
+    bool decodeAtOnce(const float* path3, const float* layer2, const float* layer1, int n, int h, int w, std::vector<float>& depth,
+                      std::string* error) {
         std::string why;
         Builder b;
         const int hw = h * w;
@@ -301,6 +330,7 @@ private:
     std::map<std::pair<int, int>, Values> positions_;  // (by the patches' grid)
     std::map<int, Values> groupNorms_;                // (each temporal module's scale and shift together)
     std::atomic<bool> tooLarge_{false};
+    std::atomic<size_t> encodeMost_{std::numeric_limits<size_t>::max()}, decodeMost_{std::numeric_limits<size_t>::max()};  // (inBatches)
 
     bool fail(std::string* error, const std::string& why) {
         tooLarge_ = false;
@@ -320,12 +350,28 @@ private:
     }
     bool run(const gpu::NetProgram& program, const std::vector<std::pair<int, const float*>>& inputs,
              const std::vector<std::pair<int, float*>>& outputs, std::string* error) {
-        tooLarge_ = false;
-        if (gpu::runNet(program, inputs, outputs, error)) return true;
-        const size_t limit = gpu::storageBufferLimit() / sizeof(float);
-        tooLarge_ = limit > 0 && (std::any_of(program.buffers.begin(), program.buffers.end(), [&](size_t n) { return n > limit; }) ||
-                                  std::any_of(program.constants.begin(), program.constants.end(), [&](const Values& v) { return v && v->size() > limit; }));
-        return false;
+        bool noRoom = false;
+        const bool ok = gpu::runNet(program, inputs, outputs, error, &noRoom);
+        tooLarge_ = noRoom;
+        return ok;
+    }
+    // `n` frames of `grid` patches given to `some` (from which frame, how many) at once, or, where a buffer they need
+    // together could not be made (however large the device said one may be), fewer at a time; `most` remembers how many
+    // patches at once were made room for last, for the batches after.
+    bool inBatches(std::atomic<size_t>& most, int n, size_t grid, std::string* error, const std::function<bool(int, int)>& some) {
+        int each = int(std::clamp<size_t>(most / std::max<size_t>(1, grid), 1, size_t(std::max(1, n))));
+        for (int i = 0; i < n;) {
+            const int k = std::min(each, n - i);
+            if (some(i, k)) {
+                i += k;
+                continue;
+            }
+            if (!tooLarge_ || k == 1) return false;
+            each = k / 2;
+            most = size_t(each) * grid;
+            if (error) error->clear();
+        }
+        return true;
     }
 
     // The positions for an h x w grid of patches: the class token's, then the 37 x 37 grid's resized (rows, then columns;

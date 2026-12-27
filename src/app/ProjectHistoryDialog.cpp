@@ -145,6 +145,7 @@ ProjectHistoryDialog::ProjectHistoryDialog(EditorState* state, RecoveryManager* 
 }
 
 void ProjectHistoryDialog::reload() {
+    if (!state_->finishSaving()) return;  // (given up waiting for a version being written: listed as it was)
     versions_ = recovery_->versions();
     const QString dir = QDir::toNativeSeparators(recovery_->historyDir());
     if (state_->filePath().isEmpty())

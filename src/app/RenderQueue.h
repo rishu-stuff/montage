@@ -29,6 +29,9 @@ bool exportsOnGpu();
 // processor (gpu::onProcessor), where a frame takes about twice what the CPU's own rendering takes, and nobody asked for
 // it (the setting is at its default, and neither a facility file nor MONTAGE_GPU keeps it on). Asked once it is set up.
 bool gpuLeftOff();
+// What an export made while `watch` stood left out of the sound of files that pause for longer than can be kept
+// (render/Exporter.h soundLeftOut), for the message that says it is done ("": nothing).
+QString soundLeftOutNote(const UnreadFootage& watch);
 
 class RenderQueue : public QObject {
     Q_OBJECT
@@ -46,6 +49,7 @@ public:
         double progress = 0;
         QString error;
         QString encoder;
+        QString note;  // what to know of a render that is done (soundLeftOutNote)
         QDateTime finished;
         // The output file before rendering, so a failed render only removes what it wrote.
         bool fileExisted = false;
@@ -96,6 +100,7 @@ private:
         bool ok = false;
         bool keptUnsigned = false;  // failed signing; the export is kept
         std::string error, encoder;
+        QString note;
     };
     struct Run {
         int id = 0;
