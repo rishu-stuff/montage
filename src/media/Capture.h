@@ -41,6 +41,7 @@
 
 #include <QImage>
 
+#include "core/Model.h"
 #include "Image.h"
 
 struct AVFrame;
@@ -83,6 +84,9 @@ struct CaptureSettings {
     int64_t frames = 0;
     std::function<int64_t(double arrived)> label;
     bool labelDropFrame = false;  // `label`'s frames counted in drop frame (at 29.97)
+    // The rate the range's source runs at, when known (a tape's own): at 23.976, 29.97 or 59.94 the file's too, where the
+    // feed states the whole number beside it, as a converter that rounds its rate does.
+    Rational labelRate{0, 1};
     // Each picture and each stretch of sound as it is recorded, on the recording thread (so kept brief: a live package
     // copies them, render/LivePackage.h): the picture as coded into the file, its pts the frame's number there at
     // fpsNum/fpsDen frames a second; the sound at 48 kHz, its pts the first sample's number.

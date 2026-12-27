@@ -305,12 +305,25 @@ private slots:
         QVERIFY(shaderstore::read(file).isEmpty());  // (cut short)
         QVERIFY(QFile::resize(file, 10));
         QVERIFY(shaderstore::read(file).isEmpty());
+        // Two versions of Montage that share the folder each keep theirs; of those before, only the latest stay.
+        QVERIFY(shaderstore::write(file, built));
         QVERIFY(shaderstore::write(newer, built));
-        QVERIFY(!QFile::exists(file));
+        QCOMPARE(shaderstore::read(file), built);
         QCOMPARE(shaderstore::read(newer), built);
+        auto writtenAgo = [](const QString& path, int days) {
+            QFile f(path);
+            return f.open(QIODevice::ReadWrite) && f.setFileTime(QDateTime::currentDateTime().addDays(-days), QFileDevice::FileModificationTime);
+        };
+        QVERIFY(writtenAgo(other, 9) && writtenAgo(file, 2) && writtenAgo(newer, 3));
+        const QString third = shaderstore::fileFor(dir.path(), "D3D11", "a third"), fourth = shaderstore::fileFor(dir.path(), "D3D11", "a fourth");
+        QVERIFY(shaderstore::write(third, built));
+        QVERIFY(QFile::exists(file) && QFile::exists(newer) && writtenAgo(third, 1));
+        QVERIFY(shaderstore::write(fourth, built));
+        QVERIFY(!QFile::exists(newer) && QFile::exists(file) && QFile::exists(third));
+        QCOMPARE(shaderstore::read(fourth), built);
         QCOMPARE(shaderstore::read(other), QByteArray("another backend's"));
         // (nowhere to keep it: said, and nothing else)
-        QVERIFY(!shaderstore::write(newer + "/shaders/d3d11-1.bin", built));
+        QVERIFY(!shaderstore::write(fourth + "/shaders/d3d11-1.bin", built));
     }
 
     // A device given what the one before it built starts from that and draws; on Windows, where building takes seconds, it is
@@ -366,6 +379,34 @@ private slots:
         QVERIFY2(gpu::initialize(&why), why.c_str());
         QVERIFY(!gpu::startedFromKeptShaders());
         QVERIFY(!shaderstore::read(file).isEmpty());
+        // The network's shader is built when the first network runs, not as the device starts: kept then with the rest, and
+        // not built, or written, again at the next start.
+        if (!gpu::runsNets(&why)) return;
+        gpu::NetProgram program;
+        program.constants = {std::make_shared<std::vector<float>>(std::vector<float>{0.5f}), std::make_shared<std::vector<float>>(std::vector<float>{2.0f})};
+        program.buffers = {64, 64};
+        gpu::NetStep step;
+        step.op = 3, step.a = 2, step.b = 0, step.c = 1, step.out = 3, step.threads = 64;
+        const auto whole = gpu::NetStep::whole;
+        step.p[4] = whole(64), step.p[5] = whole(1), step.p[6] = whole(1), step.p[7] = whole(1), step.p[8] = whole(0), step.p[9] = whole(0);
+        program.steps = {step};
+        const std::vector<float> in(64, 3.0f);
+        auto runs = [&] {
+            std::vector<float> out(64, 0.0f);
+            return gpu::runNet(program, {{2, in.data()}}, {{3, out.data()}}, &why) && std::fabs(out[63] - 3.5f) < 1e-4f;
+        };
+        const QByteArray without = shaderstore::read(file);
+        QVERIFY2(runs(), why.c_str());
+        const QByteArray with = shaderstore::read(file);
+        // (a Vulkan driver may give no more than the headers, Qt's 48 bytes and Vulkan's 32, whatever it has built, as Mesa's
+        // on the processor does: nothing to keep there)
+        const bool headersAlone = QString::fromStdString(gpu::deviceName()).startsWith("Vulkan") && without.size() <= 80;
+        if (!headersAlone) QVERIFY2(with.size() > without.size(), qPrintable(QString("%1 bytes, then %2").arg(without.size()).arg(with.size())));
+        gpu::shutdown();
+        QVERIFY2(gpu::initialize(&why), why.c_str());
+        QVERIFY(gpu::startedFromKeptShaders());
+        QVERIFY2(runs(), why.c_str());
+        QCOMPARE(shaderstore::read(file), with);
     }
 
     // Where there is a graphics device that could draw, it builds the compositor's shaders, the splats' and the network's:

@@ -42,8 +42,9 @@ bool estimateVideoDepth(VideoDepthStages& stages, int count, const std::function
                         const std::function<bool(int, const DepthMap&)>& sink, float& lo, float& hi, int size = 518,
                         const std::function<bool(double)>& progress = {}, std::string* error = nullptr);
 // The same on the GPU's stages (null: none) and, for a part they cannot run, on ONNX Runtime's, made by `onnx` when first
-// needed: a part whose buffers are larger than the device lets a shader read (VideoDepthStages::tooLarge) goes there and
-// the others stay on the GPU; after any other failure all that is left goes there.
+// needed: a part whose buffers are larger than the device makes or lets a shader read, for a single frame or the temporal
+// pass's window (VideoDepthStages::tooLarge), goes there and the others stay on the GPU; after any other failure all that is
+// left goes there.
 bool estimateVideoDepth(std::shared_ptr<VideoDepthStages> onGpu, const std::function<std::shared_ptr<VideoDepthStages>(std::string*)>& onnx,
                         int count, const std::function<bool(int, Image&)>& frameAt, const std::function<bool(int, const DepthMap&)>& sink,
                         float& lo, float& hi, int size = 518, const std::function<bool(double)>& progress = {}, std::string* error = nullptr);
@@ -68,7 +69,8 @@ public:
     // `n` frames' path3 [n, 64, 2 h, 2 w], layer2 and layer1 into their disparity [n, 14 h, 14 w].
     virtual bool decode(const float* path3, const float* layer2, const float* layer1, int n, int h, int w, std::vector<float>& depth,
                         std::string* error) = 0;
-    // Whether the part that failed last failed for the size of its buffers alone (the GPU's: a smaller one would run).
+    // Whether the part that failed last failed for the size of its buffers alone (the GPU's, which has then tried its frames
+    // fewer at a time: a smaller one would run).
     virtual bool tooLarge() const { return false; }
 };
 // The network on ONNX Runtime, from `folder` (the three graphs and the weights' data/ beside them; "" the model's own,

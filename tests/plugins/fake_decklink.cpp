@@ -3,8 +3,8 @@
 // CreateDeckLinkIteratorInstance_0004 on Linux and macOS; on Windows its COM class, which fake_decklink_register
 // registers for the user). Its output shows the frames scheduled on it at its mode's rate and keeps what they held; its
 // input sends a test picture (v210 or UYVY) with RP 188 time code and 32-bit sound, at the signal fake_decklink_signal
-// sets, finding the signal's format where asked to. fake_decklink_info gives what it kept. Five modes: 1080p25,
-// 1080i50, 720p50, PAL and NTSC.
+// sets, finding the signal's format where asked to. fake_decklink_info gives what it kept. Six modes: 1080p25,
+// 1080i50, 720p50, PAL, NTSC and 720p60.
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -88,6 +88,7 @@ const ModeInfo kModes[] = {
     {bmdModeHD720p50, "720p50", 1280, 720, 1000, 50000, bmdProgressiveFrame},
     {bmdModePAL, "PAL", 720, 576, 1000, 25000, bmdUpperFieldFirst},
     {bmdModeNTSC, "NTSC", 720, 486, 1001, 30000, bmdLowerFieldFirst},
+    {bmdModeHD720p60, "720p60", 1280, 720, 1000, 60000, bmdProgressiveFrame},
 };
 const ModeInfo* modeInfo(BMDDisplayMode id) {
     for (const ModeInfo& m : kModes)
@@ -122,6 +123,7 @@ struct Log {
     const ModeInfo* signal = &kModes[3];
     bool signalTen = true;
     int lose = 0;  // frames still to come without it
+    bool sound = true;  // the signal carries sound
     std::string inMode, inFormat;
     bool inDetect = false;
     int formatChanges = 0, delivered = 0, noSignal = 0;
@@ -683,11 +685,12 @@ private:
             const int channels = channels_;
             const bool detect = detect_;
             const ModeInfo* signal;
-            bool signalTen, lost;
+            bool signalTen, lost, heard;
             {
                 std::lock_guard l(g.m);
                 signal = g.signal;
                 signalTen = g.signalTen;
+                heard = g.sound;
                 lost = g.lose > 0;
                 if (lost) --g.lose;
             }
@@ -708,7 +711,7 @@ private:
             }
             lock.unlock();
             const long frames = long(48000 * mode->duration / mode->scale);
-            AudioPacket* sound = channels > 0 ? new AudioPacket(frames, channels, audioAt) : nullptr;
+            AudioPacket* sound = channels > 0 && heard ? new AudioPacket(frames, channels, audioAt) : nullptr;
             audioAt += frames;
             Frame* f = nullptr;
             if (!matches) {
@@ -943,6 +946,12 @@ FAKE_EXPORT void fake_decklink_lose(int frames) {
     g.lose = frames;
 }
 
+// Whether the signal carries sound from its next frame on: without, its frames come with none.
+FAKE_EXPORT void fake_decklink_sound(int on) {
+    std::lock_guard l(g.m);
+    g.sound = on != 0;
+}
+
 // Forgets what was kept.
 FAKE_EXPORT void fake_decklink_reset() {
     std::lock_guard l(g.m);
@@ -958,7 +967,7 @@ FAKE_EXPORT void fake_decklink_reset() {
     g.maxLuminance = -1;
     g.shownAt.clear();
     g.audioChannels = 0, g.audioFrames = 0, g.a0 = g.a1 = 0;
-    g.lose = 0, g.inDetect = false, g.formatChanges = g.delivered = g.noSignal = g.inChannels = g.modeLists = 0;
+    g.lose = 0, g.sound = true, g.inDetect = false, g.formatChanges = g.delivered = g.noSignal = g.inChannels = g.modeLists = 0;
     g.signal = signal, g.signalTen = ten;
 }
 
